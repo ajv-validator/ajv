@@ -326,7 +326,11 @@ function narrowSchemaTypes(it: SchemaObjCxt, withTypes: JSONType[]): void {
 }
 
 function strictTypesError(it: SchemaObjCxt, msg: string): void {
-  const schemaPath = it.schemaEnv.baseId + it.errSchemaPath
+  const {strictTypesPath} = it
+  const errSchemaPath = strictTypesPath
+    ? strictTypesPath + it.errSchemaPath.slice(1)
+    : it.errSchemaPath
+  const schemaPath = it.schemaEnv.baseId + errSchemaPath
   msg += ` at "${schemaPath}" (strictTypes)`
   checkStrictMode(it, msg, it.opts.strictTypes)
 }
