@@ -44,6 +44,7 @@ const def: CodeKeywordDefinition = {
           schemaPath: nil,
           topSchemaRef: schName,
           errSchemaPath: $ref,
+          strictTypesPath: "",
         },
         valid
       )
