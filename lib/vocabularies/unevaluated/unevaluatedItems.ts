@@ -27,9 +27,9 @@ const def: CodeKeywordDefinition = {
     const len = gen.const("len", _`${data}.length`)
     if (schema === false) {
       cxt.setParams({len: items})
-      cxt.fail(_`${len} > ${items}`)
+      cxt.fail(_`${items} !== true && ${len} > ${items}`)
     } else if (typeof schema == "object" && !alwaysValidSchema(it, schema)) {
-      const valid = gen.var("valid", _`${len} <= ${items}`)
+      const valid = gen.var("valid", _`${items} === true || ${len} <= ${items}`)
       gen.if(not(valid), () => validateItems(valid, items))
       cxt.ok(valid)
     }
