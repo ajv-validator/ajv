@@ -1,4 +1,5 @@
 import _Ajv from "../ajv2020"
+import {getStandalone} from "../ajv_standalone"
 import * as assert from "assert"
 
 describe("unevaluatedItems evaluated by if/then/else (issue #2713)", () => {
@@ -14,6 +15,18 @@ describe("unevaluatedItems evaluated by if/then/else (issue #2713)", () => {
       ...base,
       if: {minItems: 1},
       then: {unevaluatedItems: true},
+    })
+
+    assert.strictEqual(validate(["1", 2]), true)
+    assert.strictEqual(validate.errors, null)
+  })
+
+  it("does not reject items evaluated by items: true in then", () => {
+    const ajv = new _Ajv({strict: false})
+    const validate = ajv.compile({
+      ...base,
+      if: {minItems: 1},
+      then: {items: true},
     })
 
     assert.strictEqual(validate(["1", 2]), true)
@@ -38,6 +51,18 @@ describe("unevaluatedItems evaluated by if/then/else (issue #2713)", () => {
     const validate = ajv.compile({
       ...base,
       unevaluatedItems: {type: "string"},
+      if: {minItems: 1},
+      then: {unevaluatedItems: true},
+    })
+
+    assert.strictEqual(validate(["1", 2]), true)
+    assert.strictEqual(validate.errors, null)
+  })
+
+  it("works with a standalone validator", () => {
+    const ajv = getStandalone(_Ajv, {strict: false})
+    const validate = ajv.compile({
+      ...base,
       if: {minItems: 1},
       then: {unevaluatedItems: true},
     })
