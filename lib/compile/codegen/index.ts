@@ -42,11 +42,15 @@ abstract class Node {
 
 class Def extends Node {
   constructor(
-    private readonly varKind: Name,
-    private readonly name: Name,
+    readonly varKind: Name,
+    readonly name: Name,
     private rhs?: SafeExpr
   ) {
     super()
+  }
+
+  get isVar(): boolean {
+    return this.varKind === varKinds.var
   }
 
   render({es5, _n}: CGOptions): string {
@@ -247,11 +251,12 @@ class If extends BlockNode {
       e = this.else = Array.isArray(ns) ? new Else(ns) : (ns as Else | undefined)
     }
     if (e) {
-      if (cond === false) return e instanceof If ? e : e.nodes
+      if (cond === false) return [...hoistedVars(this.nodes), ...(e instanceof If ? [e] : e.nodes)]
       if (this.nodes.length) return this
       return new If(not(cond), e instanceof If ? [e] : e.nodes)
     }
-    if (cond === false || !this.nodes.length) return undefined
+    if (cond === false) return hoistedVars(this.nodes)
+    if (!this.nodes.length) return undefined
     return this
   }
 
@@ -272,6 +277,19 @@ class If extends BlockNode {
   // get count(): number {
   //   return super.count + (this.else?.count || 0)
   // }
+}
+
+// `var` declarations are function-scoped, so code outside of the removed block can still refer to them
+function hoistedVars(nodes: ChildNode[], defs: ChildNode[] = []): ChildNode[] {
+  for (const n of nodes) {
+    if (n instanceof Def) {
+      if (n.isVar) defs.push(new Def(n.varKind, n.name))
+    } else if (n instanceof ParentNode) {
+      hoistedVars(n.nodes, defs)
+      if (n instanceof If && n.else) hoistedVars([n.else], defs)
+    }
+  }
+  return defs
 }
 
 abstract class For extends BlockNode {
