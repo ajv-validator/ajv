@@ -298,7 +298,10 @@ function getJsonPointer(
   parsedRef: URIComponent,
   {baseId, schema, root}: SchemaEnv
 ): SchemaEnv | undefined {
-  if (parsedRef.fragment?.[0] !== "/") return
+  if (!parsedRef.fragment) {
+    return new SchemaEnv({schema, baseId, root, schemaId: this.opts.schemaId})
+  }
+  if (parsedRef.fragment[0] !== "/") return
   for (const part of parsedRef.fragment.slice(1).split("/")) {
     if (typeof schema === "boolean") return
     const partSchema = schema[unescapeFragment(part)]
@@ -311,7 +314,14 @@ function getJsonPointer(
     }
   }
   let env: SchemaEnv | undefined
-  if (typeof schema != "boolean" && schema.$ref && !schemaHasRulesButRef(schema, this.RULES)) {
+  if (
+    typeof schema != "boolean" &&
+    schema.$ref &&
+    !schema.$anchor &&
+    !schema.$dynamicAnchor &&
+    !schema.$recursiveAnchor &&
+    !schemaHasRulesButRef(schema, this.RULES)
+  ) {
     const $ref = resolveUrl(this.opts.uriResolver, baseId, schema.$ref)
     env = resolveSchema.call(this, root, $ref)
   }
