@@ -1,8 +1,11 @@
 import type {CodeKeywordDefinition} from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
-import {_, getProperty, Code, Name} from "../../compile/codegen"
+import {_, getProperty} from "../../compile/codegen"
 import N from "../../compile/names"
-import {callRef} from "../core/ref"
+import refDefinition, {callRef, getValidate} from "../core/ref"
+import {SchemaEnv, resolveRef} from "../../compile"
+import {resolveUrl} from "../../compile/resolve"
+import MissingRefError from "../../compile/ref_error"
 
 const def: CodeKeywordDefinition = {
   keyword: "$dynamicRef",
@@ -11,41 +14,28 @@ const def: CodeKeywordDefinition = {
 }
 
 export function dynamicRef(cxt: KeywordCxt, ref: string): void {
-  const {gen, keyword, it} = cxt
-  if (ref[0] !== "#") throw new Error(`"${keyword}" only supports hash fragment reference`)
-  const anchor = ref.slice(1)
-  if (it.allErrors) {
-    _dynamicRef()
-  } else {
-    const valid = gen.let("valid", false)
-    _dynamicRef(valid)
-    cxt.ok(valid)
+  const {gen, it, keyword} = cxt
+  const {self, baseId, schemaEnv, opts} = it
+  const target = resolveRef.call(self, schemaEnv.root, baseId, ref)
+  if (target === undefined) throw new MissingRefError(opts.uriResolver, baseId, ref)
+  const schema = target instanceof SchemaEnv ? target.schema : target
+  const fragment = opts.uriResolver.parse(resolveUrl(opts.uriResolver, baseId, ref)).fragment || ""
+  const anchor = decodeURIComponent(fragment)
+  const dynamic =
+    typeof schema === "object" &&
+    (keyword === "$recursiveRef"
+      ? schema.$recursiveAnchor === true
+      : anchor !== "" && anchor[0] !== "/" && schema.$dynamicAnchor === anchor)
+  if (!dynamic || !(target instanceof SchemaEnv)) {
+    refDefinition.code(cxt)
+    return
   }
-
-  function _dynamicRef(valid?: Name): void {
-    // TODO the assumption here is that `recursiveRef: #` always points to the root
-    // of the schema object, which is not correct, because there may be $id that
-    // makes # point to it, and the target schema may not contain dynamic/recursiveAnchor.
-    // Because of that 2 tests in recursiveRef.json fail.
-    // This is a similar problem to #815 (`$id` doesn't alter resolution scope for `{ "$ref": "#" }`).
-    // (This problem is not tested in JSON-Schema-Test-Suite)
-    if (it.schemaEnv.root.dynamicAnchors[anchor]) {
-      const v = gen.let("_v", _`${N.dynamicAnchors}${getProperty(anchor)}`)
-      gen.if(v, _callRef(v, valid), _callRef(it.validateName, valid))
-    } else {
-      _callRef(it.validateName, valid)()
-    }
-  }
-
-  function _callRef(validate: Code, valid?: Name): () => void {
-    return valid
-      ? () =>
-          gen.block(() => {
-            callRef(cxt, validate)
-            gen.let(valid, true)
-          })
-      : () => callRef(cxt, validate)
-  }
+  const fallback = getValidate(cxt, target)
+  const validate = gen.const(
+    "dynamicValidate",
+    _`${N.dynamicAnchors}${getProperty(anchor)} || ${fallback}`
+  )
+  callRef(cxt, validate, undefined, target.$async)
 }
 
 export default def

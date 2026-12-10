@@ -44,6 +44,7 @@ const validate = ajv.addSchema(defsSchema).compile(schema)
 See [Options](../options.md) and [addSchema](../api.md#add-schema) method.
 
 ::: tip Reference resolution
+
 - `$ref` is resolved as the uri-reference using schema \$id as the base URI (see the example).
 - References can be recursive (and mutually recursive) to implement the schemas for different data structures (such as linked lists, trees, graphs, etc.).
 - You don't have to host your schema files at the URIs that you use as schema \$id. These URIs are only used to identify the schemas, and according to JSON Schema specification validators should not expect to be able to download the schemas from these URIs.
@@ -51,7 +52,7 @@ See [Options](../options.md) and [addSchema](../api.md#add-schema) method.
 - You can pass the identifier of the schema as the second parameter of `addSchema` method or as a property name in `schemas` option. This identifier can be used instead of (or in addition to) schema \$id.
 - You cannot have the same \$id (or the schema identifier) used for more than one schema - the exception will be thrown.
 - You can implement dynamic resolution of the referenced schemas using `compileAsync` method. In this way you can store schemas in any system (files, web, database, etc.) and reference them without explicitly adding to Ajv instance. See [Asynchronous schema compilation](./managing-schemas.md#asynchronous-schema-compilation).
-:::
+  :::
 
 ## Extending recursive schemas
 
@@ -114,10 +115,19 @@ const validate = ajv.getSchema("https://example.com/strict-tree")
 
 See [dynamic-refs](https://github.com/ajv-validator/ajv/blob/master/spec/dynamic-ref.spec.ts) test for the example using `$dynamicAnchor`/`$dynamicRef`.
 
-At the moment Ajv implements the spec for dynamic recursive references with these limitations:
+`$dynamicAnchor` can be declared in a subschema, including under `$defs`. Anchors are registered when their schema resource is entered, not only when the declaring subschema is evaluated. A nested `$id` starts a separate resource; its bindings do not leak into sibling resources after evaluation returns.
 
-- `$recursiveAnchor`/`$dynamicAnchor` can only be used in the schema root.
-- `$recursiveRef`/`$dynamicRef` can only be hash fragments, without URI.
+For example, this Draft 2020-12 schema accepts arrays of strings:
+
+```javascript
+const schema = {
+  type: "array",
+  items: {$dynamicRef: "#item"},
+  $defs: {item: {$dynamicAnchor: "item", type: "string"}},
+}
+```
+
+`$dynamicRef` first resolves its URI as a static reference. Dynamic lookup applies only when that target declares the matching `$dynamicAnchor`; a plain `$anchor` or JSON Pointer target uses normal static reference behavior. Absolute and relative URI references are supported. In Draft 2019-09, `$recursiveRef: "#"` resolves against the current resource, including an embedded `$id` resource, and uses dynamic lookup only when the target declares `$recursiveAnchor: true`.
 
 Ajv also does not support dynamic references in [asynchronous schemas](#asynchronous-validation) (Ajv extension) - it is assumed that the referenced schema is synchronous, and there is no validation-time check for it.
 
