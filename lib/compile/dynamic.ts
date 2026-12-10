@@ -67,7 +67,7 @@ export function enterDynamicResource(it: SchemaObjCxt): Name | undefined {
         schemaId: it.opts.schemaId,
         meta: schemaEnv.meta,
       }))
-      const compiled = compileSchema.call(self, env)
+      const compiled = env.validate ? env : compileSchema.call(self, env)
       anchor.environment = compiled
       const validate = compiled.validate
         ? gen.scopeValue("validate", {ref: compiled.validate})
