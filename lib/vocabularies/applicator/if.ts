@@ -23,15 +23,24 @@ const def: CodeKeywordDefinition = {
   error,
   code(cxt: KeywordCxt) {
     const {gen, parentSchema, it} = cxt
-    if (parentSchema.then === undefined && parentSchema.else === undefined) {
-      checkStrictMode(it, '"if" without "then" and "else" is ignored')
-    }
     const hasThen = hasSchema(it, "then")
     const hasElse = hasSchema(it, "else")
-    if (!hasThen && !hasElse) return
+    // Even without "then"/"else", the "if" schema still produces
+    // annotations for unevaluatedProperties/unevaluatedItems.
+    const trackEvaluated = it.opts.unevaluated && (it.props !== true || it.items !== true)
+    if (parentSchema.then === undefined && parentSchema.else === undefined && !trackEvaluated) {
+      checkStrictMode(it, '"if" without "then" and "else" is ignored')
+    }
+    const schValid = gen.name("_valid")
+    if (!hasThen && !hasElse) {
+      if (trackEvaluated) {
+        validateIf()
+        cxt.reset()
+      }
+      return
+    }
 
     const valid = gen.let("valid", true)
-    const schValid = gen.name("_valid")
     validateIf()
     cxt.reset()
 
