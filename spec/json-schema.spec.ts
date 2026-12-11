@@ -171,20 +171,6 @@ runTest({
         "valid on both fields",
       ],
     },
-    unevaluatedItems: {
-      "unevaluatedItems depends on adjacent contains": [
-        "contains passes, second item is not evaluated",
-      ],
-      "unevaluatedItems depends on multiple nested contains": [
-        "7 not evaluated, fails unevaluatedItems",
-      ],
-      "unevaluatedItems and contains interact to control item dependency relationship": [
-        "only b's are invalid",
-        "only c's are invalid",
-        "only b's and c's are invalid",
-        "only a's and c's are invalid",
-      ],
-    },
     unevaluatedProperties: {
       "unevaluatedProperties with if/then/else, then not defined": [
         "when if is false and has unevaluated properties",

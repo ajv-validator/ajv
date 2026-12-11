@@ -146,14 +146,47 @@ export const mergeEvaluated: MergeEvaluated = {
   items: makeMergeEvaluated({
     mergeNames: (gen, from, to) =>
       gen.if(_`${to} !== true && ${from} !== undefined`, () =>
-        gen.assign(to, _`${from} === true ? true : ${to} > ${from} ? ${to} : ${from}`)
+        gen.if(
+          _`${from} === true`,
+          () => gen.assign(to, true),
+          () =>
+            gen.if(
+              _`typeof ${from} == "number" && (typeof ${to} == "number" || ${to} === undefined)`,
+              () => gen.assign(to, _`${to} > ${from} ? ${to} : ${from}`),
+              () => {
+                itemsToObject(gen, to)
+                gen.if(
+                  _`typeof ${from} == "number"`,
+                  () => gen.forRange("i", 0, from, (i) => gen.assign(_`${to}[${i}]`, true)),
+                  () => gen.code(_`Object.assign(${to}, ${from})`)
+                )
+              }
+            )
+        )
       ),
     mergeToName: (gen, from, to) =>
-      gen.if(_`${to} !== true`, () =>
-        gen.assign(to, from === true ? true : _`${to} > ${from} ? ${to} : ${from}`)
-      ),
-    mergeValues: (from, to) => (from === true ? true : Math.max(from, to)),
-    resultToName: (gen, items) => gen.var("items", items),
+      gen.if(_`${to} !== true`, () => {
+        if (from === true) {
+          gen.assign(to, true)
+        } else if (typeof from == "number") {
+          gen.if(
+            _`typeof ${to} == "object" && ${to} !== null`,
+            () => {
+              for (let i = 0; i < from; i++) gen.assign(_`${to}[${i}]`, true)
+            },
+            () => gen.assign(to, _`${to} > ${from} ? ${to} : ${from}`)
+          )
+        } else {
+          itemsToObject(gen, to)
+          setEvaluated(gen, to, from)
+        }
+      }),
+    mergeValues: (from, to) => {
+      if (from === true) return true
+      if (typeof from == "number" && typeof to == "number") return Math.max(from, to)
+      return {...evaluatedItemsObject(to), ...evaluatedItemsObject(from)}
+    },
+    resultToName: evaluatedItemsToName,
   }),
 }
 
@@ -162,6 +195,35 @@ export function evaluatedPropsToName(gen: CodeGen, ps?: EvaluatedProperties): Na
   const props = gen.var("props", _`{}`)
   if (ps !== undefined) setEvaluated(gen, props, ps)
   return props
+}
+
+export function evaluatedItemsToName(gen: CodeGen, items?: EvaluatedItems): Name {
+  if (items === undefined || items === true || typeof items == "number") {
+    return gen.var("items", items)
+  }
+  const name = gen.var("items", _`{}`)
+  setEvaluated(gen, name, items)
+  return name
+}
+
+function evaluatedItemsObject(items: Exclude<EvaluatedItems, true>): {[K in number]?: true} {
+  if (typeof items != "number") return items
+  const obj: {[K in number]?: true} = {}
+  for (let i = 0; i < items; i++) obj[i] = true
+  return obj
+}
+
+// Converts a dynamic evaluated items value (undefined, a prefix length
+// or an object with evaluated indexes) to the object form in place.
+// The caller must ensure the value is not true.
+function itemsToObject(gen: CodeGen, items: Name): void {
+  const prev = gen.let("items", items)
+  gen.if(_`typeof ${items} != "object" || ${items} === null`, () => {
+    gen.assign(items, _`{}`)
+    gen.if(_`typeof ${prev} == "number"`, () =>
+      gen.forRange("i", 0, prev, (i) => gen.assign(_`${items}[${i}]`, true))
+    )
+  })
 }
 
 export function setEvaluated(gen: CodeGen, props: Name, ps: {[K in string]?: true}): void {
