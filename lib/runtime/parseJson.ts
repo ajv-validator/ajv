@@ -147,7 +147,7 @@ export function parseJsonString(s: string, pos: number): string | undefined {
         }
         str += String.fromCharCode(code)
       } else {
-        errorMessage(`unexpected token ${c}`)
+        errorMessage(pos < s.length ? `unexpected token ${c}` : "unexpected end")
         return undefined
       }
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
