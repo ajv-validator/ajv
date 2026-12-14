@@ -1,4 +1,4 @@
-const DT_SEPARATOR = /t|\s/i
+const DT_SEPARATOR = /t| /i
 const DATE = /^(\d\d\d\d)-(\d\d)-(\d\d)$/
 const TIME = /^(\d\d):(\d\d):(\d\d)(?:\.\d+)?(?:z|([+-]\d\d)(?::?(\d\d))?)$/i
 const DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]

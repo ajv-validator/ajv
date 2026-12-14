@@ -30,6 +30,17 @@ describe("JTD timestamps", function () {
       )
     })
 
+    it("should accept only T or space as date/time separator", () => {
+      const ajv = new _AjvJTD()
+      const validate = ajv.compile({type: "timestamp"})
+      assert.strictEqual(validate("2021-05-03T05:24:43Z"), true)
+      assert.strictEqual(validate("2021-05-03t05:24:43Z"), true)
+      assert.strictEqual(validate("2021-05-03 05:24:43Z"), true)
+      assert.strictEqual(validate("2021-05-03\t05:24:43Z"), false)
+      assert.strictEqual(validate("2021-05-03\n05:24:43Z"), false)
+      assert.strictEqual(validate("2021-05-03\u00a005:24:43Z"), false)
+    })
+
     function testTimestamp(
       opts: JTDOptions,
       valid: {Date: boolean; datetime: boolean; date: boolean}
