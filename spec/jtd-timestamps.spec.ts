@@ -30,6 +30,15 @@ describe("JTD timestamps", function () {
       )
     })
 
+    it("should require RFC3339 time offset with colon and minutes", () => {
+      const ajv = new _AjvJTD()
+      const validate = ajv.compile({type: "timestamp"})
+      assert.strictEqual(validate("2021-05-03T05:24:43+05:30"), true)
+      assert.strictEqual(validate("2021-05-03T05:24:43-05:30"), true)
+      assert.strictEqual(validate("2021-05-03T05:24:43+0530"), false)
+      assert.strictEqual(validate("2021-05-03T05:24:43+05"), false)
+    })
+
     function testTimestamp(
       opts: JTDOptions,
       valid: {Date: boolean; datetime: boolean; date: boolean}
