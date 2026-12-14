@@ -253,6 +253,17 @@ describe("JSON Type Definition", () => {
       })
     }
   })
+
+  describe("parse error messages", () => {
+    const ajv = new _AjvJTD()
+
+    it("should report unexpected end when string ends after backslash", () => {
+      const parse = ajv.compileParser({type: "string"})
+      shouldFail(parse, '"abc\\')
+      assert.strictEqual(parse.message, "unexpected end")
+      assert.strictEqual(parse.position, 5)
+    })
+  })
 })
 
 type TestFunc = typeof it | typeof it.only | typeof it.skip
