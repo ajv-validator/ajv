@@ -1,6 +1,6 @@
 const DT_SEPARATOR = /t|\s/i
 const DATE = /^(\d\d\d\d)-(\d\d)-(\d\d)$/
-const TIME = /^(\d\d):(\d\d):(\d\d)(?:\.\d+)?(?:z|([+-]\d\d)(?::?(\d\d))?)$/i
+const TIME = /^(\d\d):(\d\d):(\d\d)(?:\.\d+)?(?:z|([+-])(\d\d)(?::?(\d\d))?)$/i
 const DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 export default function validTimestamp(str: string, allowDate: boolean): boolean {
@@ -34,13 +34,15 @@ function validTime(str: string): boolean {
   const hr: number = +matches[1]
   const min: number = +matches[2]
   const sec: number = +matches[3]
-  const tzH: number = +(matches[4] || 0)
-  const tzM: number = +(matches[5] || 0)
-  return (
-    (hr <= 23 && min <= 59 && sec <= 59) ||
-    // leap second
-    (hr - tzH === 23 && min - tzM === 59 && sec === 60)
-  )
+  const tzSign: number = matches[4] === "-" ? -1 : 1
+  const tzH: number = +(matches[5] || 0)
+  const tzM: number = +(matches[6] || 0)
+  if (hr > 23 || min > 59 || tzH > 23 || tzM > 59) return false
+  if (sec <= 59) return true
+  // leap second
+  const utcMin: number = min - tzM * tzSign
+  const utcHr: number = hr - tzH * tzSign - (utcMin < 0 ? 1 : 0)
+  return sec === 60 && (utcHr === 23 || utcHr === -1) && (utcMin === 59 || utcMin === -1)
 }
 
 validTimestamp.code = 'require("ajv/dist/runtime/timestamp").default'
