@@ -17,6 +17,13 @@ describe("Ajv", () => {
     ajv.should.be.instanceof(_Ajv)
   })
 
+  it("contains should not reuse the result for a previous array", () => {
+    const validate = ajv.compile({items: {contains: {type: "number"}}})
+    validate([[1], []]).should.equal(false)
+    validate([[], [1]]).should.equal(false)
+    validate([[1], [2]]).should.equal(true)
+  })
+
   describe("compile method", () => {
     it("should compile schema and return validating function", () => {
       const validate = ajv.compile({type: "integer"})
