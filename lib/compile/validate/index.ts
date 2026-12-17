@@ -17,6 +17,7 @@ import {getSubschema, extendSubschemaData, SubschemaArgs, extendSubschemaMode} f
 import {_, nil, str, or, not, getProperty, Block, Code, Name, CodeGen} from "../codegen"
 import N from "../names"
 import {resolveUrl} from "../resolve"
+import {enterDynamicScope} from "../../vocabularies/dynamic/dynamicAnchor"
 import {
   schemaRefOrVal,
   schemaHasRulesButRef,
@@ -77,7 +78,7 @@ function destructureValCxtES5(gen: CodeGen, opts: InstanceOptions): void {
       gen.var(N.parentData, _`${N.valCxt}.${N.parentData}`)
       gen.var(N.parentDataProperty, _`${N.valCxt}.${N.parentDataProperty}`)
       gen.var(N.rootData, _`${N.valCxt}.${N.rootData}`)
-      if (opts.dynamicRef) gen.var(N.dynamicAnchors, _`${N.valCxt}.${N.dynamicAnchors}`)
+      if (opts.dynamicRef) gen.var(N.dynamicAnchors, _`${N.valCxt}.${N.dynamicAnchors} || {}`)
     },
     () => {
       gen.var(N.instancePath, _`""`)
@@ -97,6 +98,7 @@ function topSchemaObjCode(it: SchemaObjCxt): void {
     gen.let(N.vErrors, null)
     gen.let(N.errors, 0)
     if (opts.unevaluated) resetEvaluated(it)
+    enterDynamicScope(it, true)
     typeAndKeywords(it)
     returnResults(it)
   })
@@ -141,7 +143,9 @@ function isSchemaObj(it: SchemaCxt): it is SchemaObjCxt {
 function subSchemaObjCode(it: SchemaObjCxt, valid: Name): void {
   const {schema, gen, opts} = it
   if (opts.$comment && schema.$comment) commentKeyword(it)
+  const prevBaseId = it.baseId
   updateContext(it)
+  if (it.baseId !== prevBaseId) enterDynamicScope(it, false)
   checkAsyncSchema(it)
   const errsCount = gen.const("_errs", N.errors)
   typeAndKeywords(it, errsCount)

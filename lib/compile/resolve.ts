@@ -1,5 +1,6 @@
 import type {AnySchema, AnySchemaObject, UriResolver} from "../types"
 import type Ajv from "../ajv"
+import type {SchemaEnv} from "."
 import type {URIComponent} from "fast-uri"
 import {eachItem} from "./util"
 import * as equal from "fast-deep-equal"
@@ -7,6 +8,13 @@ import * as traverse from "json-schema-traverse"
 
 // the hash of local references inside the schema (created by getSchemaRefs), used for inline resolution
 export type LocalRefs = {[Ref in string]?: AnySchemaObject}
+
+export interface DynamicAnchorEntry {
+  schema: AnySchemaObject
+  env?: SchemaEnv
+}
+
+export type DynamicAnchors = {[BaseId in string]?: {[Anchor in string]?: DynamicAnchorEntry}}
 
 // TODO refactor to use keyword definitions
 const SIMPLE_INLINED = new Set([
@@ -56,7 +64,7 @@ function hasRef(schema: AnySchemaObject): boolean {
 function countKeys(schema: AnySchemaObject): number {
   let count = 0
   for (const key in schema) {
-    if (key === "$ref") return Infinity
+    if (REF_KEYWORDS.has(key)) return Infinity
     count++
     if (SIMPLE_INLINED.has(key)) continue
     if (typeof schema[key] == "object") {
@@ -88,9 +96,14 @@ export function resolveUrl(resolver: UriResolver, baseId: string, id: string): s
   return resolver.resolve(baseId, id)
 }
 
-const ANCHOR = /^[a-z_][-a-z0-9._]*$/i
+export const ANCHOR = /^[a-z_][-a-z0-9._]*$/i
 
-export function getSchemaRefs(this: Ajv, schema: AnySchema, baseId: string): LocalRefs {
+export function getSchemaRefs(
+  this: Ajv,
+  schema: AnySchema,
+  baseId: string,
+  dynamicAnchors?: DynamicAnchors
+): LocalRefs {
   if (typeof schema == "boolean") return {}
   const {schemaId, uriResolver} = this.opts
   const schId = normalizeId(schema[schemaId] || baseId)
@@ -100,13 +113,16 @@ export function getSchemaRefs(this: Ajv, schema: AnySchema, baseId: string): Loc
   const schemaRefs: Set<string> = new Set()
 
   traverse(schema, {allKeys: true}, (sch, jsonPtr, _, parentJsonPtr) => {
-    if (parentJsonPtr === undefined) return
     const fullPath = pathPrefix + jsonPtr
-    let innerBaseId = baseIds[parentJsonPtr]
-    if (typeof sch[schemaId] == "string") innerBaseId = addRef.call(this, sch[schemaId])
+    let innerBaseId = parentJsonPtr === undefined ? schId : baseIds[parentJsonPtr]
+    if (parentJsonPtr !== undefined) {
+      if (typeof sch[schemaId] == "string") innerBaseId = addRef.call(this, sch[schemaId])
+      baseIds[jsonPtr] = innerBaseId
+    }
     addAnchor.call(this, sch.$anchor)
-    addAnchor.call(this, sch.$dynamicAnchor)
-    baseIds[jsonPtr] = innerBaseId
+    addAnchor.call(this, sch.$dynamicAnchor, true)
+    const isResourceRoot = parentJsonPtr === undefined || typeof sch[schemaId] == "string"
+    if (sch.$recursiveAnchor === true && isResourceRoot) addDynamicAnchor("", sch, innerBaseId)
 
     function addRef(this: Ajv, ref: string): string {
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -129,11 +145,18 @@ export function getSchemaRefs(this: Ajv, schema: AnySchema, baseId: string): Loc
       return ref
     }
 
-    function addAnchor(this: Ajv, anchor: unknown): void {
+    function addAnchor(this: Ajv, anchor: unknown, isDynamic?: boolean): void {
       if (typeof anchor == "string") {
         if (!ANCHOR.test(anchor)) throw new Error(`invalid anchor "${anchor}"`)
         addRef.call(this, `#${anchor}`)
+        if (isDynamic) addDynamicAnchor(anchor, sch, innerBaseId)
       }
+    }
+
+    function addDynamicAnchor(anchor: string, schObj: AnySchemaObject, id = ""): void {
+      if (!dynamicAnchors) return
+      const anchors = (dynamicAnchors[id] = dynamicAnchors[id] || Object.create(null))
+      if (!anchors[anchor]) anchors[anchor] = {schema: schObj}
     }
   })
 
