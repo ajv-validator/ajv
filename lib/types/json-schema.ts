@@ -11,6 +11,12 @@ export type SomeJSONSchema = UncheckedJSONSchemaType<Known, true>
 
 type UncheckedPartialSchema<T> = Partial<UncheckedJSONSchemaType<T, true>>
 
+type UncheckedRecord<T> = T extends Record<number, infer V>
+  ? V
+  : T extends Record<string, infer V>
+  ? V
+  : never
+
 export type PartialSchema<T> = StrictNullChecksWrapper<"PartialSchema", UncheckedPartialSchema<T>>
 
 type JSONType<T extends string, IsPartial extends boolean> = IsPartial extends true
@@ -101,12 +107,12 @@ type UncheckedJSONSchemaType<T, IsPartial extends boolean> = (
           // "properties" are optional for more concise dictionary schemas
           // "patternProperties" and can be only used with interfaces that have string index
           type: JSONType<"object", IsPartial>
-          additionalProperties?: boolean | UncheckedJSONSchemaType<T[string], false>
-          unevaluatedProperties?: boolean | UncheckedJSONSchemaType<T[string], false>
+          additionalProperties?: boolean | UncheckedJSONSchemaType<UncheckedRecord<T>, false>
+          unevaluatedProperties?: boolean | UncheckedJSONSchemaType<UncheckedRecord<T>, false>
           properties?: IsPartial extends true
             ? Partial<UncheckedPropertiesSchema<T>>
             : UncheckedPropertiesSchema<T>
-          patternProperties?: Record<string, UncheckedJSONSchemaType<T[string], false>>
+          patternProperties?: Record<string, UncheckedJSONSchemaType<UncheckedRecord<T>, false>>
           propertyNames?: Omit<UncheckedJSONSchemaType<string, false>, "type"> & {type?: "string"}
           dependencies?: {[K in keyof T]?: readonly (keyof T)[] | UncheckedPartialSchema<T>}
           dependentRequired?: {[K in keyof T]?: readonly (keyof T)[]}
@@ -164,7 +170,13 @@ export type PropertiesSchema<T> = StrictNullChecksWrapper<
 >
 
 type UncheckedRequiredMembers<T> = {
-  [K in keyof T]-?: undefined extends T[K] ? never : K
+  [K in keyof T]-?: string extends keyof T
+    ? never
+    : number extends keyof T
+    ? never
+    : undefined extends T[K]
+    ? never
+    : K
 }[keyof T]
 
 export type RequiredMembers<T> = StrictNullChecksWrapper<
