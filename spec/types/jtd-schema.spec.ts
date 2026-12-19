@@ -38,6 +38,16 @@ const mySchema: JTDSchemaType<MyData> = {
   },
 }
 
+const linkedListSchema: JTDSchemaType<LinkedList, {node: LinkedList}> = {
+  definitions: {
+    node: {
+      properties: {val: {type: "float64"}},
+      optionalProperties: {next: {ref: "node"}},
+    },
+  },
+  ref: "node",
+}
+
 const missingSchema: JTDSchemaType<Missing> = {
   discriminator: "type",
   mapping: {
@@ -47,6 +57,17 @@ const missingSchema: JTDSchemaType<Missing> = {
 }
 
 describe("JTDSchemaType", () => {
+  it("should preserve recursive refs when compiling a JTD schema", () => {
+    const ajv = new _Ajv()
+    const validate = ajv.compile(linkedListSchema)
+    const data = {val: 1} as LinkedList
+
+    if (validate(data)) {
+      const next: LinkedList | undefined = data.next
+      void next
+    }
+  })
+
   it("validation should prove the data type", () => {
     const ajv = new _Ajv()
     const validate = ajv.compile(mySchema)
