@@ -1,5 +1,5 @@
 import _Ajv from "./ajv"
-import type {SchemaObject, AnyValidateFunction} from "../dist/types"
+import type {SchemaObject, AnySchema, AnyValidateFunction} from "../dist/types"
 import chai from "./chai"
 const should = chai.should()
 
@@ -370,6 +370,22 @@ describe("compileAsync method", () => {
       return ajv.compileAsync(schema).then((validate) => {
         validate({foo: {}}).should.equal(true)
       })
+    })
+  })
+
+  it("should accept a boolean schema from options.loadSchema", () => {
+    const ajvWithBooleanSchema = new _Ajv({
+      loadSchema: async (uri: string): Promise<AnySchema> =>
+        uri === "http://example.com/false.json" ? false : {$id: uri, type: "string"},
+    })
+    const schema = {
+      $id: "http://example.com/boolean-parent.json",
+      type: "object",
+      properties: {foo: {$ref: "http://example.com/false.json"}},
+    }
+    return ajvWithBooleanSchema.compileAsync(schema).then((validate) => {
+      validate({}).should.equal(true)
+      validate({foo: 1}).should.equal(false)
     })
   })
 
