@@ -282,6 +282,12 @@ export function resolveSchema(
     if (schId) baseId = resolveUrl(this.opts.uriResolver, baseId, schId)
     return new SchemaEnv({schema, schemaId, root, baseId})
   }
+  if (p.fragment && p.fragment[0] !== "/") {
+    const canonicalId = normalizeId(schOrRef.baseId)
+    if (canonicalId && canonicalId !== id) {
+      return resolve.call(this, root, `${canonicalId}#${p.fragment}`)
+    }
+  }
   return getJsonPointer.call(this, p, schOrRef)
 }
 
