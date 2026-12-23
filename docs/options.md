@@ -345,7 +345,7 @@ By default `enum` keyword is compiled into a single expression with up to 200 al
 
 ### ownProperties
 
-By default Ajv iterates over all enumerable object properties; when this option is `true` only own enumerable object properties (i.e. found directly on the object rather than on its prototype) are iterated. This option also limits the presence checks of `required`, `properties`, `dependencies`, `dependentRequired`, `dependentSchemas` and JTD `properties` and `optionalProperties` to own properties, so that inherited properties, such as `toString` of `Object.prototype`, are treated as absent. Contributed by @mbroadst.
+By default Ajv iterates over all enumerable object properties; when this option is `true` only own enumerable object properties (i.e. found directly on the object rather than on its prototype) are iterated. This option also limits the presence checks of `required`, `properties`, `dependencies`, `dependentRequired`, `dependentSchemas` and JTD `properties` and `optionalProperties` to own properties, so that inherited properties, such as `toString` of `Object.prototype`, are treated as absent. The exception is a property in `properties` with a `default`, when defaults are assigned with the option `useDefaults`: an inherited value is kept instead of the default and validated by the property schema. Contributed by @mbroadst.
 
 ### multipleOfPrecision
 
