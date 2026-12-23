@@ -109,7 +109,7 @@ export function callRef(cxt: KeywordCxt, v: Code, sch?: SchemaEnv, $async?: bool
           it.props = mergeEvaluated.props(gen, schEvaluated.props, it.props)
         }
       } else {
-        const ownRecord = schEvaluated !== undefined && !sch?.sharedProps
+        const ownRecord = sch?.validate !== undefined && !sch.sharedProps
         const props = gen.var(
           ownRecord ? "props" : sharedPropsName(gen),
           _`${source}.evaluated.props`
