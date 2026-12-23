@@ -321,6 +321,17 @@ describe("standalone code generation", () => {
     }
   })
 
+  it("should inline ValidationError in standalone async code", async () => {
+    const ajv = new _Ajv({code: {source: true}})
+    const validate = ajv.compile({$async: true, type: "string"})
+    const moduleCode = standaloneCode(ajv, validate)
+
+    assert.strictEqual(moduleCode.includes('require("ajv/dist/runtime/validation_error")'), false)
+    const m = requireFromString(moduleCode)
+    assert.strictEqual(await m.default("valid"), "valid")
+    await assert.rejects(m.default(1), (err: any) => err.validation === true)
+  })
+
   describe("standalone code with ajv-formats", () => {
     const schema = {
       $schema: "http://json-schema.org/draft-07/schema#",
