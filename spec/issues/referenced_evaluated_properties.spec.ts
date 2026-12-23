@@ -18,26 +18,24 @@ describe("evaluated properties of a referenced schema", function () {
   })
 
   it("should stay unchanged by validation after $ref to the schema being compiled", () => {
-    assertResults(
-      {
-        type: "object",
-        properties: {a: true, child: {$ref: "#/$defs/c"}},
-        $defs: {
-          c: {
-            type: "object",
-            $ref: "#",
-            if: {properties: {k: true}, required: ["k"]},
-            then: {properties: {s: true}},
-            unevaluatedProperties: false,
-          },
-        },
-      },
-      [
-        [{child: {s: 1}}, false],
-        [{child: {k: 1, s: 1}}, true],
-        [{child: {s: 1}}, false],
-      ]
-    )
+    const conditional = {
+      if: {properties: {k: true}, required: ["k"]},
+      then: {properties: {s: true}},
+      unevaluatedProperties: false,
+    }
+    for (const c of [
+      {type: "object", $ref: "#", ...conditional},
+      {type: "object", anyOf: [{$ref: "#"}], ...conditional},
+    ]) {
+      assertResults(
+        {type: "object", properties: {a: true, child: {$ref: "#/$defs/c"}}, $defs: {c}},
+        [
+          [{child: {s: 1}}, false],
+          [{child: {k: 1, s: 1}}, true],
+          [{child: {s: 1}}, false],
+        ]
+      )
+    }
   })
 
   it("should stay unchanged by validation after $dynamicRef", () => {
@@ -85,6 +83,23 @@ describe("evaluated properties of a referenced schema", function () {
         ]
       )
     }
+  })
+
+  it("should be extended by patternProperties after $ref to a schema evaluating no or all properties", () => {
+    const c = {
+      type: "object",
+      $ref: "#",
+      patternProperties: {"^x-": true},
+      unevaluatedProperties: false,
+    }
+    assertResults({type: ["array", "object"], items: {$ref: "#/$defs/c"}, $defs: {c}}, [
+      [[{"x-1": 1}], true],
+      [[{y: 1}], false],
+    ])
+    assertResults(
+      {type: ["array", "object"], items: {$ref: "#/$defs/c"}, additionalProperties: true, $defs: {c}},
+      [[[{"x-1": 1, y: 1}], true]]
+    )
   })
 
   function assertResults(schema: AnySchemaObject, cases: [unknown, boolean][]): void {
