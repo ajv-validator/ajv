@@ -128,7 +128,7 @@ export const mergeEvaluated: MergeEvaluated = {
         gen.if(
           _`${from} === true`,
           () => gen.assign(to, true),
-          () => gen.assign(to, _`${to} || ${emptyHash(gen)}`).code(_`Object.assign(${to}, ${from})`)
+          () => gen.assign(to, writableProps(gen, to)).code(_`Object.assign(${to}, ${from})`)
         )
       }),
     mergeToName: (gen, from, to) =>
@@ -136,7 +136,7 @@ export const mergeEvaluated: MergeEvaluated = {
         if (from === true) {
           gen.assign(to, true)
         } else {
-          gen.assign(to, _`${to} || ${emptyHash(gen)}`)
+          gen.assign(to, writableProps(gen, to))
           setEvaluated(gen, to, from)
         }
       }),
@@ -164,8 +164,27 @@ export function evaluatedPropsToName(gen: CodeGen, ps?: EvaluatedProperties): Na
   return props
 }
 
-export function copyEvaluatedProps(gen: CodeGen, ps: Code): Code {
-  return _`typeof ${ps} == "object" ? Object.assign(${emptyHash(gen)}, ${ps}) : ${ps}`
+const sharedProps = new WeakSet<Name>()
+
+export function sharedEvaluatedProps(gen: CodeGen, ps: Code): Name {
+  const props = gen.var("props", ps)
+  sharedProps.add(props)
+  return props
+}
+
+export function copySharedProps(gen: CodeGen, props: Name): void {
+  if (sharedProps.has(props)) {
+    gen.assign(
+      props,
+      _`typeof ${props} == "object" ? Object.assign(${emptyHash(gen)}, ${props}) : ${props}`
+    )
+  }
+}
+
+function writableProps(gen: CodeGen, props: Name): Code {
+  return sharedProps.has(props)
+    ? _`Object.assign(${emptyHash(gen)}, ${props})`
+    : _`${props} || ${emptyHash(gen)}`
 }
 
 export function setEvaluated(gen: CodeGen, props: Name, ps: {[K in string]?: true}): void {

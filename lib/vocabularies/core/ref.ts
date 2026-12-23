@@ -5,7 +5,7 @@ import {callValidateCode} from "../code"
 import {_, nil, stringify, Code, Name} from "../../compile/codegen"
 import N from "../../compile/names"
 import {SchemaEnv, resolveRef} from "../../compile"
-import {mergeEvaluated, copyEvaluatedProps} from "../../compile/util"
+import {mergeEvaluated, sharedEvaluatedProps} from "../../compile/util"
 
 const def: CodeKeywordDefinition = {
   keyword: "$ref",
@@ -109,11 +109,7 @@ export function callRef(cxt: KeywordCxt, v: Code, sch?: SchemaEnv, $async?: bool
           it.props = mergeEvaluated.props(gen, schEvaluated.props, it.props)
         }
       } else {
-        const evaluated = _`${source}.evaluated.props`
-        const props = gen.var(
-          "props",
-          it.props instanceof Name ? evaluated : copyEvaluatedProps(gen, evaluated)
-        )
+        const props = sharedEvaluatedProps(gen, _`${source}.evaluated.props`)
         it.props = mergeEvaluated.props(gen, props, it.props, Name)
       }
     }
