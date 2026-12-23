@@ -15,6 +15,8 @@ export interface SchemaResource {
 
 export type ResourceIndex = Map<string, SchemaResource>
 
+const scopePrototype = Object.create(null)
+
 export function enterDynamicResource(it: SchemaObjCxt): void {
   const resource = it.schemaEnv.root.resources?.get(normalizeId(it.baseId))
   if (!resource || resource === it.resource) return
@@ -29,7 +31,8 @@ export function enterDynamicResource(it: SchemaObjCxt): void {
   gen.if(_`${scope} === undefined`, () => {
     gen.assign(scope, parent)
     gen.if(or(...missing), () => {
-      gen.assign(scope, _`Object.create(null)`)
+      const prototype = gen.scopeValue("obj", {ref: scopePrototype, code: _`Object.create(null)`})
+      gen.assign(scope, _`Object.create(${prototype})`)
       gen.forIn("anchor", parent, (anchor) => {
         gen.if(isOwnProperty(gen, parent, anchor), () => {
           gen.assign(_`${scope}[${anchor}]`, _`${parent}[${anchor}]`)
