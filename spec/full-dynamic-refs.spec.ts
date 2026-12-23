@@ -457,6 +457,36 @@ describe("fullDynamicRefs", () => {
     }
   })
 
+  it("builds the scope of a resource in an item loop once per call", () => {
+    const schema = {type: "array", items: {$id: "item", $dynamicAnchor: "item", type: "integer"}}
+    for (const ownProperties of [false, true]) {
+      for (const es5 of [false, true]) {
+        const ajv = new Ajv2020({...options, ownProperties, code: {source: true, es5}})
+        for (const validate of validators(ajv, schema)) {
+          let reads = 0
+          const dynamicAnchors = Object.defineProperty({}, "outer", {
+            enumerable: true,
+            get() {
+              reads++
+              return undefined
+            },
+          })
+          const context = {
+            instancePath: "",
+            parentData: {},
+            parentDataProperty: "",
+            rootData: [],
+            dynamicAnchors,
+          }
+          assert.strictEqual(validate([1, 2, 3], context), true)
+          assert.strictEqual(reads, 1)
+          assert.strictEqual(validate(["a"], context), false)
+          assert.strictEqual(reads, 2)
+        }
+      }
+    }
+  })
+
   it("rebuilds resource metadata after removal and re-registration", () => {
     const ajv = new Ajv2020(options)
     const $id = "https://example.com/replace"

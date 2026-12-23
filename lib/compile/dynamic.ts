@@ -22,23 +22,26 @@ export function enterDynamicResource(it: SchemaObjCxt): void {
   if (!resource.anchors.size) return
   const {gen} = it
   const parent = it.dynamicScope || N.dynamicAnchors
-  const scope = gen.let("dynamicScope", parent)
+  const scope = gen.var("dynamicScope")
   const missing = [...resource.anchors.keys()].map((anchor) =>
     or(not(isOwnProperty(gen, parent, anchor)), _`${parent}${getProperty(anchor)} === undefined`)
   )
-  gen.if(or(...missing), () => {
-    gen.assign(scope, _`Object.create(null)`)
-    gen.forIn("anchor", parent, (anchor) => {
-      gen.if(isOwnProperty(gen, parent, anchor), () => {
-        gen.assign(_`${scope}[${anchor}]`, _`${parent}[${anchor}]`)
+  gen.if(_`${scope} === undefined`, () => {
+    gen.assign(scope, parent)
+    gen.if(or(...missing), () => {
+      gen.assign(scope, _`Object.create(null)`)
+      gen.forIn("anchor", parent, (anchor) => {
+        gen.if(isOwnProperty(gen, parent, anchor), () => {
+          gen.assign(_`${scope}[${anchor}]`, _`${parent}[${anchor}]`)
+        })
       })
+      for (const [anchor, schema] of resource.anchors) {
+        const target = _`${scope}${getProperty(anchor)}`
+        gen.if(or(not(isOwnProperty(gen, scope, anchor)), _`${target} === undefined`), () =>
+          gen.assign(target, anchorValidator(it, resource, schema))
+        )
+      }
     })
-    for (const [anchor, schema] of resource.anchors) {
-      const target = _`${scope}${getProperty(anchor)}`
-      gen.if(or(not(isOwnProperty(gen, scope, anchor)), _`${target} === undefined`), () =>
-        gen.assign(target, anchorValidator(it, resource, schema))
-      )
-    }
   })
   it.dynamicScope = scope
 }
