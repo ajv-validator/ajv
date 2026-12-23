@@ -100,5 +100,114 @@
         "valid": false
       }
     ]
+  },
+  {
+    "description": "$recursiveAnchor in a subschema recurses to the root of its schema resource",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "$id": "https://example.com/recursiveAnchor_subschema.json",
+      "$defs": {
+        "tree": {
+          "$id": "recursiveAnchor_subschema_tree.json",
+          "$recursiveAnchor": true,
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "object", "additionalProperties": {"$recursiveRef": "#"}}
+          ]
+        },
+        "outer": {
+          "$recursiveAnchor": true,
+          "$ref": "recursiveAnchor_subschema_tree.json"
+        }
+      },
+      "$ref": "#/$defs/outer",
+      "maxProperties": 1
+    },
+    "tests": [
+      {
+        "description": "nested object with one property",
+        "data": {"x": {"y": 1}},
+        "valid": true
+      },
+      {
+        "description": "nested object with two properties",
+        "data": {"x": {"y": 1, "z": 2}},
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "$recursiveAnchor in a subschema outside the evaluation path is ignored",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "$id": "https://example.com/recursiveAnchor_unused.json",
+      "$defs": {
+        "tree": {
+          "$id": "recursiveAnchor_unused_tree.json",
+          "$recursiveAnchor": true,
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "object", "additionalProperties": {"$recursiveRef": "#"}}
+          ]
+        },
+        "unused": {
+          "$recursiveAnchor": true
+        }
+      },
+      "$ref": "recursiveAnchor_unused_tree.json",
+      "maxProperties": 1
+    },
+    "tests": [
+      {
+        "description": "nested object with two properties",
+        "data": {"x": {"y": 1, "z": 2}},
+        "valid": true
+      },
+      {
+        "description": "two properties at the root",
+        "data": {"x": 1, "y": 2},
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "$recursiveAnchor in a subschema outside an anchored schema resource root",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "$id": "https://example.com/recursiveAnchor_outermost.json",
+      "$defs": {
+        "tree": {
+          "$id": "recursiveAnchor_outermost_tree.json",
+          "$recursiveAnchor": true,
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "object", "additionalProperties": {"$recursiveRef": "#"}}
+          ]
+        },
+        "middle": {
+          "$id": "recursiveAnchor_outermost_middle.json",
+          "$recursiveAnchor": true,
+          "$ref": "recursiveAnchor_outermost_tree.json"
+        },
+        "outer": {
+          "$recursiveAnchor": true,
+          "$ref": "recursiveAnchor_outermost_middle.json"
+        }
+      },
+      "$ref": "#/$defs/outer",
+      "maxProperties": 1
+    },
+    "tests": [
+      {
+        "description": "nested object with one property",
+        "data": {"x": {"y": 1}},
+        "valid": true
+      },
+      {
+        "description": "nested object with two properties",
+        "data": {"x": {"y": 1, "z": 2}},
+        "valid": false
+      }
+    ]
   }
 ]

@@ -19,13 +19,17 @@ const scopePrototype = Object.create(null)
 
 export function enterDynamicResource(it: SchemaObjCxt): void {
   const resource = it.schemaEnv.root.resources?.get(normalizeId(it.baseId))
-  if (!resource || resource === it.resource) return
+  if (!resource) return
+  const anchors = new Map(resource === it.resource ? undefined : resource.anchors)
+  if (it.schema.$recursiveAnchor === true && it.schema !== resource.schema) {
+    anchors.set("", resource.schema)
+  }
   it.resource = resource
-  if (!resource.anchors.size) return
+  if (!anchors.size) return
   const {gen} = it
   const parent = it.dynamicScope || N.dynamicAnchors
   const scope = gen.var("dynamicScope")
-  const missing = [...resource.anchors.keys()].map((anchor) =>
+  const missing = [...anchors.keys()].map((anchor) =>
     or(not(isOwnProperty(gen, parent, anchor)), _`${parent}${getProperty(anchor)} === undefined`)
   )
   gen.if(_`${scope} === undefined`, () => {
@@ -38,7 +42,7 @@ export function enterDynamicResource(it: SchemaObjCxt): void {
           gen.assign(_`${scope}[${anchor}]`, _`${parent}[${anchor}]`)
         })
       })
-      for (const [anchor, schema] of resource.anchors) {
+      for (const [anchor, schema] of anchors) {
         const target = _`${scope}${getProperty(anchor)}`
         gen.if(or(not(isOwnProperty(gen, scope, anchor)), _`${target} === undefined`), () =>
           gen.assign(target, anchorValidator(it, resource, schema))
