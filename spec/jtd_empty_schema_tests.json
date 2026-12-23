@@ -124,6 +124,31 @@
     "instance": [],
     "errors": [{"instancePath": [], "schemaPath": ["optionalProperties"]}]
   },
+  "empty properties - ok": {
+    "schema": {"properties": {}},
+    "instance": {},
+    "errors": []
+  },
+  "empty properties - additional property": {
+    "schema": {"properties": {}},
+    "instance": {"foo": 1},
+    "errors": [{"instancePath": ["foo"], "schemaPath": []}]
+  },
+  "empty optional properties - ok": {
+    "schema": {"optionalProperties": {}},
+    "instance": {},
+    "errors": []
+  },
+  "non-strict empty optional properties - ok": {
+    "schema": {"optionalProperties": {}, "additionalProperties": true},
+    "instance": {"foo": 1},
+    "errors": []
+  },
+  "non-strict empty optional properties - string": {
+    "schema": {"optionalProperties": {}, "additionalProperties": true},
+    "instance": "foo",
+    "errors": [{"instancePath": [], "schemaPath": ["optionalProperties"]}]
+  },
   "non-strict empty properties - ok": {
     "schema": {"properties": {}, "additionalProperties": true},
     "instance": {"foo": 1},

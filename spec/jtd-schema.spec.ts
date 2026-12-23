@@ -55,6 +55,8 @@ interface JTDError {
 
 const ONLY: RegExp[] = []
 
+const validationTests = {...jtdValidationTests, ...jtdEmptySchemaTests}
+
 describe("JSON Type Definition", () => {
   describe("validation", function () {
     this.timeout(10000)
@@ -69,7 +71,6 @@ describe("JSON Type Definition", () => {
       ajvs.forEach((ajv) => (ajv.opts.code.source = true))
     })
 
-    const validationTests = {...jtdValidationTests, ...jtdEmptySchemaTests}
     for (const testName in validationTests) {
       const {schema, instance, errors} = validationTests[testName] as TestCase
       const valid = errors.length === 0
@@ -134,8 +135,8 @@ describe("JSON Type Definition", () => {
   describe("serialize", () => {
     const ajv = new _AjvJTD()
 
-    for (const testName in jtdValidationTests) {
-      const {schema, instance, errors} = jtdValidationTests[testName] as TestCase
+    for (const testName in validationTests) {
+      const {schema, instance, errors} = validationTests[testName] as TestCase
       const valid = errors.length === 0
       if (!valid) continue
       describe(testName, () =>
@@ -199,8 +200,8 @@ describe("JSON Type Definition", () => {
     let ajv: AjvJTD
     before(() => (ajv = new _AjvJTD()))
 
-    for (const testName in jtdValidationTests) {
-      const {schema, instance, errors} = jtdValidationTests[testName] as TestCase
+    for (const testName in validationTests) {
+      const {schema, instance, errors} = validationTests[testName] as TestCase
       const valid = errors.length === 0
       describeOnly(testName, () => {
         if (valid) {
