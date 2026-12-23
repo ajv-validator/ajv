@@ -157,10 +157,7 @@ describe("data keys named like Object.prototype members", function () {
     it("should treat them as evaluated by properties, also after $ref to the schema being compiled", () => {
       for (const name of names) {
         const cases: [AnySchemaObject, object][] = [
-          [
-            {type: "object", properties: {[name]: true}, unevaluatedProperties: false},
-            {[name]: 1},
-          ],
+          [{type: "object", properties: {[name]: true}, unevaluatedProperties: false}, {[name]: 1}],
           [
             {
               type: "object",

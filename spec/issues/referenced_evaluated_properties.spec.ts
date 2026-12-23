@@ -97,7 +97,12 @@ describe("evaluated properties of a referenced schema", function () {
       [[{y: 1}], false],
     ])
     assertResults(
-      {type: ["array", "object"], items: {$ref: "#/$defs/c"}, additionalProperties: true, $defs: {c}},
+      {
+        type: ["array", "object"],
+        items: {$ref: "#/$defs/c"},
+        additionalProperties: true,
+        $defs: {c},
+      },
       [[[{"x-1": 1, y: 1}], true]]
     )
   })
