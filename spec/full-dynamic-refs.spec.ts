@@ -68,49 +68,57 @@ describe("fullDynamicRefs", () => {
     for (const inlineRefs of [true, false, 1, 100]) {
       for (const es5 of [false, true]) {
         for (const optimize of [false, true]) {
-          const settings = {...options, allErrors, inlineRefs, code: {source: true, es5, optimize}}
-          describe(JSON.stringify({allErrors, inlineRefs, es5, optimize}), () => {
-            for (const [Constructor, groups] of [
-              [Ajv2020, dynamic],
-              [Ajv2019, recursive],
-            ] as const) {
-              for (const group of groups) {
-                it(group.description, () => {
-                  const ajv = new Constructor(settings)
-                  if (Constructor === Ajv2020) {
-                    for (const uri of Object.keys(remotes)) ajv.addSchema(remotes[uri], uri)
-                  }
-                  for (const validate of validators(ajv, group.schema)) {
-                    for (const test of group.tests) {
-                      assert.strictEqual(validate(test.data), test.valid, test.description)
-                    }
-                  }
-                })
-              }
+          for (const ownProperties of [false, true]) {
+            const settings = {
+              ...options,
+              allErrors,
+              inlineRefs,
+              ownProperties,
+              code: {source: true, es5, optimize},
             }
-
-            it("resolves unvisited anchors with or without an absolute ID", () => {
-              for (const $id of [undefined, "https://example.com/minimal"]) {
-                const ajv = new Ajv2020(settings)
-                for (const validate of validators(ajv, {...minimal, $id})) {
-                  assert.strictEqual(validate({schema: {type: "string"}}), true)
-                  assert.strictEqual(validate({schema: false}), true)
-                  assert.strictEqual(validate({schema: 42}), false)
-                  assert.strictEqual(validate({schema: {}, extra: true}), false)
+            describe(JSON.stringify({allErrors, inlineRefs, es5, optimize, ownProperties}), () => {
+              for (const [Constructor, groups] of [
+                [Ajv2020, dynamic],
+                [Ajv2019, recursive],
+              ] as const) {
+                for (const group of groups) {
+                  it(group.description, () => {
+                    const ajv = new Constructor(settings)
+                    if (Constructor === Ajv2020) {
+                      for (const uri of Object.keys(remotes)) ajv.addSchema(remotes[uri], uri)
+                    }
+                    for (const validate of validators(ajv, group.schema)) {
+                      for (const test of group.tests) {
+                        assert.strictEqual(validate(test.data), test.valid, test.description)
+                      }
+                    }
+                  })
                 }
               }
-            })
 
-            it("registers generic bindings before visiting their declarations", () => {
-              for (const $id of [undefined, generic.$id]) {
-                for (const validate of validators(new Ajv2020(settings), {...generic, $id})) {
-                  assert.strictEqual(validate(["ok"]), true)
-                  assert.strictEqual(validate([42]), false)
-                  assert.strictEqual(validate(["again"]), true)
+              it("resolves unvisited anchors with or without an absolute ID", () => {
+                for (const $id of [undefined, "https://example.com/minimal"]) {
+                  const ajv = new Ajv2020(settings)
+                  for (const validate of validators(ajv, {...minimal, $id})) {
+                    assert.strictEqual(validate({schema: {type: "string"}}), true)
+                    assert.strictEqual(validate({schema: false}), true)
+                    assert.strictEqual(validate({schema: 42}), false)
+                    assert.strictEqual(validate({schema: {}, extra: true}), false)
+                  }
                 }
-              }
+              })
+
+              it("registers generic bindings before visiting their declarations", () => {
+                for (const $id of [undefined, generic.$id]) {
+                  for (const validate of validators(new Ajv2020(settings), {...generic, $id})) {
+                    assert.strictEqual(validate(["ok"]), true)
+                    assert.strictEqual(validate([42]), false)
+                    assert.strictEqual(validate(["again"]), true)
+                  }
+                }
+              })
             })
-          })
+          }
         }
       }
     }
