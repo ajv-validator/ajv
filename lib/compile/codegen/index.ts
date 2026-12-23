@@ -552,8 +552,8 @@ export class CodeGen {
     const code: CodeItem[] = ["{"]
     for (const [key, value] of keyValues) {
       if (code.length > 1) code.push(",")
-      code.push(key)
-      if (key !== value || this.opts.es5) {
+      addCodeArg(code, key)
+      if (typeof key == "string" || key !== value || this.opts.es5) {
         code.push(":")
         addCodeArg(code, value)
       }
