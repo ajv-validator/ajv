@@ -17,9 +17,9 @@ Validation results depend on whether a data key is the name of an `Object.protot
   `$recursiveRef`. The evaluated properties of the called function are read at run time as its record
   `validate.evaluated.props`, a plain object, and used as the tracker (lib/vocabularies/core/ref.ts:112-113,
   lib/compile/util.ts:108).
-- `format` with `$data` in standalone code with ajv-formats accepts such format names, or throws `TypeError` for
-  `hasOwnProperty`. The formats object of ajv-formats, a plain object, is read as `formats[name]`
-  (lib/vocabularies/format/format.ts:43-47).
+- `unevaluatedProperties` reports a property named `__proto__` that `properties` evaluates. The static record of
+  evaluated properties is created by `toHash` as `{}` (lib/compile/util.ts:9), and `hash["__proto__"] = true` is
+  ignored.
 
 ## Change
 
@@ -30,28 +30,29 @@ are found in it.
 |---|---|
 | lib/compile/util.ts | `emptyHash(gen)`: code `Object.create(obj)`, with `obj = Object.create(null)` in the external scope; the tracker of evaluated properties created with it at its three creation sites |
 | lib/vocabularies/validation/uniqueItems.ts | the index of seen items created with `emptyHash` when the item types include `string`; `{}` for number, integer, boolean and null items |
-| lib/compile/index.ts | the static record of evaluated properties, `validate.evaluated.props`, created without a prototype, also in standalone code |
-| lib/compile/util.ts, lib/vocabularies/core/ref.ts | `sharedEvaluatedProps(gen, ps)`: the variable that holds the evaluated properties of a called function, read at run time, is marked as shared at compile time |
-| lib/compile/util.ts | `writableProps(gen, props)`: before properties are added to a shared variable in `mergeNames` and `mergeToName`, its value is copied into an object created with `emptyHash`, so that the record of the called function is kept unchanged by validation |
-| lib/vocabularies/applicator/patternProperties.ts | `copySharedProps(gen, props)`: an object in a shared variable copied before the loop that records matching properties; the tracker created only when evaluated properties are tracked (option `unevaluated`), so that the code for draft-07 is unchanged |
-| lib/vocabularies/format/format.ts | with `$data`, the formats object of standalone code is a copy without a prototype, created once in the module scope |
+| lib/compile/util.ts | `toHash`: the hash created without a prototype, so that a `__proto__` key is kept |
+| lib/compile/index.ts | the static record of evaluated properties, `validate.evaluated.props`, created without a prototype, also in standalone code, where it is parsed from JSON so that a `__proto__` key is kept; `SchemaEnv.sharedProps`: whether the dynamic record of the compiled function may be the record of another function |
+| lib/compile/util.ts, lib/vocabularies/core/ref.ts | `SharedPropsName`: the variable that holds the record of a called function, read at run time, when the record may be shared: the callee is being compiled, the reference is `$dynamicRef` or `$recursiveRef`, or the callee's own record is shared |
+| lib/compile/util.ts | `writableProps(gen, props)`: before properties are added to a `SharedPropsName` in `mergeNames` and `mergeToName`, its value is copied into an object created with `emptyHash`, so that the record of the called function is kept unchanged by validation |
+| lib/vocabularies/applicator/patternProperties.ts | a `SharedPropsName` that is not `true` copied with `writableProps` before the loop, which records a matching property only when it is not `true`; the tracker created only when evaluated properties are tracked (option `unevaluated`), so that the code for draft-07 is unchanged |
 | docs/options.md | `ownProperties`: the option also restricts the presence checks of keywords to own properties, except for a property with a `default` with the option `useDefaults` |
-| spec/issues/prototype_named_keys.spec.ts | each site with every `Object.prototype` member name as a data key |
-| spec/issues/referenced_evaluated_properties.spec.ts | the record of evaluated properties of a schema referenced by `$ref` and by `$dynamicRef`, before and after a validation that evaluates more properties with `if`, `then`, `properties`, `patternProperties`, `anyOf` and `allOf` |
+| spec/issues/prototype_named_keys.spec.ts | each site with every `Object.prototype` member name as a data key, also as a property of `properties` |
+| spec/issues/referenced_evaluated_properties.spec.ts | the record of evaluated properties of a schema referenced by `$ref`, also inside `anyOf`, and by `$dynamicRef`, before and after a validation that evaluates more properties with `if`, `then`, `properties`, `patternProperties`, `anyOf` and `allOf`; `patternProperties` after a record that is undefined or `true` |
 
 ```mermaid
 flowchart LR
   key["data key: toString"] --> map{"map created with"}
   map -- "{} (before)" --> proto["Object.prototype.toString found"] --> wrong["key treated as evaluated or seen"]
   map -- "Object.create(obj) (after)" --> own["only entries set by validation"] --> right["key evaluated or seen only when recorded"]
-  formats["ajv-formats object in standalone code"] -- "Object.assign into Object.create(null) (after)" --> added["only formats of ajv-formats found"]
 ```
 
 ```mermaid
 flowchart TD
-  call["$ref to a schema being compiled, $dynamicRef, $recursiveRef"] --> read["props = validate.evaluated.props, marked as shared"]
-  record["static record, created without a prototype"] -.-> read
-  read --> next{"next use of props"}
+  call["dynamic read of a callee's record: $ref, $dynamicRef, $recursiveRef"] --> owned{"callee compiled, record not shared?"}
+  owned -- "yes" --> name["props: Name, written in place, as on master"]
+  owned -- "no" --> shared["props: SharedPropsName"]
+  record["static record, created without a prototype"] -.-> shared
+  shared --> next{"next use of props"}
   next -- "unevaluatedProperties reads props[key]" --> done["record read without a copy"]
   next -- "mergeNames, mergeToName, patternProperties add properties" --> copy["props = Object.assign(Object.create(obj), props)"] --> write["properties added to the copy"]
 ```
