@@ -321,6 +321,25 @@ describe("standalone code generation", () => {
     }
   })
 
+  it("should generate ESM-compatible imports for runtime dependencies", () => {
+    const ajv = new _Ajv({code: {source: true, esm: true}})
+    const v = ajv.compile({
+      type: "object",
+      properties: {
+        text: {type: "string", minLength: 1},
+        value: {const: {answer: 42}},
+      },
+    })
+    const moduleCode = standaloneCode(ajv, v)
+    assert.match(moduleCode, /import \* as func\d+Import from "ajv\/dist\/runtime\/equal\.js";/)
+    assert.match(
+      moduleCode,
+      /import \* as func\d+Import from "ajv\/dist\/runtime\/ucs2length\.js";/
+    )
+    assert.match(moduleCode, /\.default\.default \|\| .*\.default;/)
+    assert.strictEqual(moduleCode.includes("require("), false)
+  })
+
   describe("standalone code with ajv-formats", () => {
     const schema = {
       $schema: "http://json-schema.org/draft-07/schema#",

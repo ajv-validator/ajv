@@ -1,4 +1,4 @@
-import {_, nil, Code, Name} from "./code"
+import {_, nil, Code, Name, _Code} from "./code"
 
 interface NameGroup {
   prefix: string
@@ -29,6 +29,7 @@ interface ScopeOptions {
 interface ValueScopeOptions extends ScopeOptions {
   scope: ScopeStore
   es5?: boolean
+  esm?: boolean
   lines?: boolean
 }
 
@@ -201,7 +202,7 @@ export class ValueScope extends Scope {
         let c = valueCode(name)
         if (c) {
           const def = this.opts.es5 ? varKinds.var : varKinds.const
-          code = _`${code}${def} ${name} = ${c};${this.opts._n}`
+          code = _`${code}${this._getValueCode(name, c, def)}${this.opts._n}`
         } else if ((c = getCode?.(name))) {
           code = _`${code}${c}${this.opts._n}`
         } else {
@@ -211,5 +212,21 @@ export class ValueScope extends Scope {
       })
     }
     return code
+  }
+
+  private _getValueCode(name: ValueScopeName, c: Code, def: Name): Code {
+    if (this.opts.esm && c instanceof _Code) {
+      const match = /^require\("([^"]+)"\)\.([a-zA-Z_$][a-zA-Z0-9_$]*)$/.exec(c.str)
+      if (match) {
+        const imported = new Name(`${name}Import`)
+        const modulePath = new _Code(JSON.stringify(`${match[1]}.js`))
+        const importedValue =
+          match[2] === "default"
+            ? _`${imported}.default.default || ${imported}.default`
+            : _`${imported}.${new Name(match[2])}`
+        return _`import * as ${imported} from ${modulePath};${this.opts._n}${def} ${name} = ${importedValue};`
+      }
+    }
+    return _`${def} ${name} = ${c};`
   }
 }
