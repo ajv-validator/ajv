@@ -107,8 +107,8 @@ Method:
   comparison.
 
 Off-path identity: the standalone code of master and of this branch, with the option omitted and `false`, is
-compared byte for byte. Schemas: the JSON-Schema-Test-Suite schemas of draft-07, 2019-09 and 2020-12, the
-2020-12 meta-schema, the OpenAPI fixtures and the JTD validation suite, each under twelve option sets.
+compared byte for byte. Schemas: the JSON-Schema-Test-Suite schemas of draft-07, 2019-09 and 2020-12, their
+meta-schemas, the OpenAPI fixtures and the JTD validation suite, each under twelve option sets.
 
 Bundle sizes: `npm run bundle` for each build; raw, minified and gzip sizes.
 
