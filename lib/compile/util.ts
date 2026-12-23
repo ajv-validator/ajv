@@ -6,7 +6,7 @@ import type {Rule, ValidationRules} from "./rules"
 
 // TODO refactor to use Set
 export function toHash<T extends string = string>(arr: T[]): {[K in T]?: true} {
-  const hash: {[K in T]?: true} = {}
+  const hash: {[K in T]?: true} = Object.create(null)
   for (const item of arr) hash[item] = true
   return hash
 }
@@ -121,6 +121,8 @@ interface MergeEvaluated {
   items: MergeEvaluatedFunc<EvaluatedItems>
 }
 
+export class SharedPropsName extends Name {}
+
 export const mergeEvaluated: MergeEvaluated = {
   props: makeMergeEvaluated({
     mergeNames: (gen, from, to) =>
@@ -164,25 +166,12 @@ export function evaluatedPropsToName(gen: CodeGen, ps?: EvaluatedProperties): Na
   return props
 }
 
-const sharedProps = new WeakSet<Name>()
-
-export function sharedEvaluatedProps(gen: CodeGen, ps: Code): Name {
-  const props = gen.var("props", ps)
-  sharedProps.add(props)
-  return props
+export function sharedPropsName(gen: CodeGen): SharedPropsName {
+  return new SharedPropsName(gen.name("props").str)
 }
 
-export function copySharedProps(gen: CodeGen, props: Name): void {
-  if (sharedProps.has(props)) {
-    gen.assign(
-      props,
-      _`typeof ${props} == "object" ? Object.assign(${emptyHash(gen)}, ${props}) : ${props}`
-    )
-  }
-}
-
-function writableProps(gen: CodeGen, props: Name): Code {
-  return sharedProps.has(props)
+export function writableProps(gen: CodeGen, props: Name): Code {
+  return props instanceof SharedPropsName
     ? _`Object.assign(${emptyHash(gen)}, ${props})`
     : _`${props} || ${emptyHash(gen)}`
 }

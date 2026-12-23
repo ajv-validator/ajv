@@ -13,7 +13,7 @@ import {CodeGen, _, nil, stringify, Name, Code, ValueScopeName} from "./codegen"
 import ValidationError from "../runtime/validation_error"
 import N from "./names"
 import {LocalRefs, getFullPath, _getFullPath, inlineRef, normalizeId, resolveUrl} from "./resolve"
-import {schemaHasRulesButRef, unescapeFragment} from "./util"
+import {schemaHasRulesButRef, unescapeFragment, SharedPropsName} from "./util"
 import {validateFunctionCode} from "./validate"
 import {URIComponent} from "fast-uri"
 import {JSONType} from "./rules"
@@ -85,6 +85,7 @@ export class SchemaEnv implements SchemaEnvArgs {
   readonly dynamicAnchors: {[Ref in string]?: true} = {}
   validate?: AnyValidateFunction
   validateName?: ValueScopeName
+  sharedProps?: boolean
   serialize?: (data: unknown) => string
   serializeName?: ValueScopeName
   parse?: (data: string) => unknown
@@ -189,6 +190,7 @@ export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
         dynamicItems: items instanceof Name,
       }
       if (validate.source) validate.source.evaluated = evaluatedCode(validate.evaluated)
+      sch.sharedProps = props instanceof SharedPropsName
     }
     sch.validate = validate
     return sch
@@ -212,7 +214,7 @@ function propsWithoutPrototype(ps?: EvaluatedProperties): EvaluatedProperties | 
 function evaluatedCode(evaluated: Evaluated): Code {
   const {props, ...rest} = evaluated
   if (typeof props != "object") return stringify(evaluated)
-  const ps = _`Object.assign(Object.create(null), ${stringify(props)})`
+  const ps = _`Object.assign(Object.create(null), JSON.parse(${stringify(JSON.stringify(props))}))`
   return _`Object.assign(${stringify(rest)}, {props: ${ps}})`
 }
 

@@ -3,7 +3,7 @@ import type {KeywordCxt} from "../../compile/validate"
 import {allSchemaProperties, usePattern} from "../code"
 import {_, not, Name} from "../../compile/codegen"
 import {alwaysValidSchema, checkStrictMode} from "../../compile/util"
-import {evaluatedPropsToName, copySharedProps, Type} from "../../compile/util"
+import {evaluatedPropsToName, writableProps, SharedPropsName, Type} from "../../compile/util"
 import {AnySchema} from "../../types"
 
 const def: CodeKeywordDefinition = {
@@ -32,8 +32,10 @@ const def: CodeKeywordDefinition = {
     if (it.opts.unevaluated && it.props !== true && !(it.props instanceof Name)) {
       it.props = evaluatedPropsToName(gen, it.props)
     }
-    if (it.props instanceof Name) copySharedProps(gen, it.props)
     const {props} = it
+    if (props instanceof SharedPropsName) {
+      gen.if(_`${props} !== true`, () => gen.assign(props, writableProps(gen, props)))
+    }
     validatePatternProperties()
 
     function validatePatternProperties(): void {
@@ -76,7 +78,9 @@ const def: CodeKeywordDefinition = {
             )
           }
 
-          if (props instanceof Name) {
+          if (props instanceof SharedPropsName) {
+            gen.if(_`${props} !== true`, () => gen.assign(_`${props}[${key}]`, true))
+          } else if (props instanceof Name) {
             gen.assign(_`${props}[${key}]`, true)
           } else if (!alwaysValid && !it.allErrors) {
             // can short-circuit if `unevaluatedProperties` is not supported (opts.next === false)
