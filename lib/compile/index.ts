@@ -280,6 +280,7 @@ function resolve(
 ): SchemaEnv | undefined {
   let sch
   while (typeof (sch = this.refs[ref]) == "string") ref = sch
+  if (this.opts.fullDynamicRefs && ref === root.baseId) return root
   return sch || this.schemas[ref] || resolveSchema.call(this, root, ref)
 }
 

@@ -277,6 +277,29 @@ describe("fullDynamicRefs", () => {
     assert.strictEqual((code.match(/function validate/g) || []).length, 1)
   })
 
+  it("resolves references to the root schema when its ID is not registered to it", () => {
+    for (const [Constructor, properties] of [
+      [Ajv2019, {$recursiveAnchor: true, properties: {child: {$recursiveRef: "#"}}}],
+      [Ajv2020, {properties: {child: {$dynamicRef: "#"}}}],
+      [Ajv2020, {$dynamicAnchor: "node", properties: {child: {$dynamicRef: "#node"}}}],
+      [Ajv2020, {properties: {child: {$ref: "#"}}}],
+    ] as const) {
+      const schema = {type: "object", ...properties}
+      const unregistered = new Constructor({...options, addUsedSchema: false})
+      const replaced = new Constructor(options)
+      replaced.addSchema(schema)
+      replaced.compile({type: "string"})
+      for (const validate of [
+        ...validators(unregistered, schema),
+        ...validators(unregistered, {$id: "https://example.com/root", ...schema}),
+        replaced.getSchema("")!,
+      ]) {
+        assert.strictEqual(validate({child: {}}), true)
+        assert.strictEqual(validate({child: 42}), false)
+      }
+    }
+  })
+
   it("compiles an anchor once across pointer and anchor references", () => {
     for (const inlineRefs of [true, false, 1, 100]) {
       let compilations = 0
