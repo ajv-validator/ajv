@@ -99,7 +99,7 @@ Method:
   several rounds.
 - Each value is reported as the median over rounds with its range. Two builds are compared by the per-round
   ratio: its median, minimum and maximum. A ratio whose range includes 1 is reported as no measurable
-  difference; a median within 6% of 1 is reported as build variation, the largest median seen for
+  difference; a median within 8% of 1 is reported as build variation, the largest median seen for
   workloads whose generated code is unchanged.
 - Each candidate change is built and measured as a separate build in one run; a change is kept when it
   passes the tests and its gain exceeds both limits.
