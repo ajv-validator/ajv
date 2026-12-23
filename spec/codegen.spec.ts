@@ -130,6 +130,14 @@ describe("code generation", () => {
         )
         assertEqual(code, '{foo:1,bar,baz:"hello",bool:true}')
       })
+
+      it("returns code for object literal with string keys", () => {
+        const bar = new Name("bar")
+        const object = (g: CodeGen): Code =>
+          g.object([bar, bar], ["foo-bar", 1], ["__proto__", 2], ["baz", "baz"])
+        assertEqual(object(gen), '{bar,"foo-bar":1,"__proto__":2,"baz":"baz"}')
+        assertEqual(object(getGen({es5: true})), '{bar:bar,"foo-bar":1,"__proto__":2,"baz":"baz"}')
+      })
     })
 
     describe("`if` statement", () => {

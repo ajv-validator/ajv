@@ -15,6 +15,7 @@ import {assignDefaults} from "./defaults"
 import {funcKeywordCode, macroKeywordCode, validateKeywordUsage, validSchemaType} from "./keyword"
 import {getSubschema, extendSubschemaData, SubschemaArgs, extendSubschemaMode} from "./subschema"
 import {_, nil, str, or, not, getProperty, Block, Code, Name, CodeGen} from "../codegen"
+import {_Code, safeStringify} from "../codegen/code"
 import N from "../names"
 import {resolveUrl} from "../resolve"
 import {
@@ -113,7 +114,9 @@ function resetEvaluated(it: SchemaObjCxt): void {
 
 function funcSourceUrl(schema: AnySchema, opts: InstanceOptions): Code {
   const schId = typeof schema == "object" && schema[opts.schemaId]
-  return schId && (opts.code.source || opts.code.process) ? _`/*# sourceURL=${schId} */` : nil
+  return schId && (opts.code.source || opts.code.process)
+    ? _`/*# sourceURL=${new _Code(safeStringify(schId).replace(/\*\//g, "*\\/"))} */`
+    : nil
 }
 
 // schema compilation - this function is used recursively to generate code for sub-schemas
