@@ -457,6 +457,28 @@ describe("fullDynamicRefs", () => {
     }
   })
 
+  it("resolves a target referenced from two resources separately for each resource", () => {
+    const ajv = new Ajv2020(options)
+    ajv.addKeyword({keyword: "itemRef", macro: () => ({$ref: "#item"})})
+    const schema = {
+      $id: "https://example.com/main",
+      $defs: {
+        item: {$anchor: "item", type: "string"},
+        check: {itemRef: true},
+        inner: {
+          $id: "inner",
+          $defs: {item: {$anchor: "item", type: "number"}},
+          properties: {b: {$ref: "main#/$defs/check"}},
+        },
+      },
+      properties: {a: {$ref: "#/$defs/check"}, inner: {$ref: "inner"}},
+    }
+    for (const validate of validators(ajv, schema)) {
+      assert.strictEqual(validate({a: "x", inner: {b: "y"}}), true)
+      assert.strictEqual(validate({inner: {b: 1}}), false)
+    }
+  })
+
   it("merges evaluated properties from the runtime-selected anchor", () => {
     const schema = {
       $defs: {
