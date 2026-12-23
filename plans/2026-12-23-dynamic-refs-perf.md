@@ -33,7 +33,7 @@ With `fullDynamicRefs: true` (#2669):
 
 | File | Change |
 |---|---|
-| lib/compile/index.ts | `resolveRef`: a target is inlined only in the schema resource of the referencing schema, when `inlineRef(schema, true)` and `inlineRefs` admit it; resolutions are not stored in `root.refs`; `resolve`: a reference to the root's ID resolves to the root schema |
+| lib/compile/index.ts | `resolveRef`: a target is inlined only in the schema resource of the referencing schema, when `inlineRef(schema, true)` and `inlineRefs` admit it; resolutions are cached in `root.refs` per referencing resource; `resolve`: a reference to the root's ID resolves to the root schema |
 | lib/compile/dynamic.ts | `enterDynamicResource`: the scope of each entry site is kept in a function-scoped variable and built once per call of the generated function; a new scope is created from a shared null-prototype object; a schema with `$recursiveAnchor: true`, a resource root included, binds the root of its schema resource when evaluation reaches it |
 | lib/compile/resolve.ts | `$recursiveAnchor` is not indexed among the anchors bound on entry into a resource |
 | lib/vocabularies/dynamic/dynamicRef.ts | the target selected by a `$dynamicRef` is kept in a function-scoped variable and looked up once per call of the generated function |
