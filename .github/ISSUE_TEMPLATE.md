@@ -3,7 +3,7 @@ Frequently Asked Questions: https://ajv.js.org/faq.html
 Please provide all info and reduce your schema and data to the smallest possible size.
 
 This template is for bug or error reports. For other issues please use:
-- security vulnerability: https://tidelift.com/security)
+- security vulnerability: https://github.com/ajv-validator/ajv/security/advisories/new
 - a new feature/improvement: https://ajv.js.org/contributing/#changes
 - browser/compatibility issues: https://ajv.js.org/contributing/#compatibility
 - JSON-Schema standard: https://ajv.js.org/contributing/#json-schema

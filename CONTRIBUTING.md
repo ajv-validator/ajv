@@ -52,9 +52,7 @@ To speed up investigation and fixes, please include the link to the working code
 
 ### Security vulnerabilities
 
-To report a security vulnerability, please use the
-[Tidelift security contact](https://tidelift.com/security).
-Tidelift will coordinate the fix and disclosure.
+To report a security vulnerability, please use GitHub's ["Report a vulnerability"](https://github.com/ajv-validator/ajv/security/advisories/new) button on the Security tab of this repository.
 
 Please do NOT report security vulnerabilities via GitHub issues.
 
