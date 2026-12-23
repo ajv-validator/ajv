@@ -201,7 +201,7 @@ describe("data keys named like Object.prototype members", function () {
 
   describe("$data format", () => {
     it("should report them as unknown formats with ajv-formats, also in standalone code", () => {
-      const ajv = new _Ajv2020({$data: true, code: {source: true}, logger: false})
+      const ajv: AjvCore = new _Ajv2020({$data: true, code: {source: true}, logger: false})
       ajvFormats(ajv)
       const schema = {
         type: "object",

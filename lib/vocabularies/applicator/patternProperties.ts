@@ -75,7 +75,7 @@ const def: CodeKeywordDefinition = {
             )
           }
 
-          if (it.opts.unevaluated && props !== true) {
+          if (props instanceof Name) {
             gen.assign(_`${props}[${key}]`, true)
           } else if (!alwaysValid && !it.allErrors) {
             // can short-circuit if `unevaluatedProperties` is not supported (opts.next === false)
