@@ -15,7 +15,7 @@ export interface SchemaResource {
 
 export type ResourceIndex = Map<string, SchemaResource>
 
-const scopePrototype = Object.create(null)
+const scopePrototype: object = Object.create(null)
 
 export function enterDynamicResource(it: SchemaObjCxt): void {
   const resource = it.schemaEnv.root.resources?.get(normalizeId(it.baseId))
@@ -33,22 +33,25 @@ export function enterDynamicResource(it: SchemaObjCxt): void {
     or(not(isOwnProperty(gen, parent, anchor)), _`${parent}${getProperty(anchor)} === undefined`)
   )
   gen.if(_`${scope} === undefined`, () => {
-    gen.assign(scope, parent)
-    gen.if(or(...missing), () => {
-      const prototype = gen.scopeValue("obj", {ref: scopePrototype, code: _`Object.create(null)`})
-      gen.assign(scope, _`Object.create(${prototype})`)
-      gen.forIn("anchor", parent, (anchor) => {
-        gen.if(isOwnProperty(gen, parent, anchor), () => {
-          gen.assign(_`${scope}[${anchor}]`, _`${parent}[${anchor}]`)
+    gen.if(
+      or(...missing),
+      () => {
+        const prototype = gen.scopeValue("obj", {ref: scopePrototype, code: _`Object.create(null)`})
+        gen.assign(scope, _`Object.create(${prototype})`)
+        gen.forIn("anchor", parent, (anchor) => {
+          gen.if(isOwnProperty(gen, parent, anchor), () => {
+            gen.assign(_`${scope}[${anchor}]`, _`${parent}[${anchor}]`)
+          })
         })
-      })
-      for (const [anchor, schema] of anchors) {
-        const target = _`${scope}${getProperty(anchor)}`
-        gen.if(or(not(isOwnProperty(gen, scope, anchor)), _`${target} === undefined`), () =>
-          gen.assign(target, anchorValidator(it, resource, schema))
-        )
-      }
-    })
+        for (const [anchor, schema] of anchors) {
+          const target = _`${scope}${getProperty(anchor)}`
+          gen.if(or(not(isOwnProperty(gen, scope, anchor)), _`${target} === undefined`), () =>
+            gen.assign(target, anchorValidator(it, resource, schema))
+          )
+        }
+      },
+      () => gen.assign(scope, parent)
+    )
   })
   it.dynamicScope = scope
 }
