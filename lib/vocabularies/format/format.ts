@@ -42,7 +42,7 @@ const def: CodeKeywordDefinition = {
     function validate$DataFormat(): void {
       const fmts = gen.scopeValue("formats", {
         ref: self.formats,
-        code: opts.code.formats,
+        code: opts.code.formats && _`Object.assign(Object.create(null), ${opts.code.formats})`,
       })
       const fDef = gen.const("fDef", _`${fmts}[${schemaCode}]`)
       const fType = gen.let("fType")
