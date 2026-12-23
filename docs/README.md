@@ -38,24 +38,24 @@ Use JSON Type Definition or JSON Schema
 
 ## Ajv sponsors
 
-[![mozilla](/img/mozilla.svg)](https://www.mozilla.org)
+[![SimpleX](/img/simplex.svg)](https://simplex.chat)
 [![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
 
 </Sponsors>
 
 <Sponsors level="gold">
 
-[![microsoft](/img/microsoft.png)](https://opensource.microsoft.com)
-[![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
+[![mozilla](/img/mozilla.svg)](https://www.mozilla.org)
+[![Cybozu](/img/cybozu.svg)](https://cybozu.co.jp/)
 [![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
 
 </Sponsors>
 
 <Sponsors level="bronze">
 
+[![ESLint](/img/eslint.svg)](https://eslint.org)
 [![Retool](/img/retool.svg)](https://retool.com/?utm_source=sponsor&utm_campaign=ajv)
-[![Tidelift](/img/tidelift.svg)](https://tidelift.com/subscription/pkg/npm-ajv?utm_source=npm-ajv&utm_medium=referral&utm_campaign=enterprise)
-[![SimpleX](/img/simplex.svg)](https://github.com/simplex-chat/simplex-chat)
+[![Airbnb](/img/airbnb.svg)](https://www.airbnb.com)
 [![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
 
 </Sponsors>
@@ -250,7 +250,7 @@ Ajv is free to use and open-source that many developers contributed to. Join us!
 
 <FooterColumn type="sponsors">
 
-[![mozilla](/img/mozilla.svg)](https://www.mozilla.org)
+[![SimpleX](/img/simplex.svg)](https://simplex.chat)
 [![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
 
 </FooterColumn>
