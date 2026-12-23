@@ -1,0 +1,96 @@
+# Dynamic references: cost of `fullDynamicRefs`
+
+## Problem
+
+With `fullDynamicRefs: true` (#2669):
+
+- A `$ref` target is compiled as a separate function when its schema resource contains a `$dynamicAnchor`,
+  also when the target contains no reference keywords (lib/compile/index.ts:260). Every 2020-12 meta-schema,
+  the OpenAPI 3.1 document schema and the OpenAPI dialect contain `$dynamicAnchor: "meta"`.
+- The dynamic scope of a resource entered inside an array loop is built for every item
+  (lib/compile/dynamic.ts:25-42), also when the code generated for the item does not use it.
+- Compilation was measured with `validateSchema: false`. With the default `validateSchema: true`, each schema
+  is validated against its meta-schema in the new mode.
+- docs/options.md omits the `$ref` changes made by the option. docs/guide/combining-schemas.md:122 attributes
+  the root-only `$recursiveAnchor` to draft 2019-09, whose §8.2.4.2.2 names the outermost schema with
+  `$recursiveAnchor: true` in the dynamic scope.
+- The option matrix of spec/full-dynamic-refs.spec.ts omits `ownProperties`, which changes the loop that copies
+  the scope.
+
+## Changes
+
+| File | Change |
+|---|---|
+| lib/compile/index.ts | `inlineOrCompile`: a target is inlined when `inlineRef(schema, true)` and `inlineRefs` admit it, in any resource |
+| lib/compile/dynamic.ts | `enterDynamicResource`: the scope of each entry site is kept in a function-scoped variable and built once per call of the generated function |
+| docs/options.md | the `$ref` changes listed; the paragraph about item loops removed |
+| docs/guide/combining-schemas.md | `$recursiveAnchor` at resource roots stated as Ajv's behaviour |
+| spec/full-dynamic-refs.spec.ts | a test for each change; `ownProperties` in the option matrix |
+
+With the option off, the generated code is identical to master's.
+
+```mermaid
+flowchart LR
+  target["$ref target"] --> kw{"reference or anchor keywords in the target?"}
+  kw -- yes --> fn[separate function]
+  kw -- no --> limit{"admitted by inlineRefs?"}
+  limit -- yes --> inline[inlined into the referencing function]
+  limit -- no --> fn
+```
+
+```mermaid
+flowchart TD
+  entry[entry into a resource with dynamic anchors] --> built{"scope of this site built in this call?"}
+  built -- yes --> use[keywords of the resource use the stored scope]
+  built -- no --> bound{"each anchor of the resource bound in the enclosing scope?"}
+  bound -- yes --> keep[stored scope = enclosing scope]
+  bound -- no --> copy[stored scope = copy of the enclosing scope with the unbound anchors]
+  keep --> use
+  copy --> use
+```
+
+## Measurement
+
+Builds: master f177fe32 (its lib/ is identical to c486d29d), fix/full-dynamic-refs b7b11aab, this branch; each
+with the option off, the two branches also with the option on.
+
+Workloads, all with `Ajv2020`:
+
+| Workload | Schema | Data |
+|---|---|---|
+| object | object schema without references | one object |
+| refs | static `$ref`s to `$defs`, one of them recursive | a person with three friends |
+| tree | `$dynamicAnchor: "node"` at the root, `$dynamicRef: "#node"` in `items` | trees of 3 and 364 nodes |
+| openapi | OpenAPI 3.1 document schema (fixture) | an OpenAPI document |
+| schema-base | OpenAPI 3.1 schema-base with its dialect and vocabulary (fixtures) | the same document |
+| generic | generic binding of spec/full-dynamic-refs.spec.ts | ten strings |
+| item-resource | `items: {$id: "item", $dynamicAnchor: "item", type: "integer"}` | 200,000 integers |
+| meta | 2020-12 meta-schema | the OpenAPI document schema |
+
+Measured values:
+
+| Value | Unit |
+|---|---|
+| validation of valid data | validations per second |
+| `compile()` with `validateSchema: true`, on an instance with the compiled meta-schema | ms |
+| `compile()` with `validateSchema: false` | ms |
+| compilation of the 2020-12 meta-schema on a new instance | ms |
+
+Method:
+
+- One job of the fork's CI builds the three builds and measures each value in a new Node.js process.
+- Each round measures every build and option for one workload and value in a shuffled order; the job runs
+  several rounds.
+- Each value is reported as the median over rounds with its range. Two builds are compared by the per-round
+  ratio: its median, minimum and maximum. A ratio whose range includes 1 is reported as no measurable
+  difference.
+- Validation results are checked against expected results; a wrong result is reported in place of a speed
+  comparison.
+
+Off-path identity: the standalone code of master and of this branch, with the option omitted and `false`, is
+compared byte for byte. Schemas: the JSON-Schema-Test-Suite schemas of draft-07, 2019-09 and 2020-12, the
+2020-12 meta-schema, the OpenAPI fixtures and the JTD validation suite, each under twelve option sets.
+
+Bundle sizes: `npm run bundle` for each build; raw, minified and gzip sizes.
+
+The scripts and the workflow are on the branch ep/dynamic-refs-perf-ci of evgeny-simplex/ajv.
