@@ -26,7 +26,7 @@
 | `Name` | other | `key:value` |
 | string | any | `"key":value` |
 
-The string key `__proto__` is written as `"__proto__":value`.
+The string key `__proto__` keeps its semantics: `"__proto__":value` and the former `__proto__:value` are the same property definition.
 
 Generated code of core is unchanged, except the sourceURL comment for an `$id` with `*/`: core passes only `Name` keys to `object`.
 
