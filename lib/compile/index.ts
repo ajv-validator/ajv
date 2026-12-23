@@ -214,7 +214,7 @@ function propsWithoutPrototype(ps?: EvaluatedProperties): EvaluatedProperties | 
 function evaluatedCode(evaluated: Evaluated): Code {
   const {props, ...rest} = evaluated
   if (typeof props != "object") return stringify(evaluated)
-  const ps = _`Object.assign(Object.create(null), JSON.parse(${stringify(JSON.stringify(props))}))`
+  const ps = _`Object.assign(Object.create(null), ${stringify(props)})`
   return _`Object.assign(${stringify(rest)}, {props: ${ps}})`
 }
 

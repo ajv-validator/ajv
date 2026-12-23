@@ -17,9 +17,6 @@ Validation results depend on whether a data key is the name of an `Object.protot
   `$recursiveRef`. The evaluated properties of the called function are read at run time as its record
   `validate.evaluated.props`, a plain object, and used as the tracker (lib/vocabularies/core/ref.ts:112-113,
   lib/compile/util.ts:108).
-- `unevaluatedProperties` reports a property named `__proto__` that `properties` evaluates. The static record of
-  evaluated properties is created by `toHash` as `{}` (lib/compile/util.ts:9), and `hash["__proto__"] = true` is
-  ignored.
 
 ## Change
 
@@ -30,13 +27,12 @@ are found in it.
 |---|---|
 | lib/compile/util.ts | `emptyHash(gen)`: code `Object.create(obj)`, with `obj = Object.create(null)` in the external scope; the tracker of evaluated properties created with it at its three creation sites |
 | lib/vocabularies/validation/uniqueItems.ts | the index of seen items created with `emptyHash` when the item types include `string`; `{}` for number, integer, boolean and null items |
-| lib/compile/util.ts | `toHash`: the hash created without a prototype, so that a `__proto__` key is kept |
-| lib/compile/index.ts | the static record of evaluated properties, `validate.evaluated.props`, created without a prototype, also in standalone code, where it is parsed from JSON so that a `__proto__` key is kept; `SchemaEnv.sharedProps`: whether the dynamic record of the compiled function may be the record of another function |
+| lib/compile/index.ts | the static record of evaluated properties, `validate.evaluated.props`, created without a prototype, also in standalone code; `SchemaEnv.sharedProps`: whether the dynamic record of the compiled function may be the record of another function |
 | lib/compile/util.ts, lib/vocabularies/core/ref.ts | `SharedPropsName`: the variable that holds the record of a called function, read at run time, when the record may be shared: the callee is being compiled, the reference is `$dynamicRef` or `$recursiveRef`, or the callee's own record is shared |
 | lib/compile/util.ts | `writableProps(gen, props)`: before properties are added to a `SharedPropsName` in `mergeNames` and `mergeToName`, its value is copied into an object created with `emptyHash`, so that the record of the called function is kept unchanged by validation |
 | lib/vocabularies/applicator/patternProperties.ts | a `SharedPropsName` that is not `true` copied with `writableProps` before the loop, which records a matching property only when it is not `true`; the tracker created only when evaluated properties are tracked (option `unevaluated`), so that the code for draft-07 is unchanged |
 | docs/options.md | `ownProperties`: the option also restricts the presence checks of keywords to own properties, except for a property with a `default` with the option `useDefaults` |
-| spec/issues/prototype_named_keys.spec.ts | each site with every `Object.prototype` member name as a data key, also as a property of `properties` |
+| spec/issues/prototype_named_keys.spec.ts | each site with every `Object.prototype` member name as a data key, also as a property of `properties` other than `__proto__`, which `properties` ignores |
 | spec/issues/referenced_evaluated_properties.spec.ts | the record of evaluated properties of a schema referenced by `$ref`, also inside `anyOf`, and by `$dynamicRef`, before and after a validation that evaluates more properties with `if`, `then`, `properties`, `patternProperties`, `anyOf` and `allOf`; `patternProperties` after a record that is undefined or `true` |
 
 ```mermaid

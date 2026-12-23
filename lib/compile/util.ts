@@ -6,7 +6,7 @@ import type {Rule, ValidationRules} from "./rules"
 
 // TODO refactor to use Set
 export function toHash<T extends string = string>(arr: T[]): {[K in T]?: true} {
-  const hash: {[K in T]?: true} = Object.create(null)
+  const hash: {[K in T]?: true} = {}
   for (const item of arr) hash[item] = true
   return hash
 }
