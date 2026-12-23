@@ -232,7 +232,9 @@ export function resolveRef(
   forceCompile = false
 ): AnySchema | SchemaEnv | undefined {
   ref = resolveUrl(this.opts.uriResolver, baseId, ref)
-  const schOrFunc = root.refs[ref]
+  const full = this.opts.fullDynamicRefs
+  const key = full ? JSON.stringify([normalizeId(baseId), ref]) : ref
+  const schOrFunc = root.refs[key]
   if (schOrFunc && (!forceCompile || schOrFunc instanceof SchemaEnv)) return schOrFunc
 
   let _sch = resolve.call(this, root, ref)
@@ -251,15 +253,20 @@ export function resolveRef(
 
   if (_sch === undefined) return
   if (forceCompile) return inlineOrCompile.call(this, _sch, true)
-  return (root.refs[ref] = inlineOrCompile.call(this, _sch))
+  const otherResource = full && normalizeId(_sch.baseId) !== normalizeId(baseId)
+  return (root.refs[key] = inlineOrCompile.call(this, _sch, otherResource))
 }
 
 function inlineOrCompile(this: Ajv, sch: SchemaEnv, forceCompile = false): AnySchema | SchemaEnv {
-  const full = this.opts.fullDynamicRefs
-  const resource = full ? sch.root.resources?.get(normalizeId(sch.baseId)) : undefined
-  const canInline = !full || (!resource?.anchors.size && inlineRef(sch.schema, true))
-  if (!forceCompile && canInline && inlineRef(sch.schema, this.opts.inlineRefs)) return sch.schema
+  if (!forceCompile && canInline(sch.schema, this.opts)) return sch.schema
   return sch.validate ? sch : compileSchema.call(this, sch)
+}
+
+function canInline(schema: AnySchema, {inlineRefs, fullDynamicRefs}: InstanceOptions): boolean {
+  if (fullDynamicRefs && typeof inlineRefs == "number") {
+    return inlineRef(schema, inlineRefs) && inlineRef(schema, true)
+  }
+  return inlineRef(schema, inlineRefs)
 }
 
 // Index of schema compilation in the currently compiled list
@@ -282,6 +289,7 @@ function resolve(
 ): SchemaEnv | undefined {
   let sch
   while (typeof (sch = this.refs[ref]) == "string") ref = sch
+  if (this.opts.fullDynamicRefs && ref === root.baseId) return root
   return sch || this.schemas[ref] || resolveSchema.call(this, root, ref)
 }
 

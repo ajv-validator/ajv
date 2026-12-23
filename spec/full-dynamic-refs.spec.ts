@@ -4,7 +4,12 @@ import Ajv from "../dist/ajv"
 import type {InstanceOptions} from "../dist/ajv"
 import type AjvCore from "../dist/core"
 import type {Options} from "../dist/core"
-import type {AnySchema, ValidateFunction, AsyncValidateFunction} from "../dist/types"
+import type {
+  AnySchema,
+  ValidateFunction,
+  AsyncValidateFunction,
+  DataValidationCxt,
+} from "../dist/types"
 import standalone from "../dist/standalone"
 import * as fromString from "require-from-string"
 import * as assert from "assert"
@@ -63,54 +68,86 @@ function validators(ajv: AjvCore, schema: AnySchema): ValidateFunction[] {
   return isBrowser ? [validate] : [validate, fromString(standalone(ajv, validate))]
 }
 
+function validateCountingReads(
+  validate: ValidateFunction,
+  anchor: string,
+  value: ValidateFunction | undefined,
+  data: unknown[]
+): {valid: boolean; reads: number} {
+  let reads = 0
+  const dynamicAnchors = Object.defineProperty({}, anchor, {
+    enumerable: true,
+    get() {
+      reads++
+      return value
+    },
+  })
+  const context = {
+    instancePath: "",
+    parentData: {},
+    parentDataProperty: "",
+    rootData: data,
+    dynamicAnchors,
+  }
+  return {valid: validate(data, context), reads}
+}
+
 describe("fullDynamicRefs", () => {
   for (const allErrors of [false, true]) {
     for (const inlineRefs of [true, false, 1, 100]) {
       for (const es5 of [false, true]) {
         for (const optimize of [false, true]) {
-          const settings = {...options, allErrors, inlineRefs, code: {source: true, es5, optimize}}
-          describe(JSON.stringify({allErrors, inlineRefs, es5, optimize}), () => {
-            for (const [Constructor, groups] of [
-              [Ajv2020, dynamic],
-              [Ajv2019, recursive],
-            ] as const) {
-              for (const group of groups) {
-                it(group.description, () => {
-                  const ajv = new Constructor(settings)
-                  if (Constructor === Ajv2020) {
-                    for (const uri of Object.keys(remotes)) ajv.addSchema(remotes[uri], uri)
-                  }
-                  for (const validate of validators(ajv, group.schema)) {
-                    for (const test of group.tests) {
-                      assert.strictEqual(validate(test.data), test.valid, test.description)
-                    }
-                  }
-                })
-              }
+          for (const ownProperties of [false, true]) {
+            const settings = {
+              ...options,
+              allErrors,
+              inlineRefs,
+              ownProperties,
+              code: {source: true, es5, optimize},
             }
-
-            it("resolves unvisited anchors with or without an absolute ID", () => {
-              for (const $id of [undefined, "https://example.com/minimal"]) {
-                const ajv = new Ajv2020(settings)
-                for (const validate of validators(ajv, {...minimal, $id})) {
-                  assert.strictEqual(validate({schema: {type: "string"}}), true)
-                  assert.strictEqual(validate({schema: false}), true)
-                  assert.strictEqual(validate({schema: 42}), false)
-                  assert.strictEqual(validate({schema: {}, extra: true}), false)
+            describe(JSON.stringify({allErrors, inlineRefs, es5, optimize, ownProperties}), () => {
+              for (const [Constructor, groups] of [
+                [Ajv2020, dynamic],
+                [Ajv2019, recursive],
+              ] as const) {
+                for (const group of groups) {
+                  it(group.description, () => {
+                    const ajv = new Constructor(settings)
+                    if (Constructor === Ajv2020) {
+                      for (const uri of Object.keys(remotes)) ajv.addSchema(remotes[uri], uri)
+                    }
+                    for (const validate of validators(ajv, group.schema)) {
+                      for (const test of group.tests) {
+                        assert.strictEqual(validate(test.data), test.valid, test.description)
+                      }
+                    }
+                  })
                 }
               }
-            })
 
-            it("registers generic bindings before visiting their declarations", () => {
-              for (const $id of [undefined, generic.$id]) {
-                for (const validate of validators(new Ajv2020(settings), {...generic, $id})) {
-                  assert.strictEqual(validate(["ok"]), true)
-                  assert.strictEqual(validate([42]), false)
-                  assert.strictEqual(validate(["again"]), true)
+              it("resolves unvisited anchors with or without an absolute ID", () => {
+                for (const $id of [undefined, "https://example.com/minimal"]) {
+                  const ajv = new Ajv2020(settings)
+                  for (const validate of validators(ajv, {...minimal, $id})) {
+                    assert.strictEqual(validate({schema: {type: "string"}}), true)
+                    assert.strictEqual(validate({schema: false}), true)
+                    assert.strictEqual(validate({schema: 42}), false)
+                    assert.strictEqual(validate({schema: {}, extra: true}), false)
+                  }
                 }
-              }
+              })
+
+              it("registers generic bindings before visiting their declarations", () => {
+                for (const $id of [undefined, generic.$id]) {
+                  for (const validate of validators(new Ajv2020(settings), {...generic, $id})) {
+                    assert.strictEqual(validate(["ok"]), true)
+                    assert.strictEqual(validate([42]), false)
+                    assert.strictEqual(validate(["again"]), true)
+                  }
+                }
+              })
             })
-          })
+          }
         }
       }
     }
@@ -269,6 +306,29 @@ describe("fullDynamicRefs", () => {
     assert.strictEqual((code.match(/function validate/g) || []).length, 1)
   })
 
+  it("resolves references to the root schema when its ID is not registered to it", () => {
+    for (const [Constructor, properties] of [
+      [Ajv2019, {$recursiveAnchor: true, properties: {child: {$recursiveRef: "#"}}}],
+      [Ajv2020, {properties: {child: {$dynamicRef: "#"}}}],
+      [Ajv2020, {$dynamicAnchor: "node", properties: {child: {$dynamicRef: "#node"}}}],
+      [Ajv2020, {properties: {child: {$ref: "#"}}}],
+    ] as const) {
+      const schema = {type: "object", ...properties}
+      const unregistered = new Constructor({...options, addUsedSchema: false})
+      const replaced = new Constructor(options)
+      replaced.addSchema(schema)
+      replaced.compile({type: "string"})
+      for (const validate of [
+        ...validators(unregistered, schema),
+        ...validators(unregistered, {$id: "https://example.com/root", ...schema}),
+        replaced.getSchema("")!,
+      ]) {
+        assert.strictEqual(validate({child: {}}), true)
+        assert.strictEqual(validate({child: 42}), false)
+      }
+    }
+  })
+
   it("compiles an anchor once across pointer and anchor references", () => {
     for (const inlineRefs of [true, false, 1, 100]) {
       let compilations = 0
@@ -323,6 +383,99 @@ describe("fullDynamicRefs", () => {
       assert.ok(source.includes('typeof data.plain !== "string"'))
       assert.strictEqual(validate({plain: "ok", dynamic: "ok"}), true)
       assert.strictEqual(validate({plain: 42, dynamic: "ok"}), false)
+    }
+  })
+
+  it("inlines reference targets without references in resources with dynamic anchors", () => {
+    const schema = {
+      $defs: {
+        name: {type: "string"},
+        node: {
+          $dynamicAnchor: "node",
+          type: "object",
+          properties: {name: {$ref: "#/$defs/name"}, child: {$dynamicRef: "#node"}},
+        },
+      },
+      $ref: "#/$defs/node",
+    }
+    for (const inlineRefs of [true, 1]) {
+      const ajv = new Ajv2020({...options, inlineRefs})
+      for (const validate of validators(ajv, schema)) {
+        assert.strictEqual(validate({name: "a", child: {name: "b"}}), true)
+        assert.strictEqual(validate({name: "a", child: {name: 1}}), false)
+      }
+      const code = standalone(ajv, ajv.compile(schema))
+      assert.strictEqual((code.match(/function validate/g) || []).length, 2)
+    }
+  })
+
+  it("resolves a macro keyword of a target in another resource against that resource", () => {
+    for (const inlineRefs of [true, false, 1]) {
+      const ajv = new Ajv2020({...options, inlineRefs})
+      ajv.addKeyword({keyword: "itemRef", macro: () => ({$dynamicRef: "#item"})})
+      ajv.addSchema({
+        $id: "https://example.com/lib",
+        $defs: {item: {$dynamicAnchor: "item", type: "string"}, check: {itemRef: true}},
+      })
+      for (const validate of validators(ajv, {
+        $id: "https://example.com/main",
+        $defs: {item: {$anchor: "item", type: "number"}},
+        $ref: "lib#/$defs/check",
+      })) {
+        assert.strictEqual(validate("a"), true)
+        assert.strictEqual(validate(5), false)
+      }
+    }
+  })
+
+  it("applies a target in another resource in the dynamic scope of that resource", () => {
+    for (const inlineRefs of [true, false, 1, 100]) {
+      const scopes: string[][] = []
+      const ajv = new Ajv2020({...options, inlineRefs})
+      ajv.addKeyword({
+        keyword: "scopeKeys",
+        schemaType: "boolean",
+        validate: (_s: boolean, _d: unknown, _p?: unknown, cxt?: DataValidationCxt) => {
+          scopes.push(Object.keys(cxt!.dynamicAnchors))
+          return true
+        },
+      })
+      ajv.addKeyword({keyword: "itemRef", macro: () => ({$ref: "#item"})})
+      ajv.addSchema({
+        $id: "https://example.com/lib",
+        $dynamicAnchor: "lib",
+        $defs: {item: {$anchor: "item", type: "string"}, check: {scopeKeys: true, itemRef: true}},
+      })
+      const validate = ajv.compile({
+        $id: "https://example.com/main",
+        $defs: {item: {$anchor: "item", type: "number"}},
+        $ref: "lib#/$defs/check",
+      })
+      assert.strictEqual(validate("a"), true)
+      assert.strictEqual(validate(5), false)
+      assert.deepStrictEqual(scopes, [["lib"], ["lib"]])
+    }
+  })
+
+  it("resolves a target referenced from two resources separately for each resource", () => {
+    const ajv = new Ajv2020(options)
+    ajv.addKeyword({keyword: "itemRef", macro: () => ({$ref: "#item"})})
+    const schema = {
+      $id: "https://example.com/main",
+      $defs: {
+        item: {$anchor: "item", type: "string"},
+        check: {itemRef: true},
+        inner: {
+          $id: "inner",
+          $defs: {item: {$anchor: "item", type: "number"}},
+          properties: {b: {$ref: "main#/$defs/check"}},
+        },
+      },
+      properties: {a: {$ref: "#/$defs/check"}, inner: {$ref: "inner"}},
+    }
+    for (const validate of validators(ajv, schema)) {
+      assert.strictEqual(validate({a: "x", inner: {b: "y"}}), true)
+      assert.strictEqual(validate({inner: {b: 1}}), false)
     }
   })
 
@@ -430,6 +583,45 @@ describe("fullDynamicRefs", () => {
         assert.strictEqual(validate({strings: ["a", 2], numbers: [1, 2]}), false)
         assert.strictEqual(validate({strings: ["a", "b"], numbers: [1, "b"]}), false)
         assert.strictEqual(validate({strings: ["again"], numbers: [3]}), true)
+      }
+    }
+  })
+
+  it("builds the scope of a resource in an item loop once per call", () => {
+    const schema = {type: "array", items: {$id: "item", $dynamicAnchor: "item", type: "integer"}}
+    for (const ownProperties of [false, true]) {
+      for (const es5 of [false, true]) {
+        const ajv = new Ajv2020({...options, ownProperties, code: {source: true, es5}})
+        for (const validate of validators(ajv, schema)) {
+          const one = validateCountingReads(validate, "outer", undefined, [1])
+          const three = validateCountingReads(validate, "outer", undefined, [1, 2, 3])
+          const invalid = validateCountingReads(validate, "outer", undefined, ["a"])
+          assert.deepStrictEqual(
+            [one.valid, three.valid, invalid.valid, three.reads],
+            [true, true, false, one.reads]
+          )
+        }
+      }
+    }
+  })
+
+  it("selects the target of a dynamic reference in an item loop once per call", () => {
+    const schema = {
+      type: "array",
+      items: {$dynamicRef: "#node"},
+      $defs: {node: {$dynamicAnchor: "node", type: "integer"}},
+    }
+    for (const es5 of [false, true]) {
+      const ajv = new Ajv2020({...options, code: {source: true, es5}})
+      const string = ajv.compile({type: "string"})
+      for (const validate of validators(ajv, schema)) {
+        const one = validateCountingReads(validate, "node", string, ["a"])
+        const three = validateCountingReads(validate, "node", string, ["a", "b", "c"])
+        const invalid = validateCountingReads(validate, "node", string, [1])
+        assert.deepStrictEqual(
+          [one.valid, three.valid, invalid.valid, three.reads],
+          [true, true, false, one.reads]
+        )
       }
     }
   })
