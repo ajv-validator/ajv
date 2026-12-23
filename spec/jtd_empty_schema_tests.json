@@ -1,0 +1,155 @@
+{
+  "empty elements schema - empty array": {
+    "schema": {"elements": {}},
+    "instance": [],
+    "errors": []
+  },
+  "empty elements schema - any values": {
+    "schema": {"elements": {}},
+    "instance": [1, "foo", null, {}, []],
+    "errors": []
+  },
+  "empty elements schema - null": {
+    "schema": {"elements": {}},
+    "instance": null,
+    "errors": [{"instancePath": [], "schemaPath": ["elements"]}]
+  },
+  "empty elements schema - boolean": {
+    "schema": {"elements": {}},
+    "instance": true,
+    "errors": [{"instancePath": [], "schemaPath": ["elements"]}]
+  },
+  "empty elements schema - float": {
+    "schema": {"elements": {}},
+    "instance": 3.14,
+    "errors": [{"instancePath": [], "schemaPath": ["elements"]}]
+  },
+  "empty elements schema - string": {
+    "schema": {"elements": {}},
+    "instance": "foo",
+    "errors": [{"instancePath": [], "schemaPath": ["elements"]}]
+  },
+  "empty elements schema - object": {
+    "schema": {"elements": {}},
+    "instance": {},
+    "errors": [{"instancePath": [], "schemaPath": ["elements"]}]
+  },
+  "nullable empty elements schema - null": {
+    "schema": {"elements": {}, "nullable": true},
+    "instance": null,
+    "errors": []
+  },
+  "nullable empty elements schema - object": {
+    "schema": {"elements": {}, "nullable": true},
+    "instance": {},
+    "errors": [{"instancePath": [], "schemaPath": ["elements"]}]
+  },
+  "nested empty elements schema - bad": {
+    "schema": {"elements": {"elements": {}}},
+    "instance": [[], [1], "foo"],
+    "errors": [{"instancePath": ["2"], "schemaPath": ["elements", "elements"]}]
+  },
+  "empty property schema - ok": {
+    "schema": {"properties": {"foo": {}}},
+    "instance": {"foo": null},
+    "errors": []
+  },
+  "empty property schema - missing property": {
+    "schema": {"properties": {"foo": {}}},
+    "instance": {},
+    "errors": [{"instancePath": [], "schemaPath": ["properties", "foo"]}]
+  },
+  "empty property schema - additional property": {
+    "schema": {"properties": {"foo": {}}},
+    "instance": {"foo": 1, "bar": 1},
+    "errors": [{"instancePath": ["bar"], "schemaPath": []}]
+  },
+  "empty property schema - array": {
+    "schema": {"properties": {"foo": {}}},
+    "instance": [],
+    "errors": [{"instancePath": [], "schemaPath": ["properties"]}]
+  },
+  "empty and string property schemas - missing property": {
+    "schema": {"properties": {"foo": {}, "bar": {"type": "string"}}},
+    "instance": {"bar": "bar"},
+    "errors": [{"instancePath": [], "schemaPath": ["properties", "foo"]}]
+  },
+  "nullable empty property schema - null": {
+    "schema": {"properties": {"foo": {}}, "nullable": true},
+    "instance": null,
+    "errors": []
+  },
+  "nullable empty property schema - missing property": {
+    "schema": {"properties": {"foo": {}}, "nullable": true},
+    "instance": {},
+    "errors": [{"instancePath": [], "schemaPath": ["properties", "foo"]}]
+  },
+  "non-strict empty property schema - ok": {
+    "schema": {"properties": {"foo": {}}, "additionalProperties": true},
+    "instance": {"foo": 1, "bar": 1},
+    "errors": []
+  },
+  "non-strict empty property schema - missing property": {
+    "schema": {"properties": {"foo": {}}, "additionalProperties": true},
+    "instance": {"bar": 1},
+    "errors": [{"instancePath": [], "schemaPath": ["properties", "foo"]}]
+  },
+  "non-strict empty property schema - null": {
+    "schema": {"properties": {"foo": {}}, "additionalProperties": true},
+    "instance": null,
+    "errors": [{"instancePath": [], "schemaPath": ["properties"]}]
+  },
+  "non-strict empty property schema - string": {
+    "schema": {"properties": {"foo": {}}, "additionalProperties": true},
+    "instance": "foo",
+    "errors": [{"instancePath": [], "schemaPath": ["properties"]}]
+  },
+  "non-strict empty property schema - array": {
+    "schema": {"properties": {"foo": {}}, "additionalProperties": true},
+    "instance": [],
+    "errors": [{"instancePath": [], "schemaPath": ["properties"]}]
+  },
+  "non-strict empty optional property schema - ok": {
+    "schema": {"optionalProperties": {"foo": {}}, "additionalProperties": true},
+    "instance": {"bar": 1},
+    "errors": []
+  },
+  "non-strict empty optional property schema - float": {
+    "schema": {"optionalProperties": {"foo": {}}, "additionalProperties": true},
+    "instance": 3.14,
+    "errors": [{"instancePath": [], "schemaPath": ["optionalProperties"]}]
+  },
+  "non-strict empty optional property schema - array": {
+    "schema": {"optionalProperties": {"foo": {}}, "additionalProperties": true},
+    "instance": [],
+    "errors": [{"instancePath": [], "schemaPath": ["optionalProperties"]}]
+  },
+  "non-strict empty properties - ok": {
+    "schema": {"properties": {}, "additionalProperties": true},
+    "instance": {"foo": 1},
+    "errors": []
+  },
+  "non-strict empty properties - boolean": {
+    "schema": {"properties": {}, "additionalProperties": true},
+    "instance": false,
+    "errors": [{"instancePath": [], "schemaPath": ["properties"]}]
+  },
+  "discriminator with empty property schema - ok": {
+    "schema": {"discriminator": "foo", "mapping": {"x": {"properties": {"a": {}}}}},
+    "instance": {"foo": "x", "a": 1},
+    "errors": []
+  },
+  "discriminator with empty property schema - missing property": {
+    "schema": {"discriminator": "foo", "mapping": {"x": {"properties": {"a": {}}}}},
+    "instance": {"foo": "x"},
+    "errors": [{"instancePath": [], "schemaPath": ["mapping", "x", "properties", "a"]}]
+  },
+  "non-strict discriminator with empty property schema - missing property": {
+    "schema": {
+      "discriminator": "foo",
+      "mapping": {"x": {"properties": {"a": {}}, "additionalProperties": true}}
+    },
+    "instance": {"foo": "x", "b": 1},
+    "errors": [{"instancePath": [], "schemaPath": ["mapping", "x", "properties", "a"]}]
+  }
+}

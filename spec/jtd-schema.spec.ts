@@ -5,6 +5,7 @@ import getAjvInstances from "./ajv_instances"
 import {withStandalone} from "./ajv_standalone"
 import * as jtdValidationTests from "./json-typedef-spec/tests/validation.json"
 import * as jtdInvalidSchemasTests from "./json-typedef-spec/tests/invalid_schemas.json"
+import * as jtdEmptySchemaTests from "./jtd_empty_schema_tests.json"
 // tests from https://github.com/nst/JSONTestSuite
 import * as jsonParseTests from "./json_parse_tests.json"
 import * as assert from "assert"
@@ -68,8 +69,9 @@ describe("JSON Type Definition", () => {
       ajvs.forEach((ajv) => (ajv.opts.code.source = true))
     })
 
-    for (const testName in jtdValidationTests) {
-      const {schema, instance, errors} = jtdValidationTests[testName] as TestCase
+    const validationTests = {...jtdValidationTests, ...jtdEmptySchemaTests}
+    for (const testName in validationTests) {
+      const {schema, instance, errors} = validationTests[testName] as TestCase
       const valid = errors.length === 0
       describeOnly(testName, () =>
         it(`should be ${valid ? "valid" : "invalid"}`, () =>
