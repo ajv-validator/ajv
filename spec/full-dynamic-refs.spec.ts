@@ -326,6 +326,29 @@ describe("fullDynamicRefs", () => {
     }
   })
 
+  it("inlines reference targets without references in resources with dynamic anchors", () => {
+    const schema = {
+      $defs: {
+        name: {type: "string"},
+        node: {
+          $dynamicAnchor: "node",
+          type: "object",
+          properties: {name: {$ref: "#/$defs/name"}, child: {$dynamicRef: "#node"}},
+        },
+      },
+      $ref: "#/$defs/node",
+    }
+    for (const inlineRefs of [true, 1]) {
+      const ajv = new Ajv2020({...options, inlineRefs})
+      for (const validate of validators(ajv, schema)) {
+        assert.strictEqual(validate({name: "a", child: {name: "b"}}), true)
+        assert.strictEqual(validate({name: "a", child: {name: 1}}), false)
+      }
+      const code = standalone(ajv, ajv.compile(schema))
+      assert.strictEqual((code.match(/function validate/g) || []).length, 2)
+    }
+  })
+
   it("merges evaluated properties from the runtime-selected anchor", () => {
     const schema = {
       $defs: {
