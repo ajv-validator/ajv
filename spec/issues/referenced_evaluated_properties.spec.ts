@@ -60,6 +60,33 @@ describe("evaluated properties of a referenced schema", function () {
     )
   })
 
+  it("should stay unchanged by patternProperties, anyOf and allOf after $ref to the schema being compiled", () => {
+    const schemas: AnySchemaObject[] = [
+      {type: "object", $ref: "#", patternProperties: {"^x": true}, unevaluatedProperties: false},
+      {
+        type: "object",
+        $ref: "#",
+        anyOf: [{patternProperties: {"^x": true}}],
+        unevaluatedProperties: false,
+      },
+      {type: "object", allOf: [{properties: {x: true}}, {$ref: "#"}], unevaluatedProperties: false},
+    ]
+    for (const p of schemas) {
+      assertResults(
+        {
+          type: "object",
+          properties: {a: true, c1: {$ref: "#/$defs/p"}, c2: {$ref: "#/$defs/q"}},
+          $defs: {p, q: {type: "object", $ref: "#", unevaluatedProperties: false}},
+        },
+        [
+          [{c2: {x: 1}}, false],
+          [{c1: {x: 1}}, true],
+          [{c2: {x: 1}}, false],
+        ]
+      )
+    }
+  })
+
   function assertResults(schema: AnySchemaObject, cases: [unknown, boolean][]): void {
     for (const ajv of ajvs) {
       const validate = ajv.compile(schema)
