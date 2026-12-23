@@ -25,7 +25,8 @@ With `fullDynamicRefs: true` (#2669):
 - An inlined target is compiled with the base URI and dynamic scope of the referencing schema. A macro keyword in
   a target from another resource resolves its references against the referencing resource, and a custom keyword
   receives the referencing scope, so the result depends on `inlineRefs`.
-- `$recursiveAnchor: true` outside resource roots is ignored. 2019-09 §8.2.4.2.2 applies the outermost schema
+- `$recursiveAnchor: true` outside resource roots is ignored, and at a resource root it applies whenever the
+  resource is entered, also through a JSON pointer into it. 2019-09 §8.2.4.2.2 applies the outermost schema
   with `$recursiveAnchor: true` in the dynamic scope, and its base URI.
 
 ## Changes
@@ -33,7 +34,8 @@ With `fullDynamicRefs: true` (#2669):
 | File | Change |
 |---|---|
 | lib/compile/index.ts | `resolveRef`: a target is inlined only in the schema resource of the referencing schema, when `inlineRef(schema, true)` and `inlineRefs` admit it; resolutions are not stored in `root.refs`; `resolve`: a reference to the root's ID resolves to the root schema |
-| lib/compile/dynamic.ts | `enterDynamicResource`: the scope of each entry site is kept in a function-scoped variable and built once per call of the generated function; a new scope is created from a shared null-prototype object; a subschema with `$recursiveAnchor: true` binds the root of its schema resource |
+| lib/compile/dynamic.ts | `enterDynamicResource`: the scope of each entry site is kept in a function-scoped variable and built once per call of the generated function; a new scope is created from a shared null-prototype object; a schema with `$recursiveAnchor: true`, a resource root included, binds the root of its schema resource when evaluation reaches it |
+| lib/compile/resolve.ts | `$recursiveAnchor` is not indexed among the anchors bound on entry into a resource |
 | lib/vocabularies/dynamic/dynamicRef.ts | the target selected by a `$dynamicRef` is kept in a function-scoped variable and looked up once per call of the generated function |
 | docs/options.md | the `$ref` changes listed; the paragraph about item loops removed |
 | docs/guide/combining-schemas.md | `$recursiveAnchor` in any subschema on the evaluation path; the async exclusion |
@@ -63,7 +65,7 @@ flowchart LR
 ```mermaid
 flowchart TD
   entry[entry into a resource with dynamic anchors] --> built{"scope of this site built in this call?"}
-  recursive["subschema with $recursiveAnchor: true, anchor = root of its resource"] --> built
+  recursive["schema with $recursiveAnchor: true, anchor = root of its resource"] --> built
   built -- yes --> use[keywords of the resource use the stored scope]
   built -- no --> bound{"each anchor bound in the enclosing scope?"}
   bound -- yes --> keep[stored scope = enclosing scope]
