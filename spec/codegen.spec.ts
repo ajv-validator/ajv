@@ -384,6 +384,22 @@ describe("code generation", () => {
     describe("code optimization", () => {
       const valid = new Name("valid")
 
+      it("keeps a labeled block when simplifying its contents", () => {
+        const done = gen.name("done")
+        gen.label(done, () => {
+          gen.if(true, () => gen.if(valid, () => gen.break(done)))
+          gen.code(_`log()`)
+        })
+        gen.optimize(2)
+        assertEqual(gen, "done0:{if(valid){break done0;}log();}")
+      })
+
+      it("removes the label with an empty block", () => {
+        gen.label(gen.name("done"), () => gen.const("unused", 0))
+        gen.optimize()
+        assertEqual(gen, "")
+      })
+
       it("should remove empty `if`", () => {
         gen.if(valid).endIf()
         assertEqual(gen, "if(valid){}")
