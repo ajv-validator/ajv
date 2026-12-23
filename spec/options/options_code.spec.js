@@ -48,6 +48,21 @@ describe('code generation options', function () {
   });
 
 
+  describe('sourceURL comment', function() {
+    it('should contain the whole schema id', function() {
+      test(new Ajv({sourceCode: true}));
+      test(new Ajv({processCode: function (code) { return code; }}));
+
+      function test(ajv) {
+        var validate = ajv.compile({ $id: 'https://example.com/*/x/*', type: 'number' });
+        validate.toString() .should.include('/*# sourceURL=https://example.com/*\\/x/* */');
+        validate(1) .should.equal(true);
+        validate('1') .should.equal(false);
+      }
+    });
+  });
+
+
   describe('passContext option', function() {
     var ajv, contexts;
 
