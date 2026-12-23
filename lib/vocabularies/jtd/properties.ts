@@ -65,11 +65,8 @@ export function validateProperties(cxt: KeywordCxt): void {
   if (commonProperties()) {
     throw new Error("JTD: properties and optionalProperties have common members")
   }
-  const [allProps, properties] = schemaProperties("properties")
+  const [allProps] = schemaProperties("properties")
   const [allOptProps, optProperties] = schemaProperties("optionalProperties")
-  if (properties.length === 0 && optProperties.length === 0 && additionalProperties) {
-    return
-  }
 
   const [valid, cond] =
     it.jtdDiscriminator === undefined
@@ -77,7 +74,7 @@ export function validateProperties(cxt: KeywordCxt): void {
       : [gen.let("valid", false), true]
   gen.if(cond, () =>
     gen.assign(valid, true).block(() => {
-      validateProps(properties, "properties", true)
+      validateProps(allProps, "properties", true)
       validateProps(optProperties, "optionalProperties")
       if (!additionalProperties) validateAdditional()
     })
