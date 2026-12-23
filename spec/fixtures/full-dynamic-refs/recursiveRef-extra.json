@@ -171,6 +171,46 @@
     ]
   },
   {
+    "description": "$recursiveAnchor of a resource root outside the evaluation path is ignored",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "$id": "https://example.com/recursiveAnchor_skippedRoot.json",
+      "$defs": {
+        "middle": {
+          "$id": "recursiveAnchor_skippedRoot_middle.json",
+          "$recursiveAnchor": true,
+          "maxProperties": 1,
+          "$defs": {
+            "inner": {
+              "$ref": "recursiveAnchor_skippedRoot_tree.json"
+            }
+          }
+        },
+        "tree": {
+          "$id": "recursiveAnchor_skippedRoot_tree.json",
+          "$recursiveAnchor": true,
+          "anyOf": [
+            {"type": "integer"},
+            {"type": "object", "additionalProperties": {"$recursiveRef": "#"}}
+          ]
+        }
+      },
+      "$ref": "recursiveAnchor_skippedRoot_middle.json#/$defs/inner"
+    },
+    "tests": [
+      {
+        "description": "nested object with two properties",
+        "data": {"x": {"y": 1, "z": 2}},
+        "valid": true
+      },
+      {
+        "description": "string property",
+        "data": {"x": "a"},
+        "valid": false
+      }
+    ]
+  },
+  {
     "description": "$recursiveAnchor in a subschema outside an anchored schema resource root",
     "schema": {
       "$schema": "https://json-schema.org/draft/2019-09/schema",

@@ -21,9 +21,7 @@ export function enterDynamicResource(it: SchemaObjCxt): void {
   const resource = it.schemaEnv.root.resources?.get(normalizeId(it.baseId))
   if (!resource) return
   const anchors = new Map(resource === it.resource ? undefined : resource.anchors)
-  if (it.schema.$recursiveAnchor === true && it.schema !== resource.schema) {
-    anchors.set("", resource.schema)
-  }
+  if (it.schema.$recursiveAnchor === true) anchors.set("", resource.schema)
   it.resource = resource
   if (!anchors.size) return
   const {gen} = it

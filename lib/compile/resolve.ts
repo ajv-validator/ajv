@@ -164,7 +164,4 @@ function indexDynamicAnchors(resources: ResourceIndex, schema: AnySchemaObject, 
     resources.set(baseId, resource)
   }
   if (typeof schema.$dynamicAnchor === "string") resource.anchors.set(schema.$dynamicAnchor, schema)
-  if (resource.schema === schema && schema.$recursiveAnchor === true) {
-    resource.anchors.set("", schema)
-  }
 }
