@@ -164,6 +164,10 @@ export function evaluatedPropsToName(gen: CodeGen, ps?: EvaluatedProperties): Na
   return props
 }
 
+export function copyEvaluatedProps(gen: CodeGen, ps: Code): Code {
+  return _`typeof ${ps} == "object" ? Object.assign(${emptyHash(gen)}, ${ps}) : ${ps}`
+}
+
 export function setEvaluated(gen: CodeGen, props: Name, ps: {[K in string]?: true}): void {
   Object.keys(ps).forEach((p) => gen.assign(_`${props}${getProperty(p)}`, true))
 }
