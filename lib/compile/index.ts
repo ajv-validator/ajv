@@ -251,7 +251,8 @@ export function resolveRef(
 
   if (_sch === undefined) return
   if (forceCompile) return inlineOrCompile.call(this, _sch, true)
-  return (root.refs[ref] = inlineOrCompile.call(this, _sch))
+  if (!this.opts.fullDynamicRefs) return (root.refs[ref] = inlineOrCompile.call(this, _sch))
+  return inlineOrCompile.call(this, _sch, normalizeId(_sch.baseId) !== normalizeId(baseId))
 }
 
 function inlineOrCompile(this: Ajv, sch: SchemaEnv, forceCompile = false): AnySchema | SchemaEnv {
