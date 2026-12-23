@@ -22,24 +22,32 @@ With `fullDynamicRefs: true` (#2669):
 - A reference to the root schema, such as `$recursiveRef: "#"`, `$dynamicRef: "#"` or a `$dynamicRef` to a root
   `$dynamicAnchor`, is resolved through the schema registered under the root's ID (lib/compile/index.ts:282). It
   fails with `addUsedSchema: false`, and in an anonymous root it resolves to the anonymous schema added last.
+- An inlined target is compiled with the base URI and dynamic scope of the referencing schema. A macro keyword in
+  a target from another resource resolves its references against the referencing resource, and a custom keyword
+  receives the referencing scope, so the result depends on `inlineRefs`.
+- `$recursiveAnchor: true` outside resource roots is ignored. 2019-09 §8.2.4.2.2 applies the outermost schema
+  with `$recursiveAnchor: true` in the dynamic scope, and its base URI.
 
 ## Changes
 
 | File | Change |
 |---|---|
-| lib/compile/index.ts | `inlineOrCompile`: a target is inlined when `inlineRef(schema, true)` and `inlineRefs` admit it, in any resource; `resolve`: a reference to the root's ID resolves to the root schema |
-| lib/compile/dynamic.ts | `enterDynamicResource`: the scope of each entry site is kept in a function-scoped variable and built once per call of the generated function; a new scope is created from a shared null-prototype object |
+| lib/compile/index.ts | `resolveRef`: a target is inlined only in the schema resource of the referencing schema, when `inlineRef(schema, true)` and `inlineRefs` admit it; resolutions are not stored in `root.refs`; `resolve`: a reference to the root's ID resolves to the root schema |
+| lib/compile/dynamic.ts | `enterDynamicResource`: the scope of each entry site is kept in a function-scoped variable and built once per call of the generated function; a new scope is created from a shared null-prototype object; a subschema with `$recursiveAnchor: true` binds the root of its schema resource |
 | lib/vocabularies/dynamic/dynamicRef.ts | the target selected by a `$dynamicRef` is kept in a function-scoped variable and looked up once per call of the generated function |
 | docs/options.md | the `$ref` changes listed; the paragraph about item loops removed |
-| docs/guide/combining-schemas.md | `$recursiveAnchor` at resource roots stated as Ajv's behaviour |
+| docs/guide/combining-schemas.md | `$recursiveAnchor` in any subschema on the evaluation path; the async exclusion |
+| spec/fixtures/full-dynamic-refs/recursiveRef-extra.json | three groups for `$recursiveAnchor` outside resource roots |
 | spec/full-dynamic-refs.spec.ts | a test for each change; `ownProperties` in the option matrix |
 
 With the option off, the generated code is identical to master's.
 
 ```mermaid
 flowchart LR
-  target["$ref target"] --> kw{"reference or anchor keywords in the target?"}
-  kw -- yes --> fn[separate function]
+  target["$ref target"] --> res{"in the resource of the referencing schema?"}
+  res -- no --> fn[separate function]
+  res -- yes --> kw{"reference or anchor keywords in the target?"}
+  kw -- yes --> fn
   kw -- no --> limit{"admitted by inlineRefs?"}
   limit -- yes --> inline[inlined into the referencing function]
   limit -- no --> fn
@@ -55,8 +63,9 @@ flowchart LR
 ```mermaid
 flowchart TD
   entry[entry into a resource with dynamic anchors] --> built{"scope of this site built in this call?"}
+  recursive["subschema with $recursiveAnchor: true, anchor = root of its resource"] --> built
   built -- yes --> use[keywords of the resource use the stored scope]
-  built -- no --> bound{"each anchor of the resource bound in the enclosing scope?"}
+  built -- no --> bound{"each anchor bound in the enclosing scope?"}
   bound -- yes --> keep[stored scope = enclosing scope]
   bound -- no --> copy[stored scope = copy of the enclosing scope with the unbound anchors]
   keep --> use
