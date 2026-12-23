@@ -2,7 +2,7 @@ import type {CodeKeywordDefinition, ErrorObject, KeywordErrorDefinition} from ".
 import type {KeywordCxt} from "../../compile/validate"
 import {checkDataTypes, getSchemaTypes, DataType} from "../../compile/validate/dataType"
 import {_, str, Name} from "../../compile/codegen"
-import {useFunc} from "../../compile/util"
+import {useFunc, emptyHash} from "../../compile/util"
 import equal from "../../runtime/equal"
 
 export type UniqueItemsError = ErrorObject<
@@ -46,7 +46,7 @@ const def: CodeKeywordDefinition = {
     function loopN(i: Name, j: Name): void {
       const item = gen.name("item")
       const wrongType = checkDataTypes(itemTypes, item, it.opts.strictNumbers, DataType.Wrong)
-      const indices = gen.const("indices", _`Object.create(null)`)
+      const indices = gen.const("indices", emptyHash(gen))
       gen.for(_`;${i}--;`, () => {
         gen.let(item, _`${data}[${i}]`)
         gen.if(wrongType, _`continue`)

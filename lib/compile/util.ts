@@ -128,8 +128,7 @@ export const mergeEvaluated: MergeEvaluated = {
         gen.if(
           _`${from} === true`,
           () => gen.assign(to, true),
-          () =>
-            gen.assign(to, _`${to} || Object.create(null)`).code(_`Object.assign(${to}, ${from})`)
+          () => gen.assign(to, _`${to} || ${emptyHash(gen)}`).code(_`Object.assign(${to}, ${from})`)
         )
       }),
     mergeToName: (gen, from, to) =>
@@ -137,7 +136,7 @@ export const mergeEvaluated: MergeEvaluated = {
         if (from === true) {
           gen.assign(to, true)
         } else {
-          gen.assign(to, _`${to} || Object.create(null)`)
+          gen.assign(to, _`${to} || ${emptyHash(gen)}`)
           setEvaluated(gen, to, from)
         }
       }),
@@ -160,13 +159,20 @@ export const mergeEvaluated: MergeEvaluated = {
 
 export function evaluatedPropsToName(gen: CodeGen, ps?: EvaluatedProperties): Name {
   if (ps === true) return gen.var("props", true)
-  const props = gen.var("props", _`Object.create(null)`)
+  const props = gen.var("props", emptyHash(gen))
   if (ps !== undefined) setEvaluated(gen, props, ps)
   return props
 }
 
 export function setEvaluated(gen: CodeGen, props: Name, ps: {[K in string]?: true}): void {
   Object.keys(ps).forEach((p) => gen.assign(_`${props}${getProperty(p)}`, true))
+}
+
+const nullPrototype: object = Object.create(null)
+
+export function emptyHash(gen: CodeGen): Code {
+  const proto = gen.scopeValue("obj", {ref: nullPrototype, code: _`Object.create(null)`})
+  return _`Object.create(${proto})`
 }
 
 const snippets: {[S in string]?: _Code} = {}

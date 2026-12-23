@@ -14,22 +14,21 @@ Validation results depend on whether a data key is the name of an `Object.protot
 
 ## Change
 
-A map keyed by data is created with a null prototype, so that only entries set by validation are found in it.
+A map keyed by data is created from one shared object without a prototype, so that only entries set by validation
+are found in it.
 
 | File | Change |
 |---|---|
-| lib/compile/util.ts | the tracker of evaluated properties: `Object.create(null)` at its three creation sites |
-| lib/vocabularies/validation/uniqueItems.ts | the index of seen items: `Object.create(null)` |
+| lib/compile/util.ts | `emptyHash(gen)`: code `Object.create(obj)`, with `obj = Object.create(null)` in the external scope; the tracker of evaluated properties created with it at its three creation sites |
+| lib/vocabularies/validation/uniqueItems.ts | the index of seen items created with `emptyHash` |
 | docs/options.md | `ownProperties`: the option also restricts the presence checks of keywords to own properties |
 | spec/issues/prototype_named_keys.spec.ts | each site with every `Object.prototype` member name as a data key |
-
-`Object.create(null)` is the representation of the format map (lib/core.ts:284).
 
 ```mermaid
 flowchart LR
   key["data key: toString"] --> map{"map created with"}
   map -- "{} (before)" --> proto["Object.prototype.toString found"] --> wrong["key treated as evaluated or seen"]
-  map -- "Object.create(null) (after)" --> own["only entries set by validation"] --> right["key evaluated or seen only when recorded"]
+  map -- "Object.create(obj) (after)" --> own["only entries set by validation"] --> right["key evaluated or seen only when recorded"]
 ```
 
 ## Related
