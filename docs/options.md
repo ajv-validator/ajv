@@ -340,7 +340,7 @@ The option adds schema-resource indexing during registration and scope managemen
 The option also changes how `$ref` is resolved and compiled:
 
 - `$anchor` and `$dynamicAnchor` in the root schema are registered like those in subschemas, so `$ref: "#name"` can reference the root, and a subschema anchor with the same name in the same schema resource is an error.
-- A JSON-pointer `$ref` to a schema that contains only `$ref` applies that schema instead of resolving to the final target, so that its schema resource is part of the dynamic scope.
+- A JSON-pointer `$ref` to a schema whose only validation keyword is `$ref` applies that schema instead of resolving to the final target, so that its schema resource is part of the dynamic scope.
 - A reference target that contains `$ref`, `$dynamicRef`, `$dynamicAnchor`, `$recursiveRef` or `$recursiveAnchor` is compiled as a separate function, also with numeric `inlineRefs` settings. Custom keywords in an inlined target receive the dynamic scope of the referencing schema.
 
 For custom keywords and compiler extensions, enabling this option can change when anchor schemas are compiled, including anchors in subschemas that validation has not visited. References to the same schema within a resource can share a compiled validator. Extensions must not depend on a particular compilation order, compilation count, or mutation of a caller's `dynamicAnchors` object. The generated scope keeps outer bindings without changing that object.
