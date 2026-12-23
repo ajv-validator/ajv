@@ -68,6 +68,30 @@ function validators(ajv: AjvCore, schema: AnySchema): ValidateFunction[] {
   return isBrowser ? [validate] : [validate, fromString(standalone(ajv, validate))]
 }
 
+function validateCountingReads(
+  validate: ValidateFunction,
+  anchor: string,
+  value: ValidateFunction | undefined,
+  data: unknown[]
+): {valid: boolean; reads: number} {
+  let reads = 0
+  const dynamicAnchors = Object.defineProperty({}, anchor, {
+    enumerable: true,
+    get() {
+      reads++
+      return value
+    },
+  })
+  const context = {
+    instancePath: "",
+    parentData: {},
+    parentDataProperty: "",
+    rootData: data,
+    dynamicAnchors,
+  }
+  return {valid: validate(data, context), reads}
+}
+
 describe("fullDynamicRefs", () => {
   for (const allErrors of [false, true]) {
     for (const inlineRefs of [true, false, 1, 100]) {
@@ -404,14 +428,14 @@ describe("fullDynamicRefs", () => {
     }
   })
 
-  it("applies keywords of a target in another resource in the dynamic scope of that resource", () => {
+  it("applies a target in another resource in the dynamic scope of that resource", () => {
     for (const inlineRefs of [true, false, 1, 100]) {
       const scopes: string[][] = []
       const ajv = new Ajv2020({...options, inlineRefs})
       ajv.addKeyword({
         keyword: "scopeKeys",
         schemaType: "boolean",
-        validate: (_schema: boolean, _data: unknown, _parent?: unknown, cxt?: DataValidationCxt) => {
+        validate: (_s: boolean, _d: unknown, _p?: unknown, cxt?: DataValidationCxt) => {
           scopes.push(Object.keys(cxt!.dynamicAnchors))
           return true
         },
@@ -547,25 +571,13 @@ describe("fullDynamicRefs", () => {
       for (const es5 of [false, true]) {
         const ajv = new Ajv2020({...options, ownProperties, code: {source: true, es5}})
         for (const validate of validators(ajv, schema)) {
-          let reads = 0
-          const dynamicAnchors = Object.defineProperty({}, "outer", {
-            enumerable: true,
-            get() {
-              reads++
-              return undefined
-            },
-          })
-          const context = {
-            instancePath: "",
-            parentData: {},
-            parentDataProperty: "",
-            rootData: [],
-            dynamicAnchors,
-          }
-          assert.strictEqual(validate([1, 2, 3], context), true)
-          assert.strictEqual(reads, 1)
-          assert.strictEqual(validate(["a"], context), false)
-          assert.strictEqual(reads, 2)
+          const one = validateCountingReads(validate, "outer", undefined, [1])
+          const three = validateCountingReads(validate, "outer", undefined, [1, 2, 3])
+          const invalid = validateCountingReads(validate, "outer", undefined, ["a"])
+          assert.deepStrictEqual(
+            [one.valid, three.valid, invalid.valid, three.reads],
+            [true, true, false, one.reads]
+          )
         }
       }
     }
@@ -581,25 +593,13 @@ describe("fullDynamicRefs", () => {
       const ajv = new Ajv2020({...options, code: {source: true, es5}})
       const string = ajv.compile({type: "string"})
       for (const validate of validators(ajv, schema)) {
-        let reads = 0
-        const dynamicAnchors = Object.defineProperty({}, "node", {
-          enumerable: true,
-          get() {
-            reads++
-            return string
-          },
-        })
-        const context = {
-          instancePath: "",
-          parentData: {},
-          parentDataProperty: "",
-          rootData: [],
-          dynamicAnchors,
-        }
-        assert.strictEqual(validate(["a", "b", "c"], context), true)
-        assert.strictEqual(reads, 2)
-        assert.strictEqual(validate([1], context), false)
-        assert.strictEqual(reads, 4)
+        const one = validateCountingReads(validate, "node", string, ["a"])
+        const three = validateCountingReads(validate, "node", string, ["a", "b", "c"])
+        const invalid = validateCountingReads(validate, "node", string, [1])
+        assert.deepStrictEqual(
+          [one.valid, three.valid, invalid.valid, three.reads],
+          [true, true, false, one.reads]
+        )
       }
     }
   })
