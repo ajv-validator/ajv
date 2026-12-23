@@ -1,9 +1,10 @@
 import type AjvCore from "../../dist/core"
-import type AjvPack from "../../dist/standalone/instance"
 import type {AnySchemaObject, AnyValidateFunction} from "../../dist/core"
+import AjvPack from "../../dist/standalone/instance"
 import _Ajv2020 from "../ajv2020"
 import getAjvInstances from "../ajv_instances"
 import {withStandalone} from "../ajv_standalone"
+import ajvFormats from "ajv-formats"
 import * as assert from "assert"
 
 const names = Object.getOwnPropertyNames(Object.prototype)
@@ -131,6 +132,29 @@ describe("data keys named like Object.prototype members", function () {
       )
     })
 
+    it("should report them after $ref to the schema being compiled", () => {
+      assertUnevaluated(
+        {
+          type: "object",
+          properties: {a: true, child: {$ref: "#/$defs/c"}},
+          $defs: {c: {type: "object", $ref: "#", unevaluatedProperties: false}},
+        },
+        (name) => ({child: {[name]: 1}})
+      )
+    })
+
+    it("should report them after $dynamicRef", () => {
+      assertUnevaluated(
+        {
+          $id: "https://example.com/prototype-named-keys",
+          $dynamicAnchor: "meta",
+          type: "object",
+          properties: {a: true, child: {$dynamicRef: "#meta", unevaluatedProperties: false}},
+        },
+        (name) => ({child: {[name]: 1}})
+      )
+    })
+
     function assertUnevaluated(schema: AnySchemaObject, data: (name: string) => object): void {
       for (const validate of compile(schema)) {
         for (const name of names) {
@@ -170,6 +194,25 @@ describe("data keys named like Object.prototype members", function () {
           assert.strictEqual(validate([item, item]), false, item)
           assert.deepStrictEqual(validate.errors?.[0].params, {i: 0, j: 1}, item)
           assert.strictEqual(validate([item, 1]), true, item)
+        }
+      }
+    })
+  })
+
+  describe("$data format", () => {
+    it("should report them as unknown formats with ajv-formats, also in standalone code", () => {
+      const ajv = new _Ajv2020({$data: true, code: {source: true}, logger: false})
+      ajvFormats(ajv)
+      const schema = {
+        type: "object",
+        properties: {
+          str: {type: "string", format: {$data: "1/strFormat"}},
+          strFormat: {type: "string"},
+        },
+      }
+      for (const validate of [ajv.compile(schema), new AjvPack(ajv).compile(schema)]) {
+        for (const name of names) {
+          assert.strictEqual(validate({str: "test", strFormat: name}), false, name)
         }
       }
     })
