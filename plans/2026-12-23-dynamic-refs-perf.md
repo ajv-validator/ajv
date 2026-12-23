@@ -19,12 +19,15 @@ With `fullDynamicRefs: true` (#2669):
   `$recursiveAnchor: true` in the dynamic scope.
 - The option matrix of spec/full-dynamic-refs.spec.ts omits `ownProperties`, which changes the loop that copies
   the scope.
+- A reference to the root schema, such as `$recursiveRef: "#"`, `$dynamicRef: "#"` or a `$dynamicRef` to a root
+  `$dynamicAnchor`, is resolved through the schema registered under the root's ID (lib/compile/index.ts:282). It
+  fails with `addUsedSchema: false`, and in an anonymous root it resolves to the anonymous schema added last.
 
 ## Changes
 
 | File | Change |
 |---|---|
-| lib/compile/index.ts | `inlineOrCompile`: a target is inlined when `inlineRef(schema, true)` and `inlineRefs` admit it, in any resource |
+| lib/compile/index.ts | `inlineOrCompile`: a target is inlined when `inlineRef(schema, true)` and `inlineRefs` admit it, in any resource; `resolve`: a reference to the root's ID resolves to the root schema |
 | lib/compile/dynamic.ts | `enterDynamicResource`: the scope of each entry site is kept in a function-scoped variable and built once per call of the generated function; a new scope is created from a shared null-prototype object |
 | lib/vocabularies/dynamic/dynamicRef.ts | the target selected by a `$dynamicRef` is kept in a function-scoped variable and looked up once per call of the generated function |
 | docs/options.md | the `$ref` changes listed; the paragraph about item loops removed |
@@ -40,6 +43,13 @@ flowchart LR
   kw -- no --> limit{"admitted by inlineRefs?"}
   limit -- yes --> inline[inlined into the referencing function]
   limit -- no --> fn
+```
+
+```mermaid
+flowchart LR
+  ref[reference resolved to a URI] --> root{"URI = ID of the root schema?"}
+  root -- yes --> target[root schema]
+  root -- no --> registry[schema registered under the URI, or its JSON pointer]
 ```
 
 ```mermaid
@@ -109,6 +119,9 @@ Method:
 Off-path identity: the standalone code of master and of this branch, with the option omitted and `false`, is
 compared byte for byte. Schemas: the JSON-Schema-Test-Suite schemas of draft-07, 2019-09 and 2020-12, their
 meta-schemas, the OpenAPI fixtures and the JTD validation suite, each under twelve option sets.
+
+Root reference fix: with the option on, the standalone code of the same schemas and of the benchmark workloads
+is compared between the commits before and after the fix; the benchmark is repeated if it differs.
 
 Bundle sizes: `npm run bundle` for each build; raw, minified and gzip sizes.
 
