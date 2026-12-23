@@ -60,6 +60,15 @@ describe('code generation options', function () {
         validate('1') .should.equal(false);
       }
     });
+
+    it('should contain a schema id that is not a string', function() {
+      var ajv = new Ajv({validateSchema: false, sourceCode: true});
+      ajv.addSchema({ $id: 'https://example.com/root', definitions: { definitions: { $id: 5, type: 'number' } } });
+      var validate = ajv.getSchema('https://example.com/root#/definitions/definitions');
+      validate.toString() .should.include('/*# sourceURL=5 */');
+      validate(1) .should.equal(true);
+      validate('1') .should.equal(false);
+    });
   });
 
 
