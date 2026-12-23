@@ -9,6 +9,9 @@ With `fullDynamicRefs: true` (#2669):
   the OpenAPI 3.1 document schema and the OpenAPI dialect contain `$dynamicAnchor: "meta"`.
 - The dynamic scope of a resource entered inside an array loop is built for every item
   (lib/compile/dynamic.ts:25-42), also when the code generated for the item does not use it.
+- A recursive tree is validated at about half the speed of master. Scopes are created with
+  `Object.create(null)`, which V8 keeps in dictionary mode, and the target of a `$dynamicRef` is looked up for
+  every item (lib/vocabularies/dynamic/dynamicRef.ts:74-79).
 - Compilation was measured with `validateSchema: false`. With the default `validateSchema: true`, each schema
   is validated against its meta-schema in the new mode.
 - docs/options.md omits the `$ref` changes made by the option. docs/guide/combining-schemas.md:122 attributes
@@ -22,7 +25,8 @@ With `fullDynamicRefs: true` (#2669):
 | File | Change |
 |---|---|
 | lib/compile/index.ts | `inlineOrCompile`: a target is inlined when `inlineRef(schema, true)` and `inlineRefs` admit it, in any resource |
-| lib/compile/dynamic.ts | `enterDynamicResource`: the scope of each entry site is kept in a function-scoped variable and built once per call of the generated function |
+| lib/compile/dynamic.ts | `enterDynamicResource`: the scope of each entry site is kept in a function-scoped variable and built once per call of the generated function; a new scope is created from a shared null-prototype object |
+| lib/vocabularies/dynamic/dynamicRef.ts | the target selected by a `$dynamicRef` is kept in a function-scoped variable and looked up once per call of the generated function |
 | docs/options.md | the `$ref` changes listed; the paragraph about item loops removed |
 | docs/guide/combining-schemas.md | `$recursiveAnchor` at resource roots stated as Ajv's behaviour |
 | spec/full-dynamic-refs.spec.ts | a test for each change; `ownProperties` in the option matrix |
@@ -49,6 +53,17 @@ flowchart TD
   copy --> use
 ```
 
+```mermaid
+flowchart TD
+  ref["$dynamicRef to a dynamic anchor"] --> selected{"target selected in this call?"}
+  selected -- yes --> call[call the stored target]
+  selected -- no --> bound{"anchor bound in the scope?"}
+  bound -- yes --> scoped[stored target = bound validator]
+  bound -- no --> static[stored target = static target]
+  scoped --> call
+  static --> call
+```
+
 ## Measurement
 
 Builds: master f177fe32 (its lib/ is identical to c486d29d), fix/full-dynamic-refs b7b11aab, this branch; each
@@ -63,6 +78,7 @@ Workloads, all with `Ajv2020`:
 | tree | `$dynamicAnchor: "node"` at the root, `$dynamicRef: "#node"` in `items` | trees of 3 and 364 nodes |
 | openapi | OpenAPI 3.1 document schema (fixture) | an OpenAPI document |
 | schema-base | OpenAPI 3.1 schema-base with its dialect and vocabulary (fixtures) | the same document |
+| openapi-large, schema-base-large | as openapi and schema-base | the document with 100 more component schemas |
 | generic | generic binding of spec/full-dynamic-refs.spec.ts | ten strings |
 | item-resource | `items: {$id: "item", $dynamicAnchor: "item", type: "integer"}` | 200,000 integers |
 | meta | 2020-12 meta-schema | the OpenAPI document schema |
@@ -83,7 +99,10 @@ Method:
   several rounds.
 - Each value is reported as the median over rounds with its range. Two builds are compared by the per-round
   ratio: its median, minimum and maximum. A ratio whose range includes 1 is reported as no measurable
-  difference.
+  difference; a median within 6% of 1 is reported as build variation, the largest median seen for
+  workloads whose generated code is unchanged.
+- Each candidate change is built and measured as a separate build in one run; a change is kept when it
+  passes the tests and its gain exceeds both limits.
 - Validation results are checked against expected results; a wrong result is reported in place of a speed
   comparison.
 
