@@ -1,0 +1,170 @@
+import type AjvCore from "../../dist/core"
+import type AjvPack from "../../dist/standalone/instance"
+import type {AnySchemaObject, AnyValidateFunction} from "../../dist/core"
+import _Ajv2020 from "../ajv2020"
+import getAjvInstances from "../ajv_instances"
+import {withStandalone} from "../ajv_standalone"
+import * as assert from "assert"
+
+const names = Object.getOwnPropertyNames(Object.prototype)
+
+describe("data keys named like Object.prototype members", function () {
+  let ajvs: (AjvCore | AjvPack)[]
+
+  this.timeout(20000)
+
+  before(() => {
+    ajvs = withStandalone(
+      getAjvInstances(_Ajv2020, {
+        allErrors: true,
+        ownProperties: true,
+        inlineRefs: false,
+        code: {es5: true},
+      })
+    )
+  })
+
+  describe("unevaluatedProperties", () => {
+    it("should report them after patternProperties", () => {
+      assertUnevaluated(
+        {
+          type: "object",
+          properties: {a: {}},
+          patternProperties: {"^x-": true},
+          unevaluatedProperties: false,
+        },
+        (name) => ({a: 1, "x-1": 1, [name]: 1})
+      )
+      assertEvaluated(
+        {
+          type: "object",
+          patternProperties: {"^[_a-z]": true},
+          unevaluatedProperties: false,
+        },
+        (name) => ({[name]: 1})
+      )
+    })
+
+    it("should report them after anyOf with properties in the passing branch", () => {
+      assertUnevaluated(
+        {
+          type: "object",
+          anyOf: [{required: ["a"], patternProperties: {"^x-": true}}, {properties: {b: {}}}],
+          unevaluatedProperties: false,
+        },
+        (name) => ({b: 1, [name]: 1})
+      )
+    })
+
+    it("should report them after anyOf with patternProperties in the passing branch", () => {
+      assertUnevaluated(
+        {
+          type: "object",
+          anyOf: [
+            {required: ["a"], patternProperties: {"^x-": true}},
+            {patternProperties: {"^y-": true}},
+          ],
+          unevaluatedProperties: false,
+        },
+        (name) => ({"y-1": 1, [name]: 1})
+      )
+      assertEvaluated(
+        {
+          type: "object",
+          anyOf: [
+            {required: ["a"], patternProperties: {"^x-": true}},
+            {patternProperties: {"^[_a-z]": true}},
+          ],
+          unevaluatedProperties: false,
+        },
+        (name) => ({[name]: 1})
+      )
+    })
+
+    it("should report them after oneOf", () => {
+      assertUnevaluated(
+        {
+          type: "object",
+          oneOf: [
+            {required: ["a"], patternProperties: {"^x-": true}},
+            {required: ["b"], properties: {b: {}}},
+          ],
+          unevaluatedProperties: false,
+        },
+        (name) => ({b: 1, [name]: 1})
+      )
+    })
+
+    it("should report them after dependentSchemas", () => {
+      assertUnevaluated(
+        {
+          type: "object",
+          properties: {a: {}},
+          dependentSchemas: {a: {patternProperties: {"^x-": true}}},
+          unevaluatedProperties: false,
+        },
+        (name) => ({a: 1, "x-1": 1, [name]: 1})
+      )
+    })
+
+    it("should report them after if and then", () => {
+      assertUnevaluated(
+        {
+          type: "object",
+          if: {patternProperties: {"^x-": true}},
+          then: {properties: {a: {}}},
+          unevaluatedProperties: false,
+        },
+        (name) => ({a: 1, "x-1": 1, [name]: 1})
+      )
+    })
+
+    it("should report them after $ref", () => {
+      assertUnevaluated(
+        {
+          type: "object",
+          $ref: "#/$defs/x",
+          unevaluatedProperties: false,
+          $defs: {x: {patternProperties: {"^x-": true}}},
+        },
+        (name) => ({"x-1": 1, [name]: 1})
+      )
+    })
+
+    function assertUnevaluated(schema: AnySchemaObject, data: (name: string) => object): void {
+      for (const validate of compile(schema)) {
+        for (const name of names) {
+          assert.strictEqual(validate(data(name)), false, name)
+          assert.ok(
+            validate.errors?.some(
+              (e) => e.keyword === "unevaluatedProperties" && e.params.unevaluatedProperty === name
+            ),
+            name
+          )
+        }
+      }
+    }
+
+    function assertEvaluated(schema: AnySchemaObject, data: (name: string) => object): void {
+      for (const validate of compile(schema)) {
+        for (const name of names) assert.strictEqual(validate(data(name)), true, name)
+      }
+    }
+  })
+
+  describe("uniqueItems", () => {
+    it("should report them as duplicate items", () => {
+      for (const validate of compile({type: "array", items: {type: "string"}, uniqueItems: true})) {
+        for (const name of names) {
+          assert.strictEqual(validate([name, name]), false, name)
+          assert.deepStrictEqual(validate.errors?.[0].params, {i: 0, j: 1}, name)
+          assert.strictEqual(validate([name, "x"]), true, name)
+        }
+      }
+    })
+  })
+
+  function compile(schema: AnySchemaObject): AnyValidateFunction[] {
+    return ajvs.map((ajv) => ajv.compile(schema))
+  }
+})
