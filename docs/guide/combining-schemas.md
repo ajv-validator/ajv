@@ -119,7 +119,7 @@ By default, Ajv retains its original dynamic-reference implementation with these
 - `$recursiveAnchor`/`$dynamicAnchor` can only be used in the schema root.
 - `$recursiveRef`/`$dynamicRef` can only be hash fragments, without URI.
 
-Use [`fullDynamicRefs: true`](../options.md#fulldynamicrefs) with `Ajv2020` or `Ajv2019` for complete reference resolution under their published specifications. This enables nested dynamic anchors, URI-based dynamic references, and correct recursive-reference resource boundaries. It is opt-in because resource indexing and runtime scope management can increase compilation and validation costs. `$recursiveAnchor` still applies to schema resource roots as specified by draft-2019-09; it is not a general-purpose nested dynamic anchor.
+Use [`fullDynamicRefs: true`](../options.md#fulldynamicrefs) with `Ajv2020` or `Ajv2019` for complete reference resolution under their published specifications. This enables nested dynamic anchors, URI-based dynamic references, and correct recursive-reference resource boundaries. It is opt-in because resource indexing and runtime scope management can increase compilation and validation costs. With this option, Ajv applies `$recursiveAnchor: true` only in the root schema of a schema resource, the document root or a subschema with `$id`, and ignores it in other subschemas.
 
 Ajv does not support dynamic references to [asynchronous validators](#asynchronous-validation) (Ajv extension). The default implementation assumes referenced schemas are synchronous without a validation-time check. With `fullDynamicRefs` enabled, async callers can reference synchronous targets, but known async anchors and dynamic-reference targets are rejected during compilation.
 
