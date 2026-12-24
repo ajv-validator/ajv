@@ -35,7 +35,7 @@
   var validate = {{?$async}}{{it.async = true;}}async {{?}}function(data, dataPath, parentData, parentDataProperty, rootData) {
     'use strict';
     {{? $id && (it.opts.sourceCode || it.opts.processCode) }}
-      {{= '/\*# sourceURL=' + $id + ' */' }}
+      {{= '/\*# sourceURL=' + ('' + $id).replace(/\*\//g, '*\\/') + ' */' }}
     {{?}}
 {{?}}
 
