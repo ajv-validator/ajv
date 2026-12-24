@@ -35,4 +35,4 @@ jobs:
       - run: npm install
       - run: git submodule update --init
       - run: npm test
-      - run: npm publish --tag legacy
+      - run: npm stage publish --tag legacy
