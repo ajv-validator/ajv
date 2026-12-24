@@ -125,7 +125,7 @@ If it is a general issue related to using the standard keywords included in JSON
 
 ### Ajv usage questions
 
-The best place to ask a question about using Ajv is [Gitter chat](https://gitter.im/ajv-validator/ajv).
+The best place to ask a question about using Ajv is [Ajv group on SimpleX](https://smp12.simplex.im/g#HXqVThZIcJhTvEsnDHDBFn9e5eW1aw_YGlq0u4kSGlI).
 
 If the question is advanced, it can be submitted to [Stack Overflow](http://stackoverflow.com/questions/ask?tags=jsonschema,ajv).
 

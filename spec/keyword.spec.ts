@@ -615,6 +615,31 @@ describe("User-defined keywords", () => {
         },
       })
     })
+
+    it("should generate object with keys from schema", () => {
+      test(new _Ajv())
+      test(new _Ajv({code: {es5: true}}))
+
+      function test(_ajv: AjvCore): void {
+        _ajv.addKeyword({
+          keyword: "x-keys",
+          type: "string",
+          schemaType: "array",
+          code(cxt) {
+            const {gen, schema, data} = cxt
+            const keys = gen.const("keys", gen.object(...schema.map((k: string) => [k, k])))
+            const hasKey = _`Object.prototype.hasOwnProperty.call(${keys}, ${data})`
+            cxt.pass(_`${hasKey} && ${keys}[${data}] === ${data}`)
+          },
+        })
+        const validate = _ajv.compile({type: "string", "x-keys": ["foo-bar", "a b", '"', "*/"]})
+        validate("foo-bar").should.equal(true)
+        validate("a b").should.equal(true)
+        validate('"').should.equal(true)
+        validate("*/").should.equal(true)
+        validate("foo").should.equal(false)
+      }
+    })
   })
 
   describe('$data reference support with "validate" keywords (with $data option)', () => {

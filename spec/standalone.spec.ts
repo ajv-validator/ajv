@@ -321,6 +321,16 @@ describe("standalone code generation", () => {
     }
   })
 
+  it("should generate module code with the whole schema id in sourceURL comment", () => {
+    const ajv = new _Ajv({code: {source: true}})
+    const v = ajv.compile({$id: "https://example.com/*/x/*", type: "number"})
+    const moduleCode = standaloneCode(ajv, v)
+    assert(moduleCode.includes('/*# sourceURL="https://example.com/*\\/x/*" */'))
+    const validate = requireFromString(moduleCode)
+    assert.strictEqual(validate(1), true)
+    assert.strictEqual(validate("1"), false)
+  })
+
   describe("standalone code with ajv-formats", () => {
     const schema = {
       $schema: "http://json-schema.org/draft-07/schema#",

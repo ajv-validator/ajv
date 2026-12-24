@@ -7,7 +7,7 @@ This template is for bug or error reports. For other issues please use:
 - a new feature/improvement: https://ajv.js.org/contributing/#changes
 - browser/compatibility issues: https://ajv.js.org/contributing/#compatibility
 - JSON-Schema standard: https://ajv.js.org/contributing/#json-schema
-- Ajv usage questions: https://gitter.im/ajv-validator/ajv
+- Ajv usage questions: https://smp12.simplex.im/g#HXqVThZIcJhTvEsnDHDBFn9e5eW1aw_YGlq0u4kSGlI
 -->
 
 **What version of Ajv are you using? Does the issue happen if you use the latest version?**
