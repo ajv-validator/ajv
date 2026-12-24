@@ -1,6 +1,6 @@
 import _Ajv from "../ajv"
 import standaloneCode from "../../dist/standalone"
-import * as requireFromString from "require-from-string"
+import requireFromString from "../../dist/standalone/load"
 import * as assert from "assert"
 
 const schema = {
