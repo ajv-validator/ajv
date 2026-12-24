@@ -54,9 +54,9 @@ Use JSON Type Definition or JSON Schema
 <Sponsors level="bronze">
 
 [![ESLint](/img/eslint.svg)](https://eslint.org)
+[![microsoft](/img/microsoft.png)](https://opensource.microsoft.com)
 [![Retool](/img/retool.svg)](https://retool.com/?utm_source=sponsor&utm_campaign=ajv)
 [![Airbnb](/img/airbnb.svg)](https://www.airbnb.com)
-[![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
 
 </Sponsors>
 
