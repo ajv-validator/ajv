@@ -3,6 +3,7 @@ import type {
   AnySchemaObject,
   AnyValidateFunction,
   AsyncValidateFunction,
+  Evaluated,
   EvaluatedProperties,
   EvaluatedItems,
 } from "../types"
@@ -12,7 +13,7 @@ import {CodeGen, _, nil, stringify, Name, Code, ValueScopeName} from "./codegen"
 import ValidationError from "../runtime/validation_error"
 import N from "./names"
 import {LocalRefs, getFullPath, _getFullPath, inlineRef, normalizeId, resolveUrl} from "./resolve"
-import {schemaHasRulesButRef, unescapeFragment, evaluatedRecord} from "./util"
+import {schemaHasRulesButRef, unescapeFragment, emptyObj, nullPrototype} from "./util"
 import {validateFunctionCode} from "./validate"
 import {URIComponent} from "fast-uri"
 import {JSONType} from "./rules"
@@ -200,6 +201,16 @@ export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
     throw e
   } finally {
     this._compilations.delete(sch)
+  }
+}
+
+function evaluatedRecord(gen: CodeGen, evaluated: Evaluated): {ref: Evaluated; code: Code} {
+  const {props, ...rest} = evaluated
+  if (typeof props != "object") return {ref: evaluated, code: stringify(evaluated)}
+  const propsCode = _`Object.assign(${emptyObj(gen)}, ${stringify(props)})`
+  return {
+    ref: {...rest, props: Object.assign(Object.create(nullPrototype), props)},
+    code: _`Object.assign(${stringify(rest)}, {props: ${propsCode}})`,
   }
 }
 

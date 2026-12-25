@@ -1,6 +1,6 @@
-import type {AnySchema, Evaluated, EvaluatedProperties, EvaluatedItems} from "../types"
+import type {AnySchema, EvaluatedProperties, EvaluatedItems} from "../types"
 import type {SchemaCxt, SchemaObjCxt} from "."
-import {_, getProperty, stringify, Code, Name, CodeGen} from "./codegen"
+import {_, getProperty, Code, Name, CodeGen} from "./codegen"
 import {_Code} from "./codegen/code"
 import type {Rule, ValidationRules} from "./rules"
 
@@ -168,21 +168,11 @@ export function setEvaluated(gen: CodeGen, props: Name, ps: {[K in string]?: tru
   Object.keys(ps).forEach((p) => gen.assign(_`${props}${getProperty(p)}`, true))
 }
 
-const nullPrototype: object = Object.create(null)
+export const nullPrototype: object = Object.create(null)
 
 export function emptyObj(gen: CodeGen): Code {
   const proto = gen.scopeValue("emptyObj", {ref: nullPrototype, code: _`Object.create(null)`})
   return _`Object.create(${proto})`
-}
-
-export function evaluatedRecord(gen: CodeGen, evaluated: Evaluated): {ref: Evaluated; code: Code} {
-  const {props, ...rest} = evaluated
-  if (typeof props != "object") return {ref: evaluated, code: stringify(evaluated)}
-  const propsCode = _`Object.assign(${emptyObj(gen)}, ${stringify(props)})`
-  return {
-    ref: {...rest, props: Object.assign(Object.create(nullPrototype), props)},
-    code: _`Object.assign(${stringify(rest)}, {props: ${propsCode}})`,
-  }
 }
 
 const snippets: {[S in string]?: _Code} = {}
