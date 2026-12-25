@@ -235,10 +235,11 @@ function parseSchemaProperties(cxt: ParseCxt, discriminator?: string): void {
     }
     gen.endIf()
   })
-  const required = Object.keys(properties || {})
-  if (required.length) {
+  if (properties && Object.keys(properties).length) {
     const hasProp = hasPropFunc(gen)
-    const allProps: Code = and(...required.map((p): Code => _`${hasProp}.call(${data}, ${p})`))
+    const allProps: Code = and(
+      ...Object.keys(properties).map((p): Code => _`${hasProp}.call(${data}, ${p})`)
+    )
     gen.if(not(allProps), () => parsingError(cxt, str`missing required properties`))
   }
 }

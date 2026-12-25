@@ -16,11 +16,15 @@ const def: CodeKeywordDefinition = {
     checkMetadata(cxt)
     const {gen, data, schema, it} = cxt
     const [valid, cond] = checkNullableObject(cxt, data)
-    gen.if(cond)
-    gen.assign(valid, alwaysValidSchema(it, schema) || validateMap())
-    gen.elseIf(not(valid))
-    cxt.error()
-    gen.endIf()
+    if (alwaysValidSchema(it, schema)) {
+      gen.if(cond, () => gen.assign(valid, true), () => gen.if(not(valid), () => cxt.error()))
+    } else {
+      gen.if(cond)
+      gen.assign(valid, validateMap())
+      gen.elseIf(not(valid))
+      cxt.error()
+      gen.endIf()
+    }
     cxt.ok(valid)
 
     function validateMap(): Name | boolean {
