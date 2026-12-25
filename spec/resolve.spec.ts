@@ -1,6 +1,7 @@
 import type AjvCore from "../dist/core"
 import getAjvInstances from "./ajv_instances"
 import _Ajv from "./ajv"
+import _Ajv2020 from "./ajv2020"
 import type {AnyValidateFunction} from "../dist/types"
 import type MissingRefError from "../dist/compile/ref_error"
 import chai from "./chai"
@@ -450,6 +451,62 @@ uriResolvers.forEach((resolver) => {
 
           instances.forEach((ajv) =>
             should.throw(() => ajv.compile(schema), /nope.*resolves to more than one schema/)
+          )
+        })
+      })
+      describe("retrieval URI with different $id", () => {
+        it("should resolve draft-07 $id anchor fragment via retrieval URI", () => {
+          const remote = {
+            $id: "https://example.com/real-id.json",
+            definitions: {
+              str: {
+                $id: "#bar",
+                type: "string",
+              },
+            },
+          }
+          instances.forEach((ajv) => {
+            ajv.addSchema(remote, "https://example.com/retrieved-from.json")
+            const validate = ajv.compile({
+              $ref: "https://example.com/retrieved-from.json#bar",
+            })
+            validate("a").should.equal(true)
+            validate(1).should.equal(false)
+          })
+        })
+
+        it("should resolve $anchor and $dynamicAnchor fragments via retrieval URI in draft 2020-12", () => {
+          const remote = {
+            $id: "https://example.com/real-id.json",
+            $defs: {
+              str: {
+                $anchor: "s",
+                type: "string",
+              },
+              num: {
+                $dynamicAnchor: "n",
+                type: "number",
+              },
+            },
+          }
+          const ajv = new _Ajv2020({strict: false, uriResolver: resolver})
+          ajv.addSchema(remote, "https://example.com/retrieved-from.json")
+
+          const validateAnchor = ajv.compile({
+            $ref: "https://example.com/retrieved-from.json#s",
+          })
+          validateAnchor("a").should.equal(true)
+          validateAnchor(1).should.equal(false)
+
+          const validateDynamicAnchor = ajv.compile({
+            $ref: "https://example.com/retrieved-from.json#n",
+          })
+          validateDynamicAnchor(1).should.equal(true)
+          validateDynamicAnchor("a").should.equal(false)
+
+          should.throw(
+            () => ajv.compile({$ref: "https://example.com/retrieved-from.json#missing"}),
+            /can't resolve reference/
           )
         })
       })
