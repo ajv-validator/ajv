@@ -5,7 +5,7 @@ import type {
   SchemaObject,
 } from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
-import {propertyInData, allSchemaProperties, isOwnProperty} from "../code"
+import {propertyInData, noPropertyInData, allSchemaProperties, isOwnProperty} from "../code"
 import {alwaysValidSchema, schemaRefOrVal} from "../../compile/util"
 import {_, and, not, Code, Name} from "../../compile/codegen"
 import {checkMetadata} from "./metadata"
@@ -67,7 +67,14 @@ export function validateProperties(cxt: KeywordCxt): void {
   }
   const [allProps, properties] = schemaProperties("properties")
   const [allOptProps, optProperties] = schemaProperties("optionalProperties")
-  if (properties.length === 0 && optProperties.length === 0 && additionalProperties) {
+  const alwaysValidProps = allProps.filter((p) => !properties.includes(p))
+  if (properties.length === 0 && optProperties.length === 0 && additionalProperties && !nullable) {
+    if (it.jtdDiscriminator === undefined) {
+      const isObject = _`${data} && typeof ${data} == "object" && !Array.isArray(${data})`
+      cxt.result(isObject, () => checkRequiredProperties(alwaysValidProps))
+    } else {
+      checkRequiredProperties(alwaysValidProps)
+    }
     return
   }
 
@@ -77,6 +84,7 @@ export function validateProperties(cxt: KeywordCxt): void {
       : [gen.let("valid", false), true]
   gen.if(cond, () =>
     gen.assign(valid, true).block(() => {
+      checkRequiredProperties(alwaysValidProps)
       validateProps(properties, "properties", true)
       validateProps(optProperties, "optionalProperties")
       if (!additionalProperties) validateAdditional()
@@ -122,6 +130,14 @@ export function validateProperties(cxt: KeywordCxt): void {
       } else {
         gen.assign(_valid, true)
       }
+    }
+  }
+
+  function checkRequiredProperties(props: string[]): void {
+    for (const prop of props) {
+      cxt.failResult(noPropertyInData(gen, data, prop, it.opts.ownProperties), undefined, () =>
+        cxt.error(false, {propError: PropError.Missing, missingProperty: prop}, {schemaPath: prop})
+      )
     }
   }
 
