@@ -52,9 +52,7 @@ To speed up investigation and fixes, please include the link to the working code
 
 ### Security vulnerabilities
 
-To report a security vulnerability, please use the
-[Tidelift security contact](https://tidelift.com/security).
-Tidelift will coordinate the fix and disclosure.
+To report a security vulnerability, please use GitHub's ["Report a vulnerability"](https://github.com/ajv-validator/ajv/security/advisories/new) button on the Security tab of this repository.
 
 Please do NOT report security vulnerabilities via GitHub issues.
 
@@ -127,7 +125,7 @@ If it is a general issue related to using the standard keywords included in JSON
 
 ### Ajv usage questions
 
-The best place to ask a question about using Ajv is [Gitter chat](https://gitter.im/ajv-validator/ajv).
+The best place to ask a question about using Ajv is [Ajv group on SimpleX](https://smp12.simplex.im/g#HXqVThZIcJhTvEsnDHDBFn9e5eW1aw_YGlq0u4kSGlI).
 
 If the question is advanced, it can be submitted to [Stack Overflow](http://stackoverflow.com/questions/ask?tags=jsonschema,ajv).
 
