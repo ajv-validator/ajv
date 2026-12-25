@@ -142,6 +142,23 @@ describe("data keys named like Object.prototype members", function () {
       )
     })
 
+    it("should report a key that polluted Object.prototype has as true, after $ref to the schema being compiled", () => {
+      const validators = compile({
+        type: "object",
+        properties: {a: true, child: {$ref: "#/$defs/c"}},
+        $defs: {c: {type: "object", $ref: "#", unevaluatedProperties: false}},
+      })
+      const proto = Object.prototype as Record<string, unknown>
+      proto.polluted = true
+      try {
+        for (const validate of validators) {
+          assert.strictEqual(validate({child: {polluted: 1}}), false)
+        }
+      } finally {
+        delete proto.polluted
+      }
+    })
+
     it("should report them after $dynamicRef", () => {
       assertUnevaluated(
         {
