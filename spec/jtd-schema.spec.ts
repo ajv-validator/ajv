@@ -253,6 +253,21 @@ describe("JSON Type Definition", () => {
       })
     }
   })
+
+  describe("parse error message and position of empty schema", () => {
+    const parse = new _AjvJTD().compileParser({})
+
+    it("should report unexpected token and its position", () => {
+      shouldFailWith(parse, '{"a":}', "unexpected token }", 5)
+      shouldFailWith(parse, '["}",}', "unexpected token }", 5)
+      shouldFailWith(parse, '{"a":1}x', "unexpected token x", 7)
+    })
+
+    it("should report unexpected end", () => {
+      shouldFailWith(parse, "[1,2", "unexpected end", 4)
+      shouldFailWith(parse, '{"a"', "unexpected end", 4)
+    })
+  })
 })
 
 type TestFunc = typeof it | typeof it.only | typeof it.skip
@@ -271,6 +286,12 @@ function shouldFail(parse: JTDParser, str: string): void {
   assert.strictEqual(parse(str), undefined)
   assert.strictEqual(typeof parse.message, "string")
   assert.strictEqual(typeof parse.position, "number")
+}
+
+function shouldFailWith(parse: JTDParser, str: string, message: string, position: number): void {
+  assert.strictEqual(parse(str), undefined)
+  assert.strictEqual(parse.message, message)
+  assert.strictEqual(parse.position, position)
 }
 
 function describeOnly(name: string, func: () => void) {
