@@ -30,6 +30,32 @@ describe("JTD timestamps", function () {
       )
     })
 
+    it("should validate time and offset ranges and leap seconds", () => {
+      const ajv = new _AjvJTD({timestamp: "string"})
+      const validate = ajv.compile({type: "timestamp"})
+      const valid = [
+        "1990-12-31T23:59:60Z",
+        "1990-12-31T15:59:60-08:00",
+        "1990-12-31T18:29:60-05:30",
+        "1991-01-01T00:59:60+01:00",
+        "1991-01-01T05:29:60+05:30",
+        "1990-12-31T22:59:60-01:00",
+        "2020-01-01T23:59:59+23:59",
+      ]
+      const invalid = [
+        "1991-01-01T34:59:60+11:00",
+        "1990-12-31T18:89:60-05:30",
+        "2020-01-01T12:00:00+99:99",
+        "2020-01-01T12:00:00+24:00",
+        "2020-01-01T12:00:00+00:60",
+        "1990-12-31T23:59:60+01:00",
+        "1990-12-31T22:59:60+01:00",
+        "1990-12-31T23:58:60Z",
+      ]
+      valid.forEach((ts) => assert.strictEqual(validate(ts), true, ts))
+      invalid.forEach((ts) => assert.strictEqual(validate(ts), false, ts))
+    })
+
     function testTimestamp(
       opts: JTDOptions,
       valid: {Date: boolean; datetime: boolean; date: boolean}
