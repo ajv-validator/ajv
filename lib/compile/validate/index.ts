@@ -18,6 +18,7 @@ import {_, nil, str, or, not, getProperty, Block, Code, Name, CodeGen} from "../
 import {_Code, safeStringify} from "../codegen/code"
 import N from "../names"
 import {resolveUrl} from "../resolve"
+import {enterDynamicResource} from "../dynamic"
 import {
   schemaRefOrVal,
   schemaHasRulesButRef,
@@ -98,6 +99,7 @@ function topSchemaObjCode(it: SchemaObjCxt): void {
     gen.let(N.vErrors, null)
     gen.let(N.errors, 0)
     if (opts.unevaluated) resetEvaluated(it)
+    enterDynamicResource(it)
     typeAndKeywords(it)
     returnResults(it)
   })
@@ -147,7 +149,16 @@ function subSchemaObjCode(it: SchemaObjCxt, valid: Name): void {
   updateContext(it)
   checkAsyncSchema(it)
   const errsCount = gen.const("_errs", N.errors)
-  typeAndKeywords(it, errsCount)
+  const previous = schema[opts.schemaId] ? enterDynamicResource(it) : undefined
+  if (previous) {
+    gen.try(
+      () => typeAndKeywords(it, errsCount),
+      undefined,
+      () => gen.assign(N.dynamicAnchors, previous)
+    )
+  } else {
+    typeAndKeywords(it, errsCount)
+  }
   // TODO var
   gen.var(valid, _`${errsCount} === ${N.errors}`)
 }
