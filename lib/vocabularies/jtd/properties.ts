@@ -67,13 +67,13 @@ export function validateProperties(cxt: KeywordCxt): void {
   }
   const [allProps, properties] = schemaProperties("properties")
   const [allOptProps, optProperties] = schemaProperties("optionalProperties")
-  const emptyProps = allProps.filter((p) => !properties.includes(p))
+  const alwaysValidProps = allProps.filter((p) => !properties.includes(p))
   if (properties.length === 0 && optProperties.length === 0 && additionalProperties && !nullable) {
     if (it.jtdDiscriminator === undefined) {
       const isObject = _`${data} && typeof ${data} == "object" && !Array.isArray(${data})`
-      cxt.result(isObject, () => checkRequiredProperties(emptyProps))
+      cxt.result(isObject, () => checkRequiredProperties(alwaysValidProps))
     } else {
-      checkRequiredProperties(emptyProps)
+      checkRequiredProperties(alwaysValidProps)
     }
     return
   }
@@ -84,7 +84,7 @@ export function validateProperties(cxt: KeywordCxt): void {
       : [gen.let("valid", false), true]
   gen.if(cond, () =>
     gen.assign(valid, true).block(() => {
-      checkRequiredProperties(emptyProps)
+      checkRequiredProperties(alwaysValidProps)
       validateProps(properties, "properties", true)
       validateProps(optProperties, "optionalProperties")
       if (!additionalProperties) validateAdditional()
