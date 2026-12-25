@@ -217,6 +217,17 @@ abstract class BlockNode extends ParentNode {
 
 class Root extends ParentNode {}
 
+class LabeledBlock extends BlockNode {
+  static readonly kind = "label"
+  constructor(readonly label: Name) {
+    super()
+  }
+
+  render(opts: CGOptions): string {
+    return `${this.label}:` + super.render(opts)
+  }
+}
+
 class Else extends BlockNode {
   static readonly kind = "else"
 }
@@ -424,13 +435,14 @@ class Finally extends BlockNode {
   }
 }
 
-type StartBlockNode = If | For | Func | Return | Try
+type StartBlockNode = If | For | Func | Return | Try | LabeledBlock
 
 type LeafNode = Def | Assign | Label | Break | Throw | AnyCode
 
 type ChildNode = StartBlockNode | LeafNode
 
 type EndBlockNodeType =
+  | typeof LabeledBlock
   | typeof If
   | typeof Else
   | typeof For
@@ -652,9 +664,11 @@ export class CodeGen {
     return this._endBlockNode(For)
   }
 
-  // `label` statement
-  label(label: Name): CodeGen {
-    return this._leafNode(new Label(label))
+  // Label the next statement or keep the label and its block together during optimization.
+  label(label: Name, body?: Block): CodeGen {
+    if (!body) return this._leafNode(new Label(label))
+    this._blockNode(new LabeledBlock(label))
+    return this.code(body)._endBlockNode(LabeledBlock)
   }
 
   // `break` statement
