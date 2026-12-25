@@ -46,6 +46,7 @@ const def: CodeKeywordDefinition = {
     function loopN(i: Name, j: Name): void {
       const item = gen.name("item")
       const wrongType = checkDataTypes(itemTypes, item, it.opts.strictNumbers, DataType.Wrong)
+      // without strings, no key can be "__proto__", and {} is faster for number keys
       const indices = gen.const("indices", itemTypes.includes("string") ? emptyObj(gen) : _`{}`)
       gen.for(_`;${i}--;`, () => {
         gen.let(item, _`${data}[${i}]`)
