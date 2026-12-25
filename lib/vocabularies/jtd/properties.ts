@@ -5,7 +5,7 @@ import type {
   SchemaObject,
 } from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
-import {propertyInData, allSchemaProperties, isOwnProperty} from "../code"
+import {propertyInData, noPropertyInData, allSchemaProperties, isOwnProperty} from "../code"
 import {alwaysValidSchema, schemaRefOrVal} from "../../compile/util"
 import {_, and, not, Code, Name} from "../../compile/codegen"
 import {checkMetadata} from "./metadata"
@@ -65,7 +65,7 @@ export function validateProperties(cxt: KeywordCxt): void {
   if (commonProperties()) {
     throw new Error("JTD: properties and optionalProperties have common members")
   }
-  const [allProps] = schemaProperties("properties")
+  const [allProps, properties] = schemaProperties("properties")
   const [allOptProps, optProperties] = schemaProperties("optionalProperties")
 
   const [valid, cond] =
@@ -74,7 +74,8 @@ export function validateProperties(cxt: KeywordCxt): void {
       : [gen.let("valid", false), true]
   gen.if(cond, () =>
     gen.assign(valid, true).block(() => {
-      validateProps(allProps, "properties", true)
+      checkPresence(allProps.filter((p) => !properties.includes(p)))
+      validateProps(properties, "properties", true)
       validateProps(optProperties, "optionalProperties")
       if (!additionalProperties) validateAdditional()
     })
@@ -119,6 +120,14 @@ export function validateProperties(cxt: KeywordCxt): void {
       } else {
         gen.assign(_valid, true)
       }
+    }
+  }
+
+  function checkPresence(props: string[]): void {
+    for (const prop of props) {
+      cxt.failResult(noPropertyInData(gen, data, prop, it.opts.ownProperties), undefined, () =>
+        cxt.error(false, {propError: PropError.Missing, missingProperty: prop}, {schemaPath: prop})
+      )
     }
   }
 

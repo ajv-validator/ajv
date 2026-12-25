@@ -1,7 +1,7 @@
 import type {CodeKeywordDefinition, SchemaObject} from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
 import {alwaysValidSchema, Type} from "../../compile/util"
-import {not, Name} from "../../compile/codegen"
+import {not, or, Name} from "../../compile/codegen"
 import {checkMetadata} from "./metadata"
 import {checkNullableObject} from "./nullable"
 import {typeError, _JTDTypeError} from "./error"
@@ -17,15 +17,15 @@ const def: CodeKeywordDefinition = {
     const {gen, data, schema, it} = cxt
     const [valid, cond] = checkNullableObject(cxt, data)
     if (alwaysValidSchema(it, schema)) {
-      gen.if(cond, () => gen.assign(valid, true), () => gen.if(not(valid), () => cxt.error()))
+      cxt.pass(or(cond, valid))
     } else {
       gen.if(cond)
       gen.assign(valid, validateMap())
       gen.elseIf(not(valid))
       cxt.error()
       gen.endIf()
+      cxt.ok(valid)
     }
-    cxt.ok(valid)
 
     function validateMap(): Name | boolean {
       const _valid = gen.name("valid")
