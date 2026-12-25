@@ -20,7 +20,7 @@ const def: CodeKeywordDefinition = {
     gen.if(not(valid), () =>
       gen.if(
         _`Array.isArray(${data})`,
-        () => gen.assign(valid, alwaysValidSchema(it, schema) || validateArray(cxt)),
+        () => gen.assign(valid, alwaysValidSchema(it, schema) ? true : validateArray(cxt)),
         () => cxt.error()
       )
     )
