@@ -82,6 +82,7 @@ const EXT_SCOPE_NAMES = new Set([
   "validate$data",
   "func",
   "obj",
+  "emptyObj",
   "Error",
 ])
 
