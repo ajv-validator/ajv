@@ -11,7 +11,15 @@ import type {InstanceOptions} from "../core"
 import {CodeGen, _, nil, stringify, Name, Code, ValueScopeName} from "./codegen"
 import ValidationError from "../runtime/validation_error"
 import N from "./names"
-import {LocalRefs, getFullPath, _getFullPath, inlineRef, normalizeId, resolveUrl} from "./resolve"
+import {
+  LocalRefs,
+  DynamicAnchors,
+  getFullPath,
+  _getFullPath,
+  inlineRef,
+  normalizeId,
+  resolveUrl,
+} from "./resolve"
 import {schemaHasRulesButRef, unescapeFragment} from "./util"
 import {validateFunctionCode} from "./validate"
 import {URIComponent} from "fast-uri"
@@ -35,6 +43,7 @@ export interface SchemaCxt {
   definedProperties: Set<string> // set of properties to keep track of for required checks
   readonly topSchemaRef: Code
   readonly validateName: Name
+  dynamicAnchors?: Name
   evaluated?: Name
   readonly ValidationError?: Name
   readonly schema: AnySchema // current schema object - equal to parentSchema passed via KeywordCxt
@@ -68,6 +77,7 @@ interface SchemaEnvArgs {
   readonly baseId?: string
   readonly schemaPath?: string
   readonly localRefs?: LocalRefs
+  readonly dynamicAnchors?: DynamicAnchors
   readonly meta?: boolean
 }
 
@@ -81,7 +91,7 @@ export class SchemaEnv implements SchemaEnvArgs {
   readonly meta?: boolean
   readonly $async?: boolean // true if the current schema is asynchronous.
   readonly refs: SchemaRefs = {}
-  readonly dynamicAnchors: {[Ref in string]?: true} = {}
+  readonly dynamicAnchors: DynamicAnchors
   validate?: AnyValidateFunction
   validateName?: ValueScopeName
   serialize?: (data: unknown) => string
@@ -101,6 +111,7 @@ export class SchemaEnv implements SchemaEnvArgs {
     this.meta = env.meta
     this.$async = schema?.$async
     this.refs = {}
+    this.dynamicAnchors = env.dynamicAnchors || {}
   }
 }
 
@@ -145,6 +156,7 @@ export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
         : {ref: sch.schema}
     ),
     validateName,
+    dynamicAnchors: this.opts.dynamicRef ? N.dynamicAnchors : undefined,
     ValidationError: _ValidationError,
     schema: sch.schema,
     schemaEnv: sch,
@@ -212,15 +224,26 @@ export function resolveRef(
   const schOrFunc = root.refs[ref]
   if (schOrFunc) return schOrFunc
 
-  let _sch = resolve.call(this, root, ref)
+  let target = ref
+  while (typeof this.refs[target] == "string") target = this.refs[target] as string
+  if (target !== ref && root.refs[target]) return (root.refs[ref] = root.refs[target])
+
+  let _sch = resolve.call(this, root, target)
   if (_sch === undefined) {
     const schema = root.localRefs?.[ref] // TODO maybe localRefs should hold SchemaEnv
     const {schemaId} = this.opts
-    if (schema) _sch = new SchemaEnv({schema, schemaId, root, baseId})
+    if (schema) {
+      _sch =
+        schema === root.schema && normalizeId(baseId) === normalizeId(root.baseId)
+          ? root
+          : new SchemaEnv({schema, schemaId, root, baseId, meta: root.meta})
+    }
   }
 
   if (_sch === undefined) return
-  return (root.refs[ref] = inlineOrCompile.call(this, _sch))
+  const res = (root.refs[ref] = inlineOrCompile.call(this, _sch))
+  if (target !== ref) root.refs[target] = res
+  return res
 }
 
 function inlineOrCompile(this: Ajv, sch: SchemaEnv): AnySchema | SchemaEnv {
@@ -259,10 +282,10 @@ export function resolveSchema(
 ): SchemaEnv | undefined {
   const p = this.opts.uriResolver.parse(ref)
   const refPath = _getFullPath(this.opts.uriResolver, p)
-  let baseId = getFullPath(this.opts.uriResolver, root.baseId, undefined)
+  const baseId = getFullPath(this.opts.uriResolver, root.baseId, undefined)
   // TODO `Object.keys(root.schema).length > 0` should not be needed - but removing breaks 2 tests
   if (Object.keys(root.schema).length > 0 && refPath === baseId) {
-    return getJsonPointer.call(this, p, root)
+    return p.fragment ? getJsonPointer.call(this, p, root) : root
   }
 
   const id = normalizeId(refPath)
@@ -275,13 +298,7 @@ export function resolveSchema(
 
   if (typeof schOrRef?.schema !== "object") return
   if (!schOrRef.validate) compileSchema.call(this, schOrRef)
-  if (id === normalizeId(ref)) {
-    const {schema} = schOrRef
-    const {schemaId} = this.opts
-    const schId = schema[schemaId]
-    if (schId) baseId = resolveUrl(this.opts.uriResolver, baseId, schId)
-    return new SchemaEnv({schema, schemaId, root, baseId})
-  }
+  if (id === normalizeId(ref)) return schOrRef
   return getJsonPointer.call(this, p, schOrRef)
 }
 
@@ -310,15 +327,33 @@ function getJsonPointer(
       baseId = resolveUrl(this.opts.uriResolver, baseId, schId)
     }
   }
-  let env: SchemaEnv | undefined
-  if (typeof schema != "boolean" && schema.$ref && !schemaHasRulesButRef(schema, this.RULES)) {
-    const $ref = resolveUrl(this.opts.uriResolver, baseId, schema.$ref)
-    env = resolveSchema.call(this, root, $ref)
-  }
+  const env = resolvePointerRef.call(this, schema, baseId, root)
+  if (env) return env
   // even though resolution failed we need to return SchemaEnv to throw exception
   // so that compileAsync loads missing schema.
   const {schemaId} = this.opts
-  env = env || new SchemaEnv({schema, schemaId, root, baseId})
-  if (env.schema !== env.root.schema) return env
-  return undefined
+  return schema !== root.schema
+    ? new SchemaEnv({schema, schemaId, root, baseId, meta: root.meta})
+    : undefined
+}
+
+function resolvePointerRef(
+  this: Ajv,
+  schema: AnySchema,
+  baseId: string,
+  root: SchemaEnv
+): SchemaEnv | undefined {
+  if (typeof schema == "boolean" || !schema.$ref || schemaHasRulesButRef(schema, this.RULES)) {
+    return undefined
+  }
+  if (
+    this.opts.dynamicRef &&
+    (typeof schema[this.opts.schemaId] == "string" ||
+      schema.$anchor ||
+      root.dynamicAnchors[normalizeId(baseId)])
+  ) {
+    return undefined
+  }
+  const $ref = resolveUrl(this.opts.uriResolver, baseId, schema.$ref)
+  return resolveSchema.call(this, root, $ref)
 }
