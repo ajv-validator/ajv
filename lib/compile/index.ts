@@ -15,7 +15,7 @@ import N from "./names"
 import {LocalRefs, getFullPath, _getFullPath, inlineRef, normalizeId, resolveUrl} from "./resolve"
 import {schemaHasRulesButRef, unescapeFragment, emptyObj, nullPrototype} from "./util"
 import {validateFunctionCode} from "./validate"
-import {URIComponent} from "fast-uri"
+import type {URIComponent} from "fast-uri"
 import {JSONType} from "./rules"
 
 export type SchemaRefs = {
