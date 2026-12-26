@@ -42,7 +42,7 @@ export function dynamicRef(cxt: KeywordCxt, ref: string): void {
       ? () =>
           gen.block(() => {
             callRef(cxt, validate)
-            gen.let(valid, true)
+            gen.assign(valid, true)
           })
       : () => callRef(cxt, validate)
   }
