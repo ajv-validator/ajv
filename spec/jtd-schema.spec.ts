@@ -5,6 +5,7 @@ import getAjvInstances from "./ajv_instances"
 import {withStandalone} from "./ajv_standalone"
 import * as jtdValidationTests from "./json-typedef-spec/tests/validation.json"
 import * as jtdInvalidSchemasTests from "./json-typedef-spec/tests/invalid_schemas.json"
+import * as jtdEmptySchemaTests from "./jtd_empty_schema_tests.json"
 // tests from https://github.com/nst/JSONTestSuite
 import * as jsonParseTests from "./json_parse_tests.json"
 import * as assert from "assert"
@@ -54,6 +55,8 @@ interface JTDError {
 
 const ONLY: RegExp[] = []
 
+const validationTests = {...jtdValidationTests, ...jtdEmptySchemaTests}
+
 describe("JSON Type Definition", () => {
   describe("validation", function () {
     this.timeout(10000)
@@ -68,8 +71,8 @@ describe("JSON Type Definition", () => {
       ajvs.forEach((ajv) => (ajv.opts.code.source = true))
     })
 
-    for (const testName in jtdValidationTests) {
-      const {schema, instance, errors} = jtdValidationTests[testName] as TestCase
+    for (const testName in validationTests) {
+      const {schema, instance, errors} = validationTests[testName] as TestCase
       const valid = errors.length === 0
       describeOnly(testName, () =>
         it(`should be ${valid ? "valid" : "invalid"}`, () =>
@@ -132,8 +135,8 @@ describe("JSON Type Definition", () => {
   describe("serialize", () => {
     const ajv = new _AjvJTD()
 
-    for (const testName in jtdValidationTests) {
-      const {schema, instance, errors} = jtdValidationTests[testName] as TestCase
+    for (const testName in validationTests) {
+      const {schema, instance, errors} = validationTests[testName] as TestCase
       const valid = errors.length === 0
       if (!valid) continue
       describe(testName, () =>
@@ -197,8 +200,8 @@ describe("JSON Type Definition", () => {
     let ajv: AjvJTD
     before(() => (ajv = new _AjvJTD()))
 
-    for (const testName in jtdValidationTests) {
-      const {schema, instance, errors} = jtdValidationTests[testName] as TestCase
+    for (const testName in validationTests) {
+      const {schema, instance, errors} = validationTests[testName] as TestCase
       const valid = errors.length === 0
       describeOnly(testName, () => {
         if (valid) {

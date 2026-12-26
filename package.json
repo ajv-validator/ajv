@@ -1,6 +1,6 @@
 {
   "name": "ajv",
-  "version": "8.20.0",
+  "version": "8.21.0",
   "description": "Another JSON Schema Validator",
   "main": "dist/ajv.js",
   "types": "dist/ajv.d.ts",
@@ -42,7 +42,10 @@
       "text-summary"
     ]
   },
-  "repository": "ajv-validator/ajv",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ajv-validator/ajv.git"
+  },
   "keywords": [
     "JSON",
     "schema",
@@ -59,7 +62,7 @@
   "homepage": "https://ajv.js.org",
   "runkitExampleFilename": ".runkit_example.js",
   "dependencies": {
-    "fast-deep-equal": "^3.1.3",
+    "fast-deep-equal": "^3.1.5",
     "fast-uri": "^4.2.4",
     "json-schema-traverse": "^1.0.0",
     "require-from-string": "^2.0.2"

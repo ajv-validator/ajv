@@ -32,6 +32,7 @@ export {JSONType} from "./compile/rules"
 export {JSONSchemaType} from "./types/json-schema"
 export {JTDSchemaType, SomeJTDSchemaType, JTDDataType} from "./types/jtd-schema"
 export {_, str, stringify, nil, Name, Code, CodeGen, CodeGenOptions} from "./compile/codegen"
+export {ValueScope, and, or, not} from "./compile/codegen"
 
 import type {
   Schema,
@@ -82,6 +83,7 @@ const EXT_SCOPE_NAMES = new Set([
   "validate$data",
   "func",
   "obj",
+  "emptyObj",
   "Error",
 ])
 
