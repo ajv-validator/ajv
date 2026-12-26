@@ -1383,8 +1383,9 @@ describe("User-defined keywords", () => {
           return true
         },
       })
+      const schema = {properties: {foo: {type: "string", toUpperCase: true}}}
       const data = {foo: "bar"}
-      ajv.validate({properties: {foo: {type: "string", toUpperCase: true}}}, data).should.equal(true)
+      ajv.validate(schema, data).should.equal(true)
       data.should.eql({foo: "BAR"})
     })
 
