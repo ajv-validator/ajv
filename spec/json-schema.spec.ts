@@ -42,12 +42,7 @@ const FAILING = failing as Record<string, SkippedTestCases>
 
 const SKIP_FORMATS = ["idn-email", "idn-hostname", "iri", "iri-reference"]
 const SKIP_FORMAT_TESTS = SKIP_FORMATS.map((f) => `optional/format/${f}`)
-const SKIP_DRAFT7 = [
-  "optional/content",
-  "optional/float-overflow",
-  "unknownKeyword",
-  ...SKIP_FORMAT_TESTS,
-]
+const SKIP_DRAFT7 = ["optional/content", "optional/float-overflow", ...SKIP_FORMAT_TESTS]
 
 runTest({
   instances: getAjvInstances(_Ajv, options, {
@@ -65,7 +60,7 @@ runTest({
     },
   }),
   remotes: getRemotes("draft6"),
-  skip: ["optional/float-overflow", "unknownKeyword"],
+  skip: ["optional/float-overflow"],
 })
 
 runTest({
