@@ -9,6 +9,7 @@ export interface SubschemaContext {
   schema: AnySchema
   schemaPath: Code
   errSchemaPath: string
+  strictTypesPath?: string
   topSchemaRef?: Code
   errorPath?: Code
   dataLevel?: number
@@ -32,6 +33,7 @@ export type SubschemaArgs = Partial<{
   schema: AnySchema
   schemaPath: Code
   errSchemaPath: string
+  strictTypesPath: string
   topSchemaRef: Code
   data: Name | Code
   dataProp: Code | string | number
@@ -48,7 +50,15 @@ export type SubschemaArgs = Partial<{
 
 export function getSubschema(
   it: SchemaObjCxt,
-  {keyword, schemaProp, schema, schemaPath, errSchemaPath, topSchemaRef}: SubschemaArgs
+  {
+    keyword,
+    schemaProp,
+    schema,
+    schemaPath,
+    errSchemaPath,
+    strictTypesPath,
+    topSchemaRef,
+  }: SubschemaArgs
 ): SubschemaContext {
   if (keyword !== undefined && schema !== undefined) {
     throw new Error('both "keyword" and "schema" passed, only one allowed')
@@ -78,6 +88,7 @@ export function getSubschema(
       schemaPath,
       topSchemaRef,
       errSchemaPath,
+      strictTypesPath: strictTypesPath ?? it.strictTypesPath,
     }
   }
 

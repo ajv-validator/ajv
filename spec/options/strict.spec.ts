@@ -157,6 +157,72 @@ describe("strict mode", () => {
           })
         })
       })
+
+      it("should report the path of a referenced schema", () => {
+        const output: any = {}
+        const ajvLog = new _Ajv({strictTypes: "log", logger: getLogger(output)})
+        ajvLog.compile({
+          $id: "https://example.com/schema/1.0",
+          $ref: "#/definitions/ref",
+          definitions: {
+            anotherRef: {type: "string"},
+            ref: {
+              allOf: [{$ref: "#/definitions/anotherRef"}, {properties: {}}],
+            },
+          },
+        })
+        output.warning.should.equal(
+          'strict mode: missing type "object" for keyword "properties" at "https://example.com/schema/1.0#/definitions/ref/allOf/1" (strictTypes)'
+        )
+      })
+
+      it("should not duplicate the path of an inline referenced schema", () => {
+        const output: any = {}
+        const ajvLog = new _Ajv({strictTypes: "log", logger: getLogger(output)})
+        ajvLog.compile({
+          $id: "https://example.com/schema",
+          $ref: "#/definitions/ref",
+          definitions: {
+            ref: {allOf: [{$ref: "#/definitions/anotherRef"}]},
+            anotherRef: {properties: {}},
+          },
+        })
+        output.warning.should.equal(
+          'strict mode: missing type "object" for keyword "properties" at "https://example.com/schema#/definitions/anotherRef" (strictTypes)'
+        )
+      })
+
+      it("should preserve the path in a macro inside a referenced schema", () => {
+        const output: any = {}
+        const ajvLog = new _Ajv({strictTypes: "log", logger: getLogger(output)})
+        ajvLog.addKeyword({keyword: "xMacro", macro: () => ({properties: {}})})
+        ajvLog.compile({
+          $id: "https://example.com/schema",
+          $ref: "#/definitions/ref",
+          definitions: {
+            ref: {allOf: [{$ref: "#/definitions/anotherRef"}], xMacro: true},
+            anotherRef: {type: "string"},
+          },
+        })
+        output.warning.should.equal(
+          'strict mode: missing type "object" for keyword "properties" at "https://example.com/schema#/definitions/ref/xMacro" (strictTypes)'
+        )
+      })
+
+      it("should reset the path when a referenced schema changes its base ID", () => {
+        const output: any = {}
+        const ajvLog = new _Ajv({strictTypes: "log", inlineRefs: false, logger: getLogger(output)})
+        ajvLog.compile({
+          $id: "https://example.com/root",
+          $ref: "#/definitions/ref",
+          definitions: {
+            ref: {$id: "https://example.com/inner", properties: {}},
+          },
+        })
+        output.warning.should.equal(
+          'strict mode: missing type "object" for keyword "properties" at "https://example.com/inner#" (strictTypes)'
+        )
+      })
     })
 
     describe("propertyNames", () => {
