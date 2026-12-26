@@ -349,6 +349,40 @@ describe("standalone code generation", () => {
     assert.strictEqual(validate("1"), false)
   })
 
+  describe("errors", () => {
+    it("should throw without code.source option", () => {
+      assert.throws(
+        () => standaloneCode(new _Ajv(), {}),
+        /moduleCode: ajv instance must have code.source option/
+      )
+    })
+
+    it("should throw with an unknown schema id", () => {
+      assert.throws(
+        () => standaloneCode(new _Ajv({code: {source: true}}), {validate: "missing"}),
+        /moduleCode: no schema with id missing/
+      )
+    })
+
+    it("should throw for a function without source code", () => {
+      const validate = new _Ajv().compile({type: "number"})
+      assert.throws(
+        () => standaloneCode(new _Ajv({code: {source: true}}), validate),
+        /moduleCode: function does not have "source" property/
+      )
+    })
+
+    it('should throw for a keyword with "validate" function', () => {
+      const ajv = new _Ajv({code: {source: true}})
+      ajv.addKeyword({keyword: "even", type: "number", validate: (_s, data) => data % 2 === 0})
+      const validate = ajv.compile({type: "number", even: true})
+      assert.throws(
+        () => standaloneCode(ajv, validate),
+        /CodeGen: "code" for keyword\d+ not defined/
+      )
+    })
+  })
+
   describe("standalone code with ajv-formats", () => {
     const schema = {
       $schema: "http://json-schema.org/draft-07/schema#",
