@@ -1,0 +1,555 @@
+{
+  "draft6": {
+    "required": {
+      "required properties whose names are Javascript object property names": [
+        "none of the properties mentioned",
+        "__proto__ present",
+        "toString present",
+        "constructor present"
+      ]
+    },
+    "properties": {
+      "properties whose names are Javascript object property names": [
+        "none of the properties mentioned"
+      ]
+    },
+    "optional/unknownKeyword": {
+      "$id inside an unknown keyword is not a real identifier": true
+    },
+    "optional/bignum": {
+      "multipleOf with integers above 2^53": ["1e20 is not multiple of 3"]
+    },
+    "optional/format/uri": {
+      "validation of URIs": [
+        "non-numeric port is invalid",
+        "leading zero in an embedded IPv4 address is invalid",
+        "square brackets are not allowed in a path segment",
+        "an IPv6 address without enclosing brackets is invalid"
+      ]
+    },
+    "optional/format/uri-template": {
+      "format: uri-template": [
+        "a dotted variable name is valid",
+        "a delete character in a literal is invalid",
+        "an apostrophe in a literal is valid"
+      ]
+    },
+    "optional/format/uri-reference": {
+      "validation of URI References": [
+        "a double quote in a path",
+        "square brackets outside an authority",
+        "a non-numeric port in a network-path reference",
+        "more than one at-sign in the authority",
+        "a leading zero in the IPv4 part of an IPv6 literal",
+        "a colon in the first segment of a relative-path reference"
+      ]
+    },
+    "optional/format/hostname": {
+      "validation of host names": ["trailing dot"]
+    },
+    "optional/format/email": {
+      "validation of e-mail addresses": [
+        "a quoted string with a space in the local part is valid",
+        "a quoted string with a double dot in the local part is valid",
+        "a quoted string with a @ in the local part is valid",
+        "an IPv4-address-literal after the @ is valid",
+        "an IPv6-address-literal after the @ is valid",
+        "an empty quoted string in the local part is valid",
+        "a quoted string containing only a space in the local part is valid",
+        "a quoted string with no special characters in the local part is valid",
+        "a quoted pair in the local part is valid",
+        "an escaped double quote in the local part is valid",
+        "an escaped backslash in the local part is valid",
+        "a single-label domain is valid",
+        "a lowercase IPv6 tag in an address literal is valid"
+      ]
+    },
+    "optional/format/date-time": {
+      "validation of date-time strings": [
+        "a numeric offset without minutes is invalid",
+        "hour 24 is invalid even with a leap second",
+        "a second fraction of fifteen nines is valid",
+        "an invalid minute in date-time string, with a numeric offset"
+      ]
+    }
+  },
+  "draft7": {
+    "required": {
+      "required properties whose names are Javascript object property names": [
+        "none of the properties mentioned",
+        "__proto__ present",
+        "toString present",
+        "constructor present"
+      ]
+    },
+    "properties": {
+      "properties whose names are Javascript object property names": [
+        "none of the properties mentioned"
+      ]
+    },
+    "optional/unknownKeyword": {
+      "$id inside an unknown keyword is not a real identifier": true
+    },
+    "optional/cross-draft": {
+      "refs to future drafts are processed as future drafts": true
+    },
+    "optional/bignum": {
+      "multipleOf with integers above 2^53": ["1e20 is not multiple of 3"]
+    },
+    "optional/format/uri": {
+      "validation of URIs": [
+        "non-numeric port is invalid",
+        "leading zero in an embedded IPv4 address is invalid",
+        "square brackets are not allowed in a path segment",
+        "an IPv6 address without enclosing brackets is invalid"
+      ]
+    },
+    "optional/format/uri-template": {
+      "format: uri-template": [
+        "a dotted variable name is valid",
+        "a delete character in a literal is invalid",
+        "an apostrophe in a literal is valid"
+      ]
+    },
+    "optional/format/uri-reference": {
+      "validation of URI References": [
+        "a double quote in a path",
+        "square brackets outside an authority",
+        "a non-numeric port in a network-path reference",
+        "more than one at-sign in the authority",
+        "a leading zero in the IPv4 part of an IPv6 literal",
+        "a colon in the first segment of a relative-path reference"
+      ]
+    },
+    "optional/format/time": {
+      "validation of time strings": [
+        "a numeric time-offset requires the colon separator",
+        "a numeric time-offset requires the minutes component",
+        "hour 24 is invalid with a numeric time-offset",
+        "minute 60 is invalid with a numeric time-offset",
+        "a valid time string with a 15 digit second fraction"
+      ]
+    },
+    "optional/format/hostname": {
+      "validation of host names": ["trailing dot"],
+      "validation of A-label (punycode) host names": [
+        "invalid Punycode",
+        "contains illegal char U+302E Hangul single dot tone mark",
+        "Begins with a Spacing Combining Mark",
+        "Begins with a Nonspacing Mark",
+        "Begins with an Enclosing Mark",
+        "Exceptions that are DISALLOWED, right-to-left chars",
+        "Exceptions that are DISALLOWED, left-to-right chars",
+        "MIDDLE DOT with no preceding 'l'",
+        "MIDDLE DOT with nothing preceding",
+        "MIDDLE DOT with no following 'l'",
+        "MIDDLE DOT with nothing following",
+        "Greek KERAIA not followed by Greek",
+        "Greek KERAIA not followed by anything",
+        "Hebrew GERESH not preceded by Hebrew",
+        "Hebrew GERESH not preceded by anything",
+        "Hebrew GERSHAYIM not preceded by Hebrew",
+        "Hebrew GERSHAYIM not preceded by anything",
+        "KATAKANA MIDDLE DOT with no Hiragana, Katakana, or Han",
+        "KATAKANA MIDDLE DOT with no other characters",
+        "Arabic-Indic digits mixed with Extended Arabic-Indic digits",
+        "ZERO WIDTH JOINER not preceded by Virama",
+        "ZERO WIDTH JOINER not preceded by anything",
+        "contains \"--\" in the 3rd and 4th position"
+      ]
+    },
+    "optional/format/email": {
+      "validation of e-mail addresses": [
+        "a quoted string with a space in the local part is valid",
+        "a quoted string with a double dot in the local part is valid",
+        "a quoted string with a @ in the local part is valid",
+        "an IPv4-address-literal after the @ is valid",
+        "an IPv6-address-literal after the @ is valid",
+        "an empty quoted string in the local part is valid",
+        "a quoted string containing only a space in the local part is valid",
+        "a quoted string with no special characters in the local part is valid",
+        "a quoted pair in the local part is valid",
+        "an escaped double quote in the local part is valid",
+        "an escaped backslash in the local part is valid",
+        "a single-label domain is valid",
+        "a lowercase IPv6 tag in an address literal is valid"
+      ]
+    },
+    "optional/format/ecmascript-regex": {
+      "\\a is not an ECMA 262 control escape": true
+    },
+    "optional/format/date-time": {
+      "validation of date-time strings": [
+        "a numeric offset without minutes is invalid",
+        "hour 24 is invalid even with a leap second",
+        "a second fraction of fifteen nines is valid",
+        "an invalid minute in date-time string, with a numeric offset"
+      ]
+    }
+  },
+  "draft2019": {
+    "vocabulary": {
+      "schema that uses custom metaschema with with no validation vocabulary": [
+        "no validation: invalid number, but it still validates"
+      ]
+    },
+    "unevaluatedProperties": {
+      "unevaluatedProperties with if/then/else, then not defined": [
+        "when if is true and has no unevaluated properties"
+      ],
+      "unevaluatedProperties can see annotations from if without then and else": [
+        "valid in case if is evaluated"
+      ]
+    },
+    "unevaluatedItems": {
+      "unevaluatedItems with nested items": [
+        "with no additional items",
+        "with invalid additional item"
+      ],
+      "unevaluatedItems can see annotations from if without then and else": [
+        "valid in case if is evaluated"
+      ]
+    },
+    "required": {
+      "required properties whose names are Javascript object property names": [
+        "none of the properties mentioned",
+        "__proto__ present",
+        "toString present",
+        "constructor present"
+      ]
+    },
+    "ref": {
+      "URN ref with nested pointer ref": true
+    },
+    "properties": {
+      "properties whose names are Javascript object property names": [
+        "none of the properties mentioned"
+      ]
+    },
+    "enum": {
+      "empty enum": true
+    },
+    "optional/unknownKeyword": {
+      "$id inside an unknown keyword is not a real identifier": true
+    },
+    "optional/cross-draft": {
+      "refs to future drafts are processed as future drafts": true,
+      "refs to historic drafts are processed as historic drafts": true
+    },
+    "optional/bignum": {
+      "multipleOf with integers above 2^53": ["1e20 is not multiple of 3"]
+    },
+    "optional/format/uuid": {
+      "uuid format": ["URN prefixed UUID is invalid"]
+    },
+    "optional/format/uri": {
+      "validation of URIs": [
+        "non-numeric port is invalid",
+        "leading zero in an embedded IPv4 address is invalid",
+        "square brackets are not allowed in a path segment",
+        "an IPv6 address without enclosing brackets is invalid"
+      ]
+    },
+    "optional/format/uri-template": {
+      "format: uri-template": [
+        "a dotted variable name is valid",
+        "a delete character in a literal is invalid",
+        "an apostrophe in a literal is valid"
+      ]
+    },
+    "optional/format/uri-reference": {
+      "validation of URI References": [
+        "a double quote in a path",
+        "square brackets outside an authority",
+        "a non-numeric port in a network-path reference",
+        "more than one at-sign in the authority",
+        "a leading zero in the IPv4 part of an IPv6 literal",
+        "a colon in the first segment of a relative-path reference"
+      ]
+    },
+    "optional/format/time": {
+      "validation of time strings": [
+        "a numeric time-offset requires the colon separator",
+        "a numeric time-offset requires the minutes component",
+        "hour 24 is invalid with a numeric time-offset",
+        "minute 60 is invalid with a numeric time-offset",
+        "a valid time string with a 15 digit second fraction"
+      ]
+    },
+    "optional/format/hostname": {
+      "validation of host names": ["trailing dot"],
+      "validation of A-label (punycode) host names": [
+        "invalid Punycode",
+        "contains illegal char U+302E Hangul single dot tone mark",
+        "Begins with a Spacing Combining Mark",
+        "Begins with a Nonspacing Mark",
+        "Begins with an Enclosing Mark",
+        "Exceptions that are DISALLOWED, right-to-left chars",
+        "Exceptions that are DISALLOWED, left-to-right chars",
+        "MIDDLE DOT with no preceding 'l'",
+        "MIDDLE DOT with nothing preceding",
+        "MIDDLE DOT with no following 'l'",
+        "MIDDLE DOT with nothing following",
+        "Greek KERAIA not followed by Greek",
+        "Greek KERAIA not followed by anything",
+        "Hebrew GERESH not preceded by Hebrew",
+        "Hebrew GERESH not preceded by anything",
+        "Hebrew GERSHAYIM not preceded by Hebrew",
+        "Hebrew GERSHAYIM not preceded by anything",
+        "KATAKANA MIDDLE DOT with no Hiragana, Katakana, or Han",
+        "KATAKANA MIDDLE DOT with no other characters",
+        "Arabic-Indic digits mixed with Extended Arabic-Indic digits",
+        "ZERO WIDTH JOINER not preceded by Virama",
+        "ZERO WIDTH JOINER not preceded by anything",
+        "contains \"--\" in the 3rd and 4th position"
+      ]
+    },
+    "optional/format/email": {
+      "validation of e-mail addresses": [
+        "a quoted string with a space in the local part is valid",
+        "a quoted string with a double dot in the local part is valid",
+        "a quoted string with a @ in the local part is valid",
+        "an IPv4-address-literal after the @ is valid",
+        "an IPv6-address-literal after the @ is valid",
+        "an empty quoted string in the local part is valid",
+        "a quoted string containing only a space in the local part is valid",
+        "a quoted string with no special characters in the local part is valid",
+        "a quoted pair in the local part is valid",
+        "an escaped double quote in the local part is valid",
+        "an escaped backslash in the local part is valid",
+        "a single-label domain is valid",
+        "a lowercase IPv6 tag in an address literal is valid"
+      ]
+    },
+    "optional/format/ecmascript-regex": {
+      "\\a is not an ECMA 262 control escape": true
+    },
+    "optional/format/duration": {
+      "validation of duration strings": [
+        "years and days cannot appear without months",
+        "hours and seconds cannot appear without minutes"
+      ]
+    },
+    "optional/format/date-time": {
+      "validation of date-time strings": [
+        "a numeric offset without minutes is invalid",
+        "hour 24 is invalid even with a leap second",
+        "a second fraction of fifteen nines is valid",
+        "an invalid minute in date-time string, with a numeric offset"
+      ]
+    }
+  },
+  "draft2020": {
+    "vocabulary": {
+      "schema that uses custom metaschema with with no validation vocabulary": [
+        "no validation: invalid number, but it still validates"
+      ]
+    },
+    "unevaluatedProperties": {
+      "unevaluatedProperties with if/then/else, then not defined": [
+        "when if is true and has no unevaluated properties"
+      ],
+      "unevaluatedProperties with $dynamicRef": true,
+      "unevaluatedProperties can see annotations from if without then and else": [
+        "valid in case if is evaluated"
+      ]
+    },
+    "unevaluatedItems": {
+      "unevaluatedItems with nested items": [
+        "with no additional items",
+        "with invalid additional item"
+      ],
+      "unevaluatedItems with $dynamicRef": true,
+      "unevaluatedItems with minContains = 0": ["all items evaluated by contains"],
+      "unevaluatedItems can see annotations from if without then and else": [
+        "valid in case if is evaluated"
+      ]
+    },
+    "required": {
+      "required properties whose names are Javascript object property names": [
+        "none of the properties mentioned",
+        "__proto__ present",
+        "toString present",
+        "constructor present"
+      ]
+    },
+    "ref": {
+      "URN ref with nested pointer ref": true
+    },
+    "properties": {
+      "properties whose names are Javascript object property names": [
+        "none of the properties mentioned"
+      ]
+    },
+    "format": {
+      "email format": ["invalid email string is only an annotation by default"],
+      "regex format": ["invalid regex string is only an annotation by default"],
+      "ipv4 format": ["invalid ipv4 string is only an annotation by default"],
+      "ipv6 format": ["invalid ipv6 string is only an annotation by default"],
+      "hostname format": ["invalid hostname string is only an annotation by default"],
+      "date format": ["invalid date string is only an annotation by default"],
+      "date-time format": ["invalid date-time string is only an annotation by default"],
+      "time format": ["invalid time string is only an annotation by default"],
+      "json-pointer format": ["invalid json-pointer string is only an annotation by default"],
+      "relative-json-pointer format": [
+        "invalid relative-json-pointer string is only an annotation by default"
+      ],
+      "uri format": ["invalid uri string is only an annotation by default"],
+      "uri-reference format": ["invalid uri-reference string is only an annotation by default"],
+      "uri-template format": ["invalid uri-template string is only an annotation by default"],
+      "uuid format": ["invalid uuid string is only an annotation by default"],
+      "duration format": ["invalid duration string is only an annotation by default"]
+    },
+    "enum": {
+      "empty enum": true
+    },
+    "dynamicRef": {
+      "A $dynamicRef to a $dynamicAnchor in the same schema resource behaves like a normal $ref to an $anchor": [
+        "An array of strings is valid"
+      ],
+      "A $dynamicRef to an $anchor in the same schema resource behaves like a normal $ref to an $anchor": [
+        "An array of strings is valid"
+      ],
+      "A $dynamicRef resolves to the first $dynamicAnchor still in scope that is encountered when the schema is evaluated": [
+        "An array of strings is valid"
+      ],
+      "A $dynamicRef without anchor in fragment behaves identical to $ref": [
+        "An array of numbers is valid"
+      ],
+      "A $dynamicRef with intermediate scopes that don't include a matching $dynamicAnchor does not affect dynamic scope resolution": [
+        "An array of strings is valid"
+      ],
+      "An $anchor with the same name as a $dynamicAnchor is not used for dynamic scope resolution": true,
+      "A $dynamicRef without a matching $dynamicAnchor in the same schema resource behaves like a normal $ref to $anchor": true,
+      "A $dynamicRef with a non-matching $dynamicAnchor in the same schema resource behaves like a normal $ref to $anchor": true,
+      "A $dynamicRef that initially resolves to a schema with a matching $dynamicAnchor resolves to the first $dynamicAnchor in the dynamic scope": true,
+      "A $dynamicRef that initially resolves to a schema without a matching $dynamicAnchor behaves like a normal $ref to $anchor": true,
+      "multiple dynamic paths to the $dynamicRef keyword": [
+        "number list with string values",
+        "string list with number values"
+      ],
+      "after leaving a dynamic scope, it is not used by a $dynamicRef": true,
+      "$ref and $dynamicAnchor are independent of order - $defs first": ["correct extended schema"],
+      "$ref and $dynamicAnchor are independent of order - $ref first": ["correct extended schema"],
+      "$ref to $dynamicRef finds detached $dynamicAnchor": true,
+      "$dynamicRef points to a boolean schema": ["follow $dynamicRef to a false schema"],
+      "$dynamicRef skips over intermediate resources - direct reference": [
+        "integer property passes"
+      ],
+      "$dynamicRef avoids the root of each schema, but scopes are still registered": true
+    },
+    "optional/unknownKeyword": {
+      "$id inside an unknown keyword is not a real identifier": true
+    },
+    "optional/dynamicRef": {
+      "$dynamicRef skips over intermediate resources - pointer reference across resource boundary": [
+        "integer property passes"
+      ]
+    },
+    "optional/cross-draft": {
+      "refs to historic drafts are processed as historic drafts": true
+    },
+    "optional/bignum": {
+      "multipleOf with integers above 2^53": ["1e20 is not multiple of 3"]
+    },
+    "optional/format/uuid": {
+      "uuid format": ["URN prefixed UUID is invalid"]
+    },
+    "optional/format/uri": {
+      "validation of URIs": [
+        "non-numeric port is invalid",
+        "leading zero in an embedded IPv4 address is invalid",
+        "square brackets are not allowed in a path segment",
+        "an IPv6 address without enclosing brackets is invalid"
+      ]
+    },
+    "optional/format/uri-template": {
+      "format: uri-template": [
+        "a dotted variable name is valid",
+        "a delete character in a literal is invalid",
+        "an apostrophe in a literal is valid"
+      ]
+    },
+    "optional/format/uri-reference": {
+      "validation of URI References": [
+        "a double quote in a path",
+        "square brackets outside an authority",
+        "a non-numeric port in a network-path reference",
+        "more than one at-sign in the authority",
+        "a leading zero in the IPv4 part of an IPv6 literal",
+        "a colon in the first segment of a relative-path reference"
+      ]
+    },
+    "optional/format/time": {
+      "validation of time strings": [
+        "a numeric time-offset requires the colon separator",
+        "a numeric time-offset requires the minutes component",
+        "hour 24 is invalid with a numeric time-offset",
+        "minute 60 is invalid with a numeric time-offset",
+        "a valid time string with a 15 digit second fraction"
+      ]
+    },
+    "optional/format/hostname": {
+      "validation of host names": ["trailing dot"],
+      "validation of A-label (punycode) host names": [
+        "invalid Punycode",
+        "contains illegal char U+302E Hangul single dot tone mark",
+        "Begins with a Spacing Combining Mark",
+        "Begins with a Nonspacing Mark",
+        "Begins with an Enclosing Mark",
+        "Exceptions that are DISALLOWED, right-to-left chars",
+        "Exceptions that are DISALLOWED, left-to-right chars",
+        "MIDDLE DOT with no preceding 'l'",
+        "MIDDLE DOT with nothing preceding",
+        "MIDDLE DOT with no following 'l'",
+        "MIDDLE DOT with nothing following",
+        "Greek KERAIA not followed by Greek",
+        "Greek KERAIA not followed by anything",
+        "Hebrew GERESH not preceded by Hebrew",
+        "Hebrew GERESH not preceded by anything",
+        "Hebrew GERSHAYIM not preceded by Hebrew",
+        "Hebrew GERSHAYIM not preceded by anything",
+        "KATAKANA MIDDLE DOT with no Hiragana, Katakana, or Han",
+        "KATAKANA MIDDLE DOT with no other characters",
+        "Arabic-Indic digits mixed with Extended Arabic-Indic digits",
+        "ZERO WIDTH JOINER not preceded by Virama",
+        "ZERO WIDTH JOINER not preceded by anything",
+        "contains \"--\" in the 3rd and 4th position"
+      ]
+    },
+    "optional/format/email": {
+      "validation of e-mail addresses": [
+        "a quoted string with a space in the local part is valid",
+        "a quoted string with a double dot in the local part is valid",
+        "a quoted string with a @ in the local part is valid",
+        "an IPv4-address-literal after the @ is valid",
+        "an IPv6-address-literal after the @ is valid",
+        "an empty quoted string in the local part is valid",
+        "a quoted string containing only a space in the local part is valid",
+        "a quoted string with no special characters in the local part is valid",
+        "a quoted pair in the local part is valid",
+        "an escaped double quote in the local part is valid",
+        "an escaped backslash in the local part is valid",
+        "a single-label domain is valid",
+        "a lowercase IPv6 tag in an address literal is valid"
+      ]
+    },
+    "optional/format/ecmascript-regex": {
+      "\\a is not an ECMA 262 control escape": true
+    },
+    "optional/format/duration": {
+      "validation of duration strings": [
+        "years and days cannot appear without months",
+        "hours and seconds cannot appear without minutes"
+      ]
+    },
+    "optional/format/date-time": {
+      "validation of date-time strings": [
+        "a numeric offset without minutes is invalid",
+        "hour 24 is invalid even with a leap second",
+        "a second fraction of fifteen nines is valid",
+        "an invalid minute in date-time string, with a numeric offset"
+      ]
+    }
+  }
+}
