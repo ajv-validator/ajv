@@ -4,6 +4,7 @@ import type AjvCore from "../dist/core"
 import type {SchemaObject} from ".."
 import _Ajv from "./ajv"
 import _Ajv2019 from "./ajv2019"
+import _Ajv2020 from "./ajv2020"
 import getAjvInstances from "./ajv_instances"
 import {withStandalone} from "./ajv_standalone"
 import options from "./ajv_options"
@@ -15,7 +16,7 @@ describe("discriminator keyword", function () {
   this.timeout(10000)
 
   before(() => {
-    ajvs = [...getAjvs(_Ajv), ...getAjvs(_Ajv2019)]
+    ajvs = [...getAjvs(_Ajv), ...getAjvs(_Ajv2019), ...getAjvs(_Ajv2020)]
   })
 
   function getAjvs(AjvClass: typeof AjvCore) {
