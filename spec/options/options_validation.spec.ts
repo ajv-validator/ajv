@@ -1,7 +1,7 @@
 import type Ajv from "../.."
 import _Ajv from "../ajv"
 import chai from "../chai"
-chai.should()
+const should = chai.should()
 
 const DATE_FORMAT = /^\d\d\d\d-[0-1]\d-[0-3]\d$/
 
@@ -109,6 +109,32 @@ describe("validation options", () => {
         validateWithUnicode("😀").should.equal(true)
         validate("😀").should.equal(false)
       }
+    })
+
+    it("should count a high surrogate without a low surrogate as one character", () => {
+      const ajv = new _Ajv()
+      ajv.compile({type: "string", maxLength: 1})("\uD800a").should.equal(false)
+      ajv.compile({type: "string", maxLength: 2})("\uD800a").should.equal(true)
+    })
+  })
+
+  describe("$data", () => {
+    it("should throw on invalid $data pointers with validateSchema: false", () => {
+      const ajv = new _Ajv({$data: true, validateSchema: false})
+      should.throw(() => ajv.compile({const: {$data: "/a~2"}}), /Invalid JSON-pointer: \/a~2/)
+      should.throw(() => ajv.compile({const: {$data: "x"}}), /Invalid JSON-pointer: x/)
+    })
+
+    it("should throw on $data pointers above the root", () => {
+      const ajv = new _Ajv({$data: true})
+      should.throw(
+        () => ajv.compile({const: {$data: "1#"}}),
+        /Cannot access property\/index 1 levels up, current level is 0/
+      )
+      should.throw(
+        () => ajv.compile({properties: {b: {const: {$data: "2/a"}}}}),
+        /Cannot access data 2 levels up, current level is 1/
+      )
     })
   })
 

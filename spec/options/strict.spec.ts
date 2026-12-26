@@ -278,6 +278,12 @@ describe("strict mode", () => {
       it("should NOT prohibit when strictRequired is not set", () => {
         should.not.throw(() => new _Ajv().compile(schema))
       })
+
+      it("should allow required properties defined in properties", () => {
+        const validate = ajv.compile({...schema, properties: {test: {type: "string"}}})
+        validate({test: "a"}).should.equal(true)
+        validate({}).should.equal(false)
+      })
     })
 
     it("should prohibit in second level of a schema", () => {
