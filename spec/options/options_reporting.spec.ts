@@ -30,6 +30,15 @@ describe("reporting options", () => {
     })
   })
 
+  describe("messages", () => {
+    it("should not add messages to errors with messages option == false", () => {
+      const validate = new _Ajv({messages: false}).compile({type: "string"})
+      validate(1).should.equal(false)
+      validate.errors?.should.have.length(1)
+      validate.errors?.[0].should.not.have.property("message")
+    })
+  })
+
   describe("allErrors", () => {
     it('should be disabled inside "not" keyword', () => {
       test(new _Ajv(), false)

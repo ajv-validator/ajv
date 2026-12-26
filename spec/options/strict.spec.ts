@@ -4,6 +4,13 @@ import chai from "../chai"
 const should = chai.should()
 
 describe("strict mode", () => {
+  describe("strictSchema option", () => {
+    it("should ignore unknown keywords with strictSchema: false", () => {
+      const ajv = new _Ajv({strictSchema: false})
+      ajv.compile({type: "number", unknownKeyword: 1})(1).should.equal(true)
+    })
+  })
+
   describe(
     '"additionalItems" without "items"',
     testStrictMode({type: "array", additionalItems: false}, /additionalItems/)

@@ -1,4 +1,8 @@
+import type AjvCore from "../../dist/core"
 import _Ajv from "../ajv"
+import _Ajv2019 from "../ajv2019"
+import _Ajv2020 from "../ajv2020"
+import AjvJTD from "../ajv_jtd"
 import chai from "../chai"
 const should = chai.should()
 
@@ -26,6 +30,17 @@ describe("meta and validateSchema options", () => {
     should.not.throw(() => {
       ajv.addSchema({type: "wrong_type"}, "integer")
     })
+  })
+
+  it("should not add meta-schemas with meta: false in Ajv2019, Ajv2020 and AjvJTD", () => {
+    test(new _Ajv2019({meta: false, logger: false}), "https://json-schema.org/draft/2019-09/schema")
+    test(new _Ajv2020({meta: false, logger: false}), "https://json-schema.org/draft/2020-12/schema")
+    test(new AjvJTD({meta: false, logger: false}), "JTD-meta-schema")
+
+    function test(ajv: AjvCore, metaSchemaId: string): void {
+      should.not.exist(ajv.getSchema(metaSchemaId))
+      ajv.validateSchema({type: 123}).should.equal(true)
+    }
   })
 
   it("should skip schema validation with validateSchema: false", () => {
