@@ -35,6 +35,10 @@ abstract class Node {
     return this
   }
 
+  addNamesTo(names: UsedNames): UsedNames {
+    return addNames(names, this.names)
+  }
+
   // get count(): number {
   //   return 1
   // }
@@ -201,7 +205,12 @@ abstract class ParentNode extends Node {
   }
 
   get names(): UsedNames {
-    return this.nodes.reduce((names: UsedNames, n) => addNames(names, n.names), {})
+    return this.addNamesTo({})
+  }
+
+  addNamesTo(names: UsedNames): UsedNames {
+    for (const n of this.nodes) n.addNamesTo(names)
+    return names
   }
 
   // get count(): number {
@@ -262,10 +271,10 @@ class If extends BlockNode {
     return this
   }
 
-  get names(): UsedNames {
-    const names = super.names
+  addNamesTo(names: UsedNames): UsedNames {
+    super.addNamesTo(names)
     addExprNames(names, this.condition)
-    if (this.else) addNames(names, this.else.names)
+    if (this.else) this.else.addNamesTo(names)
     return names
   }
 
@@ -293,8 +302,8 @@ class ForLoop extends For {
     return this
   }
 
-  get names(): UsedNames {
-    return addNames(super.names, this.iteration.names)
+  addNamesTo(names: UsedNames): UsedNames {
+    return addNames(super.addNamesTo(names), this.iteration.names)
   }
 }
 
@@ -314,8 +323,8 @@ class ForRange extends For {
     return `for(${varKind} ${name}=${from}; ${name}<${to}; ${name}++)` + super.render(opts)
   }
 
-  get names(): UsedNames {
-    const names = addExprNames(super.names, this.from)
+  addNamesTo(names: UsedNames): UsedNames {
+    addExprNames(super.addNamesTo(names), this.from)
     return addExprNames(names, this.to)
   }
 }
@@ -340,8 +349,8 @@ class ForIter extends For {
     return this
   }
 
-  get names(): UsedNames {
-    return addNames(super.names, this.iterable.names)
+  addNamesTo(names: UsedNames): UsedNames {
+    return addNames(super.addNamesTo(names), this.iterable.names)
   }
 }
 
@@ -394,10 +403,10 @@ class Try extends BlockNode {
     return this
   }
 
-  get names(): UsedNames {
-    const names = super.names
-    if (this.catch) addNames(names, this.catch.names)
-    if (this.finally) addNames(names, this.finally.names)
+  addNamesTo(names: UsedNames): UsedNames {
+    super.addNamesTo(names)
+    if (this.catch) this.catch.addNamesTo(names)
+    if (this.finally) this.finally.addNamesTo(names)
     return names
   }
 
