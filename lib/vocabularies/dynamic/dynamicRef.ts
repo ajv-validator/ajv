@@ -22,7 +22,7 @@ export function dynamicRef(cxt: KeywordCxt, ref: string): void {
     cxt.ok(valid)
   }
 
-  function _dynamicRef(successAction?: () => void): void {
+  function _dynamicRef(success?: () => void): void {
     // TODO the assumption here is that `recursiveRef: #` always points to the root
     // of the schema object, which is not correct, because there may be $id that
     // makes # point to it, and the target schema may not contain dynamic/recursiveAnchor.
@@ -31,18 +31,18 @@ export function dynamicRef(cxt: KeywordCxt, ref: string): void {
     // (This problem is not tested in JSON-Schema-Test-Suite)
     if (it.schemaEnv.root.dynamicAnchors[anchor]) {
       const v = gen.let("_v", _`${N.dynamicAnchors}${getProperty(anchor)}`)
-      gen.if(v, _callRef(v, successAction), _callRef(it.validateName, successAction))
+      gen.if(v, _callRef(v, success), _callRef(it.validateName, success))
     } else {
-      _callRef(it.validateName, successAction)()
+      _callRef(it.validateName, success)()
     }
   }
 
-  function _callRef(validate: Code, successAction?: () => void): () => void {
-    return successAction
+  function _callRef(validate: Code, success?: () => void): () => void {
+    return success
       ? () =>
           gen.block(() => {
             callRef(cxt, validate)
-            successAction()
+            success()
           })
       : () => callRef(cxt, validate)
   }
