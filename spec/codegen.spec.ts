@@ -1,10 +1,12 @@
 import {
   CodeGen,
   CodeGenOptions,
+  Scope,
   ScopeStore,
   ValueScope,
   _,
   str,
+  strConcat,
   nil,
   not,
   Code,
@@ -74,6 +76,12 @@ describe("code generation", () => {
 
     it("connects strings with numbers, booleans and nulls removing unnecessary additions", () => {
       assertEqual(str`foo ${1} ${true} ${null} bar`, '"foo 1 true null bar"')
+      assertEqual(str`${1} bar`, '"1 bar"')
+    })
+
+    it("concatenates string expressions skipping empty strings", () => {
+      assertEqual(strConcat(nil, str`foo`), '"foo"')
+      assertEqual(strConcat(str`foo`, nil), '"foo"')
     })
 
     it("preserves code", () => {
@@ -375,6 +383,28 @@ describe("code generation", () => {
       })
     })
 
+    describe("block errors", () => {
+      it("throws exception if `return` does not add one node", () => {
+        assert.throws(() => gen.return(() => {}), /CodeGen: "return" should have one node/)
+      })
+
+      it("throws exception if `try` has neither `catch` nor `finally`", () => {
+        assert.throws(() => gen.try(_`log()`), /CodeGen: "try" without "catch" and "finally"/)
+      })
+
+      it("throws exception if `endBlock` is used outside of block", () => {
+        assert.throws(() => gen.endBlock(), /CodeGen: not in self-balancing block/)
+      })
+
+      it("throws exception if block has wrong number of nodes", () => {
+        assert.throws(() => gen.block(() => {}, 1), /CodeGen: wrong number of nodes: 0 vs 1/)
+      })
+
+      it("throws exception if `endFunc` is used outside of function", () => {
+        assert.throws(() => gen.endFunc(), /CodeGen: not in block "func"/)
+      })
+    })
+
     describe("`try` statement", () => {
       it("should render `try/catch/finally`", () => {
         gen.try(_`log("try")`, (e) => gen.code(_`log(${e})`), _`log("fin")`)
@@ -445,6 +475,34 @@ describe("code generation", () => {
         assertEqual(gen, 'if(!valid){log("else");}')
       })
 
+      it("should remove empty code", () => {
+        gen.code(_``)
+        assertEqual(gen, ";")
+        gen.optimize()
+        assertEqual(gen, "")
+      })
+
+      it("should replace `else if (true)` with `else`", () => {
+        gen
+          .if(valid)
+          .code(_`log("if")`)
+          .elseIf(true)
+          .code(_`log("else")`)
+          .endIf()
+        assertEqual(gen, 'if(valid){log("if");}else if(true){log("else");}')
+        gen.optimize()
+        assertEqual(gen, 'if(valid){log("if");}else {log("else");}')
+      })
+
+      it("should remove `for` with unused names only", () => {
+        gen.for(_`;;`, () => {
+          gen.const("x", 1)
+        })
+        assertEqual(gen, "for(;;){const x0 = 1;}")
+        gen.optimize()
+        assertEqual(gen, "")
+      })
+
       it("should remove empty `for`", () => {
         gen.for(_`const x of xs`).endFor()
         assertEqual(gen, "for(const x of xs){}")
@@ -498,6 +556,46 @@ describe("code generation", () => {
       })
       assertEqual(gen.scopeRefs(new Name("scope")), "const val0 = scope.val[0];")
       assertEqual(gen.scopeCode(), "const val0 = 1;")
+    })
+
+    it("renders references and code of all values by default", () => {
+      const valueScope = new ValueScope({scope})
+      valueScope.value("val", {ref: 1, code: _`1`})
+      assertEqual(valueScope.scopeRefs(new Name("scope")), "const val0 = scope.val[0];")
+      assertEqual(valueScope.scopeCode(), "const val0 = 1;")
+      assertEqual(valueScope.scopeCode({val: undefined}), "")
+    })
+
+    it("throws exception for names without values", () => {
+      const valueScope = new ValueScope({scope})
+      const values = {val: new Set([valueScope.name("val")])}
+      assert.throws(() => valueScope.scopeRefs(new Name("scope"), values), /has no value/)
+      assert.throws(() => valueScope.scopeCode(values), /has no value/)
+    })
+
+    it("throws exception for values without code", () => {
+      const valueScope = new ValueScope({scope})
+      valueScope.value("val", {ref: 1})
+      assert.throws(() => valueScope.scopeCode(), /CodeGen: "code" for val0 not defined/)
+    })
+
+    it("throws exception for values without reference", () => {
+      assert.throws(() => gen.scopeValue("val", {ref: undefined}), /ref must be passed in value/)
+    })
+
+    it("returns undefined for unknown prefix", () => {
+      assert.strictEqual(gen.getScopeValue("unknown", 1), undefined)
+    })
+
+    it("throws exception for names with prefixes of external scope", () => {
+      gen = new CodeGen(new ValueScope({scope, prefixes: new Set(["val"])}))
+      assert.throws(() => gen.name("val"), /CodeGen: prefix "val" is not allowed in this scope/)
+    })
+  })
+
+  describe("Scope", () => {
+    it("creates names without options", () => {
+      assert.strictEqual(new Scope().name("x").toString(), "x0")
     })
   })
 })
