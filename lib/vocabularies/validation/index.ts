@@ -3,7 +3,6 @@ import limitNumber, {LimitNumberError} from "./limitNumber"
 import multipleOf, {MultipleOfError} from "./multipleOf"
 import limitLength from "./limitLength"
 import pattern, {PatternError} from "./pattern"
-import limitProperties from "./limitProperties"
 import required, {RequiredError} from "./required"
 import limitItems from "./limitItems"
 import uniqueItems, {UniqueItemsError} from "./uniqueItems"
@@ -18,7 +17,6 @@ const validation: Vocabulary = [
   limitLength,
   pattern,
   // object
-  limitProperties,
   required,
   // array
   limitItems,
@@ -33,7 +31,7 @@ const validation: Vocabulary = [
 export default validation
 
 type LimitError = ErrorObject<
-  "maxItems" | "minItems" | "minProperties" | "maxProperties" | "minLength" | "maxLength",
+  "maxItems" | "minItems" | "minLength" | "maxLength",
   {limit: number},
   number | {$data: string}
 >
