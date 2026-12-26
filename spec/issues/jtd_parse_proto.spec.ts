@@ -36,14 +36,14 @@ describe("JTD compileParser with __proto__ key in schema properties", () => {
     const ajv = new _AjvJTD()
     const parse = ajv.compileParser(
       JSON.parse(`{
-        "optionalProperties": {"__proto__": {"properties": {"injected": {"type": "boolean"}}}},
+        "optionalProperties": {"__proto__": {"properties": {"a": {"type": "boolean"}}}},
         "additionalProperties": true
       }`)
     )
-    const data = parse('{"__proto__": {"injected": true}}') as Record<string, unknown>
-    expect(data).to.have.own.property("__proto__")
+    const data = parse('{"__proto__": {"a": true}}') as Record<string, unknown>
+    expect(Object.getOwnPropertyDescriptor(data, "__proto__")?.value).to.deep.equal({a: true})
     expect(Object.getPrototypeOf(data)).to.equal(Object.prototype)
-    expect("injected" in data).to.equal(false)
+    expect("a" in data).to.equal(false)
   })
 
   it("should not allow __proto__ without additionalProperties", () => {
