@@ -1,6 +1,9 @@
 import type Ajv from ".."
 import _Ajv from "./ajv"
 import chai from "./chai"
+import {Name} from "../dist/compile/codegen"
+import {checkDataTypes, DataType} from "../dist/compile/validate/dataType"
+import type {JSONType} from "../dist/compile/rules"
 chai.should()
 
 const coercionRules = {
@@ -466,6 +469,205 @@ describe("Type coercion", () => {
       validate([1, "3", 4]).should.equal(false)
       validate.errors?.pop()?.keyword.should.equal("contains")
     })
+  })
+
+  it("should coerce single-element arrays for nullable types (coerceTypes = array)", () => {
+    const arrayInstances = [
+      new _Ajv({coerceTypes: "array", verbose: true}),
+      new _Ajv({coerceTypes: "array", verbose: true, allErrors: true}),
+    ]
+
+    const testCases: {
+      schema: Record<string, unknown>
+      cases: {from: unknown; to: unknown; valid: boolean}[]
+    }[] = [
+      {
+        schema: {type: "string", nullable: true},
+        cases: [
+          {from: ["abc"], to: "abc", valid: true},
+          {from: [""], to: "", valid: true},
+          {from: [null], to: null, valid: true},
+          {from: [123], to: "123", valid: true},
+          {from: [{}], to: [{}], valid: false},
+          {from: ["a", "b"], to: ["a", "b"], valid: false},
+        ],
+      },
+      {
+        schema: {type: "number", nullable: true},
+        cases: [
+          {from: [1], to: 1, valid: true},
+          {from: [0], to: 0, valid: true},
+          {from: [null], to: null, valid: true},
+          {from: ["1.5"], to: 1.5, valid: true},
+          {from: [Infinity], to: [Infinity], valid: false},
+          {from: [NaN], to: [NaN], valid: false},
+        ],
+      },
+      {
+        schema: {type: "integer", nullable: true},
+        cases: [
+          {from: [1], to: 1, valid: true},
+          {from: [0], to: 0, valid: true},
+          {from: [null], to: null, valid: true},
+          {from: ["2"], to: 2, valid: true},
+          {from: [1.5], to: [1.5], valid: false},
+        ],
+      },
+      {
+        schema: {type: "boolean", nullable: true},
+        cases: [
+          {from: [true], to: true, valid: true},
+          {from: [false], to: false, valid: true},
+          {from: [null], to: null, valid: true},
+          {from: ["true"], to: true, valid: true},
+          {from: [2], to: [2], valid: false},
+        ],
+      },
+      {
+        schema: {type: "object", nullable: true},
+        cases: [
+          {from: [null], to: null, valid: true},
+          {from: [""], to: null, valid: true},
+          {from: [{}], to: [{}], valid: false},
+        ],
+      },
+    ]
+
+    arrayInstances.forEach((_ajv) => {
+      for (const {schema, cases} of testCases) {
+        const validate = _ajv.compile({type: "object", properties: {foo: schema}})
+        for (const {from, to, valid} of cases) {
+          const data: any = {foo: Array.isArray(from) ? [...from] : from}
+          validate(data).should.equal(valid)
+          data.should.eql({foo: to})
+        }
+      }
+    })
+
+    const nonStrictNumAjv = new _Ajv({coerceTypes: "array", strictNumbers: false})
+    const validateNum = nonStrictNumAjv.compile({
+      type: "object",
+      properties: {foo: {type: "number", nullable: true}},
+    })
+    const infData: any = {foo: [Infinity]}
+    validateNum(infData).should.equal(true)
+    infData.should.eql({foo: Infinity})
+  })
+
+  it("should coerce single-element arrays for multiple types (coerceTypes = array)", () => {
+    const arrayInstances = [
+      new _Ajv({coerceTypes: "array", verbose: true, allowUnionTypes: true}),
+      new _Ajv({coerceTypes: "array", verbose: true, allErrors: true, allowUnionTypes: true}),
+    ]
+
+    const testCases: {
+      types: JSONType[]
+      cases: {from: unknown; to: unknown; valid: boolean}[]
+    }[] = [
+      {
+        types: ["string", "number"],
+        cases: [
+          {from: ["abc"], to: "abc", valid: true},
+          {from: ["42"], to: "42", valid: true},
+          {from: [42], to: 42, valid: true},
+          {from: [true], to: "true", valid: true},
+          {from: [{}], to: [{}], valid: false},
+        ],
+      },
+      {
+        types: ["number", "string"],
+        cases: [
+          {from: [42], to: 42, valid: true},
+          {from: ["abc"], to: "abc", valid: true},
+          {from: ["42"], to: "42", valid: true},
+          {from: [true], to: 1, valid: true},
+        ],
+      },
+      {
+        types: ["integer", "boolean", "null"],
+        cases: [
+          {from: [1], to: 1, valid: true},
+          {from: [0], to: 0, valid: true},
+          {from: [true], to: true, valid: true},
+          {from: [false], to: false, valid: true},
+          {from: [null], to: null, valid: true},
+          {from: ["1"], to: 1, valid: true},
+          {from: ["true"], to: true, valid: true},
+          {from: [""], to: null, valid: true},
+          {from: [1.5], to: [1.5], valid: false},
+          {from: ["abc"], to: ["abc"], valid: false},
+        ],
+      },
+      {
+        types: ["object", "string"],
+        cases: [
+          {from: ["abc"], to: "abc", valid: true},
+          {from: [123], to: "123", valid: true},
+          {from: [{}], to: [{}], valid: false},
+        ],
+      },
+    ]
+
+    arrayInstances.forEach((_ajv) => {
+      for (const {types, cases} of testCases) {
+        const validate = _ajv.compile({type: "object", properties: {foo: {type: types}}})
+        for (const {from, to, valid} of cases) {
+          const data: any = {foo: Array.isArray(from) ? [...from] : from}
+          validate(data).should.equal(valid)
+          data.should.eql({foo: to})
+        }
+      }
+    })
+  })
+
+  it("should evaluate checkDataTypes consistently for Correct and Wrong modes", () => {
+    const x = new Name("x")
+    const samples: unknown[] = [
+      "a",
+      "",
+      0,
+      1,
+      1.5,
+      NaN,
+      Infinity,
+      true,
+      false,
+      null,
+      undefined,
+      {},
+      [],
+    ]
+    const typeSets: JSONType[][] = [
+      ["string", "null"],
+      ["string", "number"],
+      ["number", "integer"],
+      ["array", "object"],
+      ["array", "object", "null"],
+      ["array", "object", "string"],
+      ["object", "null"],
+    ]
+
+    for (const strictNumbers of [true, false]) {
+      for (const types of typeSets) {
+        const defaultCheck = new Function(
+          "x",
+          `return !!(${checkDataTypes(types, x, strictNumbers)})`
+        )
+        const correctCheck = new Function(
+          "x",
+          `return !!(${checkDataTypes(types, x, strictNumbers, DataType.Correct)})`
+        )
+        const wrongCheck = new Function(
+          "x",
+          `return !!(${checkDataTypes(types, x, strictNumbers, DataType.Wrong)})`
+        )
+        for (const v of samples) {
+          const expectedWrong = wrongCheck(v)
+          defaultCheck(v).should.equal(!expectedWrong)
+          correctCheck(v).should.equal(!expectedWrong)
+        }
+      }
+    }
   })
 
   function testRules(rules, cb) {
