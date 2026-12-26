@@ -499,6 +499,14 @@ describe("Ajv", () => {
     })
   })
 
+  describe("errorsText method", () => {
+    it('should return "No errors" without errors', () => {
+      ajv.errorsText().should.equal("No errors")
+      ajv.errorsText(null).should.equal("No errors")
+      ajv.errorsText([]).should.equal("No errors")
+    })
+  })
+
   describe("validateSchema method", () => {
     it("should validate schema against meta-schema", () => {
       let valid = ajv.validateSchema({
