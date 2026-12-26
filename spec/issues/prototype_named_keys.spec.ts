@@ -7,20 +7,7 @@ import getAjvInstances from "../ajv_instances"
 import {withStandalone} from "../ajv_standalone"
 import * as assert from "assert"
 
-const names = [
-  "constructor",
-  "toString",
-  "toLocaleString",
-  "valueOf",
-  "hasOwnProperty",
-  "isPrototypeOf",
-  "propertyIsEnumerable",
-  "__proto__",
-  "__defineGetter__",
-  "__defineSetter__",
-  "__lookupGetter__",
-  "__lookupSetter__",
-]
+const names = Object.getOwnPropertyNames(Object.prototype).filter((n) => n !== "should")
 const options = {allErrors: true, ownProperties: true, inlineRefs: false, code: {es5: true}}
 const own = (name: string, value: unknown): Record<string, unknown> => ({[name]: value})
 
