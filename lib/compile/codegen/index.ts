@@ -650,18 +650,17 @@ export class CodeGen {
     varKind: Code = this.opts.es5 ? varKinds.var : varKinds.const
   ): CodeGen {
     const name = this._scope.toName(nameOrPrefix)
-    if (this.opts.ownProperties) {
-      const hasOwn = this.scopeValue("func", {
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        ref: Object.prototype.hasOwnProperty,
-        code: _`Object.prototype.hasOwnProperty`,
-      })
-      return this._for(new ForIter("in", varKind, name, obj), () => {
+    return this._for(new ForIter("in", varKind, name, obj), () => {
+      if (this.opts.ownProperties) {
+        const hasOwn = this.scopeValue("func", {
+          // eslint-disable-next-line @typescript-eslint/unbound-method
+          ref: Object.prototype.hasOwnProperty,
+          code: _`Object.prototype.hasOwnProperty`,
+        })
         this.if(_`!${hasOwn}.call(${obj}, ${name})`, _`continue`)
-        forBody(name)
-      })
-    }
-    return this._for(new ForIter("in", varKind, name, obj), () => forBody(name))
+      }
+      forBody(name)
+    })
   }
 
   // end `for` loop
