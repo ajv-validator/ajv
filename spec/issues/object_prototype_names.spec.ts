@@ -94,7 +94,7 @@ describe("data properties named like Object.prototype members", function () {
         const required = ajv.compile({properties: {[name]: {type: "string"}}})
         assert.strictEqual(required({}), false, name)
         assert.strictEqual(required.errors?.[0].instancePath, "", name)
-        assert.strictEqual(required.errors?.[0].schemaPath, `/properties/${name}`, name)
+        assert.strictEqual(required.errors[0].schemaPath, `/properties/${name}`, name)
         assert.strictEqual(required(own(name, "x")), true, name)
       }
     }
