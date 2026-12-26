@@ -341,7 +341,7 @@ By default `required` keyword is compiled into a single expression (or a sequenc
 
 ### loopEnum <Badge text="v7" />
 
-By default `enum` keyword is compiled into a single expression with up to 200 allowed values. Pass integer to set the number of values above which `enum` keyword will be validated in a loop (with a smaller validation function size and worse performance).
+By default `enum` keyword is compiled into a single expression with up to 200 allowed values. Pass integer to set the number of values above which `enum` keyword will be validated with a `Set`, or in a loop if some values are objects or arrays or with `code.es5` option (with a smaller validation function size).
 
 ### ownProperties
 

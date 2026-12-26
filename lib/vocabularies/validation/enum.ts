@@ -1,6 +1,6 @@
 import type {CodeKeywordDefinition, ErrorObject, KeywordErrorDefinition} from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
-import {_, or, Name, Code} from "../../compile/codegen"
+import {_, or, stringify, Name, Code} from "../../compile/codegen"
 import {useFunc} from "../../compile/util"
 import equal from "../../runtime/equal"
 
@@ -10,6 +10,9 @@ const error: KeywordErrorDefinition = {
   message: "must be equal to one of the allowed values",
   params: ({schemaCode}) => _`{allowedValues: ${schemaCode}}`,
 }
+
+const isScalar = (x: unknown): boolean =>
+  x === null || typeof x == "string" || typeof x == "boolean" || Number.isFinite(x)
 
 const def: CodeKeywordDefinition = {
   keyword: "enum",
@@ -24,7 +27,15 @@ const def: CodeKeywordDefinition = {
     const getEql = (): Name => (eql ??= useFunc(gen, equal))
 
     let valid: Code
-    if (useLoop || $data) {
+    if (useLoop && !$data && !it.opts.code.es5 && [...schema].every(isScalar)) {
+      const values = stringify(schema)
+      const allowed = gen.scopeValue("enumSet", {
+        key: values.toString(), // the same values share one Set
+        ref: new Set(schema),
+        code: _`new Set(${values})`,
+      })
+      valid = _`${allowed}.has(${data})`
+    } else if (useLoop || $data) {
       valid = gen.let("valid")
       cxt.block$data(valid, loopEnum)
     } else {

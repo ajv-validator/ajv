@@ -134,5 +134,49 @@ describe("code generation options", () => {
         ajv.validate(schema, 1).should.equal(false)
       }
     })
+
+    it("should support all scalar values", () => {
+      const schema = {enum: ["foo", "1", 2, 0, true, null]}
+      const options = [{}, {allErrors: true}, {code: {es5: true}}, {code: {optimize: false}}]
+      options.forEach((opts) => {
+        const validate = new _Ajv({...opts, loopEnum: 2}).compile(schema)
+        const valid = ["foo", "1", 2, 0, -0, true, null]
+        const invalid = ["bar", "2", 1, "0", false, "null", undefined, [], ["foo"], {}]
+        valid.forEach((data) => validate(data).should.equal(true))
+        invalid.forEach((data) => validate(data).should.equal(false))
+      })
+    })
+
+    it("should use one Set for the same values", () => {
+      const ajv = new _Ajv({loopEnum: 2, meta: false, validateSchema: false})
+      const properties = {a: {enum: ["foo", "bar"]}, b: {enum: ["foo", "bar"]}}
+      for (let i = 0; i < 3; i++) {
+        const validate = ajv.compile({type: "object", properties})
+        validate({a: "foo", b: "bar"}).should.equal(true)
+        validate({a: "foo", b: "baz"}).should.equal(false)
+      }
+      ajv.scope.get().enumSet?.length.should.equal(1)
+    })
+
+    it("should not mix up values that look the same in JSON", () => {
+      const ajv = new _Ajv({loopEnum: 2, validateSchema: false})
+      ajv
+        .compile({enum: [null, 1]})(NaN)
+        .should.equal(false)
+      ajv
+        .compile({enum: [NaN, 1]})(NaN)
+        .should.equal(true)
+      ajv
+        .compile({enum: [NaN, 1]})(null)
+        .should.equal(false)
+    })
+
+    it("should use the current values when schema is compiled again", () => {
+      const ajv = new _Ajv({loopEnum: 2})
+      const values = ["foo", "bar"]
+      ajv.compile({enum: values})("baz").should.equal(false)
+      values.push("baz")
+      ajv.compile({enum: values})("baz").should.equal(true)
+    })
   })
 })
