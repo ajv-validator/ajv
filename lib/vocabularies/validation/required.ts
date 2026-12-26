@@ -6,6 +6,7 @@ import {
   reportMissingProp,
   propertyInData,
   noPropertyInData,
+  isObjectPrototypeName,
 } from "../code"
 import {_, str, nil, not, Name, Code} from "../../compile/codegen"
 import {checkStrictMode} from "../../compile/util"
@@ -31,7 +32,8 @@ const def: CodeKeywordDefinition = {
     const {gen, schema, schemaCode, data, $data, it} = cxt
     const {opts} = it
     if (!$data && schema.length === 0) return
-    const useLoop = schema.length >= opts.loopRequired
+    const useLoop =
+      schema.length >= opts.loopRequired && !(schema as string[]).some(isObjectPrototypeName)
     if (it.allErrors) allErrorsMode()
     else exitOnErrorMode()
 

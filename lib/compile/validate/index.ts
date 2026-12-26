@@ -12,6 +12,7 @@ import {coerceAndCheckDataType, getSchemaTypes} from "./dataType"
 import {shouldUseGroup, shouldUseRule} from "./applicability"
 import {checkDataType, checkDataTypes, reportTypeError, DataType} from "./dataType"
 import {assignDefaults} from "./defaults"
+import {isOwnProperty, isObjectPrototypeName} from "../../vocabularies/code"
 import {funcKeywordCode, macroKeywordCode, validateKeywordUsage, validSchemaType} from "./keyword"
 import {getSubschema, extendSubschemaData, SubschemaArgs, extendSubschemaMode} from "./subschema"
 import {_, nil, str, or, not, getProperty, Block, Code, Name, CodeGen} from "../codegen"
@@ -546,7 +547,7 @@ const JSON_POINTER = /^\/(?:[^~]|~0|~1)*$/
 const RELATIVE_JSON_POINTER = /^([0-9]+)(#|\/(?:[^~]|~0|~1)*)?$/
 export function getData(
   $data: string,
-  {dataLevel, dataNames, dataPathArr}: SchemaCxt
+  {gen, dataLevel, dataNames, dataPathArr}: SchemaCxt
 ): Code | number {
   let jsonPointer
   let data: Code
@@ -573,7 +574,11 @@ export function getData(
   const segments = jsonPointer.split("/")
   for (const segment of segments) {
     if (segment) {
-      data = _`${data}${getProperty(unescapeJsonPointer(segment))}`
+      const prop = unescapeJsonPointer(segment)
+      if (isObjectPrototypeName(prop)) {
+        expr = _`${expr} && (${isOwnProperty(gen, data, prop)} || undefined)`
+      }
+      data = _`${data}${getProperty(prop)}`
       expr = _`${expr} && ${data}`
     }
   }

@@ -42,6 +42,25 @@ export function isOwnProperty(gen: CodeGen, data: Name, property: Name | string)
   return _`${hasPropFunc(gen)}.call(${data}, ${property})`
 }
 
+const OBJECT_PROTOTYPE_NAMES = new Set([
+  "constructor",
+  "toString",
+  "toLocaleString",
+  "valueOf",
+  "hasOwnProperty",
+  "isPrototypeOf",
+  "propertyIsEnumerable",
+  "__proto__",
+  "__defineGetter__",
+  "__defineSetter__",
+  "__lookupGetter__",
+  "__lookupSetter__",
+])
+
+export function isObjectPrototypeName(property: Name | string): boolean {
+  return typeof property == "string" && OBJECT_PROTOTYPE_NAMES.has(property)
+}
+
 export function propertyInData(
   gen: CodeGen,
   data: Name,
@@ -49,7 +68,8 @@ export function propertyInData(
   ownProperties?: boolean
 ): Code {
   const cond = _`${data}${getProperty(property)} !== undefined`
-  return ownProperties ? _`${cond} && ${isOwnProperty(gen, data, property)}` : cond
+  const own = ownProperties || isObjectPrototypeName(property)
+  return own ? _`${cond} && ${isOwnProperty(gen, data, property)}` : cond
 }
 
 export function noPropertyInData(
@@ -59,7 +79,8 @@ export function noPropertyInData(
   ownProperties?: boolean
 ): Code {
   const cond = _`${data}${getProperty(property)} === undefined`
-  return ownProperties ? or(cond, not(isOwnProperty(gen, data, property))) : cond
+  const own = ownProperties || isObjectPrototypeName(property)
+  return own ? or(cond, not(isOwnProperty(gen, data, property))) : cond
 }
 
 export function allSchemaProperties(schemaMap?: SchemaMap): string[] {
