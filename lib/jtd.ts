@@ -125,6 +125,7 @@ export {SchemaCxt, SchemaObjCxt} from "./compile"
 export {KeywordCxt} from "./compile/validate"
 export {JTDErrorObject} from "./vocabularies/jtd"
 export {_, str, stringify, nil, Name, Code, CodeGen, CodeGenOptions} from "./compile/codegen"
+export {ValueScope, and, or, not} from "./compile/codegen"
 
 export {JTDSchemaType, SomeJTDSchemaType, JTDDataType}
 export {JTDOptions}
