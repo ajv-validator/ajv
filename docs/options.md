@@ -345,7 +345,7 @@ By default `enum` keyword is compiled into a single expression with up to 200 al
 
 ### ownProperties
 
-By default Ajv iterates over all enumerable object properties; when this option is `true` only own enumerable object properties (i.e. found directly on the object rather than on its prototype) are iterated. Contributed by @mbroadst.
+By default Ajv iterates over all enumerable object properties; when this option is `true` only own enumerable object properties (i.e. found directly on the object rather than on its prototype) are iterated. Validation of objects is slower with this option. Contributed by @mbroadst.
 
 ### multipleOfPrecision
 
