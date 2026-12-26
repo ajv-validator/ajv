@@ -310,6 +310,42 @@ describe("discriminator keyword", function () {
       )
     })
 
+    it("should have propertyName", () => {
+      invalidSchema(
+        {
+          type: "object",
+          discriminator: {propertyName: 1},
+          required: ["foo"],
+          oneOf: [{properties: {foo: {const: "a"}}}],
+        },
+        /discriminator: requires propertyName/
+      )
+    })
+
+    it("should not have mapping", () => {
+      invalidSchema(
+        {
+          type: "object",
+          discriminator: {propertyName: "foo", mapping: {}},
+          required: ["foo"],
+          oneOf: [{properties: {foo: {const: "a"}}}],
+        },
+        /discriminator: mapping is not supported/
+      )
+    })
+
+    it("should have properties in oneOf subschemas", () => {
+      invalidSchema(
+        {
+          type: "object",
+          discriminator: {propertyName: "foo"},
+          required: ["foo"],
+          oneOf: [{}],
+        },
+        /discriminator: oneOf subschemas \(or referenced schemas\) must have "properties\/foo"/
+      )
+    })
+
     it("should have schema for tag", () => {
       invalidSchema(
         {
