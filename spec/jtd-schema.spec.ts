@@ -196,6 +196,47 @@ describe("JSON Type Definition", () => {
     })
   })
 
+  describe("validation options and schema errors", () => {
+    it("should validate enum in a loop with loopEnum option", () => {
+      const validate = new _AjvJTD({loopEnum: 2}).compile({enum: ["a", "b"]})
+      assert.strictEqual(validate("b"), true)
+      assert.strictEqual(validate("c"), false)
+    })
+
+    it("should remove additional properties with removeAdditional option", () => {
+      const ajv = new _AjvJTD({removeAdditional: true})
+      const validate = ajv.compile({properties: {a: {type: "string"}}})
+      const data = {a: "x", b: 1}
+      assert.strictEqual(validate(data), true)
+      assert.deepStrictEqual(data, {a: "x"})
+    })
+
+    it("should reject additional properties in discriminator mapping with many properties", () => {
+      const properties: Record<string, SchemaObject> = {}
+      const data: Record<string, unknown> = {tag: "x"}
+      for (let i = 0; i < 9; i++) {
+        properties[`p${i}`] = {type: "string"}
+        data[`p${i}`] = "a"
+      }
+      const validate = new _AjvJTD().compile({discriminator: "tag", mapping: {x: {properties}}})
+      assert.strictEqual(validate(data), true)
+      assert.strictEqual(validate({...data, q: 1}), false)
+    })
+
+    it("should validate inlined definition without code.source option", () => {
+      const validate = new _AjvJTD().compile({definitions: {a: {type: "string"}}, ref: "a"})
+      assert.strictEqual(validate("x"), true)
+      assert.strictEqual(validate(1), false)
+    })
+
+    it("should throw if form keyword is used in metadata", () => {
+      assert.throws(
+        () => new _AjvJTD().compile({metadata: {type: "string"}}),
+        /JTD: "type" cannot be used in this schema location/
+      )
+    })
+  })
+
   describe("serializer and parser compilation", () => {
     const ajv = new _AjvJTD()
 
