@@ -177,9 +177,9 @@ describe("compileAsync method", () => {
   it("should compile when loadSchema adds the loaded schema itself", () => {
     const remote = {$id: "http://example.com/added.json", type: "string"}
     const _ajv = new _Ajv({
-      loadSchema: async (uri: string) => {
+      loadSchema: (uri: string) => {
         _ajv.addSchema(remote, uri)
-        return remote
+        return Promise.resolve(remote)
       },
     })
     const schema = {$id: "http://example.com/parent.json", $ref: "added.json"}
