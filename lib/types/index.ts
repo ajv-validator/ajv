@@ -65,7 +65,7 @@ export interface JTDParser<T = unknown> {
 
 export type EvaluatedProperties = {[K in string]?: true} | true
 
-export type EvaluatedItems = number | true
+export type EvaluatedItems = number | true | {[K in number]?: true}
 
 export interface Evaluated {
   // determined at compile time if staticProps/Items is true
