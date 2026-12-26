@@ -15,14 +15,19 @@ export function dynamicRef(cxt: KeywordCxt, ref: string): void {
   if (ref[0] !== "#") throw new Error(`"${keyword}" only supports hash fragment reference`)
   const anchor = ref.slice(1)
   if (it.allErrors) {
-    _dynamicRef()
+    _dynamicRef((validate) => callRef(cxt, validate))
   } else {
     const valid = gen.let("valid", false)
-    _dynamicRef(() => gen.assign(valid, true))
+    _dynamicRef((validate) =>
+      gen.block(() => {
+        callRef(cxt, validate)
+        gen.assign(valid, true)
+      })
+    )
     cxt.ok(valid)
   }
 
-  function _dynamicRef(onValid?: () => void): void {
+  function _dynamicRef(call: (validate: Code) => void): void {
     // TODO the assumption here is that `recursiveRef: #` always points to the root
     // of the schema object, which is not correct, because there may be $id that
     // makes # point to it, and the target schema may not contain dynamic/recursiveAnchor.
@@ -31,18 +36,10 @@ export function dynamicRef(cxt: KeywordCxt, ref: string): void {
     // (This problem is not tested in JSON-Schema-Test-Suite)
     if (it.schemaEnv.root.dynamicAnchors[anchor]) {
       const v = gen.let("_v", _`${N.dynamicAnchors}${getProperty(anchor)}`)
-      gen.if(v, _callRef(v, onValid), _callRef(it.validateName, onValid))
+      gen.if(v, () => call(v), () => call(it.validateName))
     } else {
-      _callRef(it.validateName, onValid)()
+      call(it.validateName)
     }
-  }
-
-  function _callRef(validate: Code, onValid?: () => void): () => void {
-    return () =>
-      gen.block(() => {
-        callRef(cxt, validate)
-        if (onValid) onValid()
-      })
   }
 }
 
