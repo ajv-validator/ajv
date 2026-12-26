@@ -1,5 +1,6 @@
 import type Ajv from "../.."
 import _Ajv from "../ajv"
+import _Ajv2020 from "../ajv2020"
 import chai from "../chai"
 const should = chai.should()
 
@@ -119,6 +120,14 @@ describe("validation options", () => {
   })
 
   describe("$data", () => {
+    it("should support $data references in Ajv2020", () => {
+      const validate = new _Ajv2020({$data: true}).compile({
+        properties: {a: {type: "number"}, b: {maximum: {$data: "1/a"}}},
+      })
+      validate({a: 2, b: 1}).should.equal(true)
+      validate({a: 1, b: 2}).should.equal(false)
+    })
+
     it("should throw on invalid $data pointers with validateSchema: false", () => {
       const ajv = new _Ajv({$data: true, validateSchema: false})
       should.throw(() => ajv.compile({const: {$data: "/a~2"}}), /Invalid JSON-pointer: \/a~2/)
