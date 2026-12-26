@@ -2,7 +2,7 @@ import type {CodeKeywordDefinition, SchemaObject} from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
 import {alwaysValidSchema} from "../../compile/util"
 import {validateArray} from "../code"
-import {_, not} from "../../compile/codegen"
+import {_, or, not} from "../../compile/codegen"
 import {checkMetadata} from "./metadata"
 import {checkNullable} from "./nullable"
 import {typeError, _JTDTypeError} from "./error"
@@ -15,8 +15,12 @@ const def: CodeKeywordDefinition = {
   error: typeError("array"),
   code(cxt: KeywordCxt) {
     checkMetadata(cxt)
-    const {gen, data, schema, it} = cxt
-    if (alwaysValidSchema(it, schema)) return
+    const {gen, data, schema, parentSchema, it} = cxt
+    if (alwaysValidSchema(it, schema)) {
+      const cond = _`Array.isArray(${data})`
+      cxt.pass(parentSchema.nullable ? or(_`${data} === null`, cond) : cond)
+      return
+    }
     const [valid] = checkNullable(cxt)
     gen.if(not(valid), () =>
       gen.if(
