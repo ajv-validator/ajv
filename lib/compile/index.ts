@@ -280,9 +280,8 @@ export function resolveSchema(
   const id = normalizeId(refPath)
   const schOrRef = this.refs[id] || this.schemas[id]
   if (typeof schOrRef == "string") {
-    const sch = resolveSchema.call(this, root, schOrRef)
-    if (typeof sch?.schema !== "object") return
-    return getJsonPointer.call(this, p, sch)
+    if (p.fragment?.[0] !== "/") return
+    return resolveSchema.call(this, root, schOrRef + p.fragment)
   }
 
   if (typeof schOrRef?.schema !== "object") return

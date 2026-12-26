@@ -95,18 +95,6 @@ runTest({
         "leaf node does not match: recursion uses the inner schema",
       ],
     },
-    ref: {
-      "refs with relative uris and defs": [
-        "invalid on inner field",
-        "invalid on outer field",
-        "valid on both fields",
-      ],
-      "relative refs with absolute uris and defs": [
-        "invalid on inner field",
-        "invalid on outer field",
-        "valid on both fields",
-      ],
-    },
     unevaluatedProperties: {
       "unevaluatedProperties with if/then/else, then not defined": [
         "when if is false and has unevaluated properties",
@@ -133,18 +121,6 @@ runTest({
         "incorrect parent schema",
         "incorrect extended schema",
         "correct extended schema",
-      ],
-    },
-    ref: {
-      "refs with relative uris and defs": [
-        "invalid on inner field",
-        "invalid on outer field",
-        "valid on both fields",
-      ],
-      "relative refs with absolute uris and defs": [
-        "invalid on inner field",
-        "invalid on outer field",
-        "valid on both fields",
       ],
     },
     unevaluatedItems: {

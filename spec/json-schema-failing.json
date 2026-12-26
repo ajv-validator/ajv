@@ -218,9 +218,6 @@
         "constructor present"
       ]
     },
-    "ref": {
-      "URN ref with nested pointer ref": true
-    },
     "properties": {
       "properties whose names are Javascript object property names": [
         "none of the properties mentioned"
@@ -372,9 +369,6 @@
         "toString present",
         "constructor present"
       ]
-    },
-    "ref": {
-      "URN ref with nested pointer ref": true
     },
     "properties": {
       "properties whose names are Javascript object property names": [
