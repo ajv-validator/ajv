@@ -642,17 +642,25 @@ export class CodeGen {
   }
 
   // `for-in` statement.
-  // With option `ownProperties` replaced with a `for-of` loop for object keys
+  // With option `ownProperties` inherited properties are skipped
   forIn(
     nameOrPrefix: Name | string,
     obj: Code,
     forBody: (item: Name) => void,
     varKind: Code = this.opts.es5 ? varKinds.var : varKinds.const
   ): CodeGen {
-    if (this.opts.ownProperties) {
-      return this.forOf(nameOrPrefix, _`Object.keys(${obj})`, forBody)
-    }
     const name = this._scope.toName(nameOrPrefix)
+    if (this.opts.ownProperties) {
+      const hasOwn = this.scopeValue("func", {
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        ref: Object.prototype.hasOwnProperty,
+        code: _`Object.prototype.hasOwnProperty`,
+      })
+      return this._for(new ForIter("in", varKind, name, obj), () => {
+        this.if(_`!${hasOwn}.call(${obj}, ${name})`, _`continue`)
+        forBody(name)
+      })
+    }
     return this._for(new ForIter("in", varKind, name, obj), () => forBody(name))
   }
 
