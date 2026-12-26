@@ -12,7 +12,7 @@ Supports JSON Schema draft-04/06/07/2019-09/2020-12 ([draft-04 support](https://
 [![npm](https://img.shields.io/npm/v/ajv.svg)](https://www.npmjs.com/package/ajv)
 [![npm downloads](https://img.shields.io/npm/dm/ajv.svg)](https://www.npmjs.com/package/ajv)
 [![Coverage Status](https://coveralls.io/repos/github/ajv-validator/ajv/badge.svg?branch=master)](https://coveralls.io/github/ajv-validator/ajv?branch=master)
-[![SimpleX](https://img.shields.io/badge/chat-on%20SimpleX-70F0F9)](https://smp12.simplex.im/g#HXqVThZIcJhTvEsnDHDBFn9e5eW1aw_YGlq0u4kSGlI)
+[![SimpleX](https://img.shields.io/badge/chat-on%20SimpleX-03A7FF)](https://smp12.simplex.im/g#HXqVThZIcJhTvEsnDHDBFn9e5eW1aw_YGlq0u4kSGlI)
 [![GitHub Sponsors](https://img.shields.io/badge/$-sponsors-brightgreen)](https://github.com/sponsors/epoberezkin)
 
 ## Ajv sponsors
