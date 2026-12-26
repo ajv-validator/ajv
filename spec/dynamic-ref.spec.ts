@@ -70,6 +70,15 @@ describe("recursiveRef and dynamicRef", () => {
 
       testTree(treeSchema, strictTreeSchema)
     })
+
+    it("should throw if $dynamicRef is not a fragment", () => {
+      ajvs.forEach((ajv) =>
+        assert.throws(
+          () => ajv.compile({$dynamicRef: "https://example.com/tree#node"}),
+          /"\$dynamicRef" only supports hash fragment reference/
+        )
+      )
+    })
   })
 
   describe("keywords after a passing reference", () => {
