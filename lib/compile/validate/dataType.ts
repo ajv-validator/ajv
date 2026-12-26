@@ -8,7 +8,7 @@ import type {SchemaObjCxt} from ".."
 import {isJSONType, JSONType} from "../rules"
 import {schemaHasRulesForType} from "./applicability"
 import {reportError} from "../errors"
-import {_, nil, and, not, operators, Code, Name} from "../codegen"
+import {_, nil, and, or, not, operators, Code, Name} from "../codegen"
 import {toHash, schemaRefOrVal} from "../util"
 
 export enum DataType {
@@ -46,7 +46,7 @@ export function coerceAndCheckDataType(it: SchemaObjCxt, types: JSONType[]): boo
   if (checkTypes) {
     const wrongType = checkDataTypes(types, data, opts.strictNumbers, DataType.Wrong)
     gen.if(wrongType, () => {
-      if (coerceTo.length) coerceData(it, types, coerceTo)
+      if (coerceTo.length) coerceData(it, coerceTo)
       else reportTypeError(it)
     })
   }
@@ -60,7 +60,7 @@ function coerceToTypes(types: JSONType[], coerceTypes?: boolean | "array"): JSON
     : []
 }
 
-function coerceData(it: SchemaObjCxt, types: JSONType[], coerceTo: JSONType[]): void {
+function coerceData(it: SchemaObjCxt, coerceTo: JSONType[]): void {
   const {gen, data, opts} = it
   const dataType = gen.let("dataType", _`typeof ${data}`)
   const coerced = gen.let("coerced", _`undefined`)
@@ -69,7 +69,7 @@ function coerceData(it: SchemaObjCxt, types: JSONType[], coerceTo: JSONType[]): 
       gen
         .assign(data, _`${data}[0]`)
         .assign(dataType, _`typeof ${data}`)
-        .if(checkDataTypes(types, data, opts.strictNumbers), () => gen.assign(coerced, data))
+        .if(checkDataTypes(coerceTo, data, opts.strictNumbers), () => gen.assign(coerced, data))
     )
   }
   gen.if(_`${coerced} !== undefined`)
@@ -179,16 +179,22 @@ export function checkDataTypes(
   dataTypes: JSONType[],
   data: Name,
   strictNums?: boolean | "log",
-  correct?: DataType
+  correct = DataType.Correct
 ): Code {
   if (dataTypes.length === 1) {
     return checkDataType(dataTypes[0], data, strictNums, correct)
   }
   let cond: Code
   const types = toHash(dataTypes)
+  const isCorrect = correct === DataType.Correct
   if (types.array && types.object) {
-    const notObj = _`typeof ${data} != "object"`
-    cond = types.null ? notObj : _`!${data} || ${notObj}`
+    if (isCorrect) {
+      const isObj = _`typeof ${data} == "object"`
+      cond = types.null ? isObj : _`${data} && ${isObj}`
+    } else {
+      const notObj = _`typeof ${data} != "object"`
+      cond = types.null ? notObj : _`!${data} || ${notObj}`
+    }
     delete types.null
     delete types.array
     delete types.object
@@ -196,7 +202,10 @@ export function checkDataTypes(
     cond = nil
   }
   if (types.number) delete types.integer
-  for (const t in types) cond = and(cond, checkDataType(t as JSONType, data, strictNums, correct))
+  const combine = isCorrect ? or : and
+  for (const t in types) {
+    cond = combine(cond, checkDataType(t as JSONType, data, strictNums, correct))
+  }
   return cond
 }
 
