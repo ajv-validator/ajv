@@ -7,6 +7,7 @@ import {
   propertyInData,
   noPropertyInData,
   isObjectPrototypeName,
+  allSchemaProperties,
 } from "../code"
 import {_, str, nil, not, Name, Code} from "../../compile/codegen"
 import {checkStrictMode} from "../../compile/util"
@@ -38,10 +39,10 @@ const def: CodeKeywordDefinition = {
     else exitOnErrorMode()
 
     if (opts.strictRequired) {
-      const props = cxt.parentSchema.properties
+      const props = allSchemaProperties(cxt.parentSchema.properties)
       const {definedProperties} = cxt.it
       for (const requiredKey of schema) {
-        if (props?.[requiredKey] === undefined && !definedProperties.has(requiredKey)) {
+        if (!props.includes(requiredKey) && !definedProperties.has(requiredKey)) {
           const schemaPath = it.schemaEnv.baseId + it.errSchemaPath
           const msg = `required property "${requiredKey}" is not defined at "${schemaPath}" (strictRequired)`
           checkStrictMode(it, msg, it.opts.strictRequired)
