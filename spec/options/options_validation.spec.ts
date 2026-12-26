@@ -1,7 +1,7 @@
 import type Ajv from "../.."
 import _Ajv from "../ajv"
 import chai from "../chai"
-chai.should()
+const should = chai.should()
 
 const DATE_FORMAT = /^\d\d\d\d-[0-1]\d-[0-3]\d$/
 
@@ -38,6 +38,12 @@ describe("validation options", () => {
       validate("123").should.equal(false)
       validate(123).should.equal(true)
     })
+
+    it("should not add formats with undefined value from options", () => {
+      const ajv = new _Ajv({formats: {identifier: undefined}})
+      should.not.exist(ajv.formats.identifier)
+      should.throw(() => ajv.compile({format: "identifier"}), /unknown format "identifier"/)
+    })
   })
 
   describe("keywords", () => {
@@ -69,6 +75,24 @@ describe("validation options", () => {
             validate: function (data: string) {
               return /^[a-z_$][a-z0-9_$]*$/i.test(data)
             },
+          },
+        },
+        logger: false,
+      })
+
+      testKeyword(ajv)
+    })
+
+    it("should support old keywords option as map with keyword in definition", () => {
+      const ajv = new _Ajv({
+        allowUnionTypes: true,
+        keywords: {
+          //@ts-expect-error
+          identifier: {
+            keyword: "identifier",
+            type: "string",
+            schema: false,
+            validate: (data: string) => /^[a-z_$][a-z0-9_$]*$/i.test(data),
           },
         },
         logger: false,
