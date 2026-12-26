@@ -72,6 +72,34 @@ describe("recursiveRef and dynamicRef", () => {
     })
   })
 
+  describe("keywords after a passing reference", () => {
+    it("should apply keywords after $recursiveRef", () => {
+      testKeywordsAfterRef({
+        $id: "https://example.com/recursive-const",
+        $recursiveAnchor: true,
+        type: ["object", "number"],
+        properties: {child: {$recursiveRef: "#", const: 1}},
+      })
+    })
+
+    it("should apply keywords after $dynamicRef", () => {
+      testKeywordsAfterRef({
+        $id: "https://example.com/dynamic-const",
+        $dynamicAnchor: "node",
+        type: ["object", "number"],
+        properties: {child: {$dynamicRef: "#node", const: 1}},
+      })
+    })
+  })
+
+  function testKeywordsAfterRef(schema: SchemaObject): void {
+    ajvs.forEach((ajv) => {
+      const validate = ajv.compile(schema)
+      assert.strictEqual(validate({child: 1}), true)
+      assert.strictEqual(validate({child: 2}), false)
+    })
+  }
+
   function testTree(treeSchema: SchemaObject, strictTreeSchema: SchemaObject): void {
     const validTree = {
       data: 1,
