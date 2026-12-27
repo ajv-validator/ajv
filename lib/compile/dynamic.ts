@@ -4,6 +4,7 @@ import {_, Code, getProperty, or, not} from "./codegen"
 import N from "./names"
 import {isOwnProperty} from "../vocabularies/code"
 import {normalizeId} from "./resolve"
+import {emptyObj} from "./util"
 import {getValidateCode} from "../vocabularies/core/ref"
 
 export interface SchemaResource {
@@ -14,8 +15,6 @@ export interface SchemaResource {
 }
 
 export type ResourceIndex = Map<string, SchemaResource>
-
-const scopePrototype: object = Object.create(null)
 
 export function enterDynamicResource(it: SchemaObjCxt): void {
   const resource = it.schemaEnv.root.resources?.get(normalizeId(it.baseId))
@@ -34,8 +33,7 @@ export function enterDynamicResource(it: SchemaObjCxt): void {
     gen.if(
       or(...missing),
       () => {
-        const prototype = gen.scopeValue("obj", {ref: scopePrototype, code: _`Object.create(null)`})
-        gen.assign(scope, _`Object.create(${prototype})`)
+        gen.assign(scope, emptyObj(gen))
         gen.forIn("anchor", parent, (anchor) => {
           gen.if(isOwnProperty(gen, parent, anchor), () => {
             gen.assign(_`${scope}[${anchor}]`, _`${parent}[${anchor}]`)
