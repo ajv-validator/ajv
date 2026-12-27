@@ -321,6 +321,24 @@ describe("standalone code generation", () => {
     }
   })
 
+  it("should generate module code for enums with more values than loopEnum", () => {
+    const ajv = new _Ajv({code: {source: true}, loopEnum: 2})
+    const m = requireFromString(
+      standaloneCode(
+        ajv
+          .addSchema({$id: "letter", enum: ["a", "b", null]})
+          .addSchema({$id: "number", type: "object", properties: {n: {enum: [1, 2, 3]}}}),
+        {letter: "letter", number: "number"}
+      )
+    )
+    assert.strictEqual(m.letter("b"), true)
+    assert.strictEqual(m.letter(null), true)
+    assert.strictEqual(m.letter("c"), false)
+    assert.deepStrictEqual(m.letter.errors[0].params, {allowedValues: ["a", "b", null]})
+    assert.strictEqual(m.number({n: 3}), true)
+    assert.strictEqual(m.number({n: "3"}), false)
+  })
+
   it("should generate module code with the whole schema id in sourceURL comment", () => {
     const ajv = new _Ajv({code: {source: true}})
     const v = ajv.compile({$id: "https://example.com/*/x/*", type: "number"})

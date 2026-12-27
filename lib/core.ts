@@ -77,6 +77,7 @@ const EXT_SCOPE_NAMES = new Set([
   "wrapper",
   "root",
   "schema",
+  "enumSet",
   "keyword",
   "pattern",
   "formats",
