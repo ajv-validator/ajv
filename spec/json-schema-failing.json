@@ -1,17 +1,7 @@
 {
   "draft6": {
-    "required": {
-      "required properties whose names are Javascript object property names": [
-        "none of the properties mentioned",
-        "__proto__ present",
-        "toString present",
-        "constructor present"
-      ]
-    },
     "properties": {
-      "properties whose names are Javascript object property names": [
-        "none of the properties mentioned"
-      ]
+      "properties whose names are Javascript object property names": ["__proto__ not valid"]
     },
     "optional/unknownKeyword": {
       "$id inside an unknown keyword is not a real identifier": true
@@ -74,18 +64,8 @@
     }
   },
   "draft7": {
-    "required": {
-      "required properties whose names are Javascript object property names": [
-        "none of the properties mentioned",
-        "__proto__ present",
-        "toString present",
-        "constructor present"
-      ]
-    },
     "properties": {
-      "properties whose names are Javascript object property names": [
-        "none of the properties mentioned"
-      ]
+      "properties whose names are Javascript object property names": ["__proto__ not valid"]
     },
     "optional/unknownKeyword": {
       "$id inside an unknown keyword is not a real identifier": true
@@ -210,18 +190,8 @@
         "valid in case if is evaluated"
       ]
     },
-    "required": {
-      "required properties whose names are Javascript object property names": [
-        "none of the properties mentioned",
-        "__proto__ present",
-        "toString present",
-        "constructor present"
-      ]
-    },
     "properties": {
-      "properties whose names are Javascript object property names": [
-        "none of the properties mentioned"
-      ]
+      "properties whose names are Javascript object property names": ["__proto__ not valid"]
     },
     "enum": {
       "empty enum": true
@@ -362,18 +332,8 @@
         "valid in case if is evaluated"
       ]
     },
-    "required": {
-      "required properties whose names are Javascript object property names": [
-        "none of the properties mentioned",
-        "__proto__ present",
-        "toString present",
-        "constructor present"
-      ]
-    },
     "properties": {
-      "properties whose names are Javascript object property names": [
-        "none of the properties mentioned"
-      ]
+      "properties whose names are Javascript object property names": ["__proto__ not valid"]
     },
     "format": {
       "email format": ["invalid email string is only an annotation by default"],
