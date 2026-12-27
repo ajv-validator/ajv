@@ -214,6 +214,26 @@ describe("fullDynamicRefs", () => {
     }
   })
 
+  itStandalone("emits each anchor function once in standalone code with several exports", () => {
+    for (const esm of [false, true]) {
+      const ajv = new Ajv2020({...options, code: {source: true, esm}})
+      const $id = "https://example.com/exports"
+      ajv.addSchema({
+        $id,
+        $defs: {a1: {$dynamicAnchor: "a1", type: "string"}},
+        properties: {x: {$dynamicRef: "#a1"}},
+      })
+      const code = standalone(ajv, {root: $id, a1: `${$id}#/$defs/a1`})
+      const functions = code.match(/function validate\d+/g) || []
+      assert.strictEqual(new Set(functions).size, functions.length)
+      if (esm) continue
+      const exported = fromString(code)
+      assert.strictEqual(exported.root({x: "a"}), true)
+      assert.strictEqual(exported.root({x: 1}), false)
+      assert.strictEqual(exported.a1(1), false)
+    }
+  })
+
   it("reuses an anonymous root validator for its own anchor", () => {
     const ajv = new Ajv2020(options)
     const validate = ajv.compile({

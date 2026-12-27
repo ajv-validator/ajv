@@ -87,6 +87,7 @@ function standaloneCode(
         let bindings: Code = nil
         for (const env of pending) {
           functions = _`${functions}${validateCode(usedValues, env.validate.source)}`
+          setUsedState(env.validateName, UsedValueState.Completed)
         }
         for (const e of entries) {
           const entry = typeof e == "string" ? _`${e}` : _`{validate: ${e.validateName}}`
