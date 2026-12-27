@@ -74,11 +74,7 @@ function resourceBindings(
     bindings.push(anchor, env)
     envs.push(env)
   }
-  for (const env of envs) {
-    if (env.validate || resource.validators.get(env.schema) !== env) continue
-    resource.validators.delete(env.schema)
-    compileSchema.call(it.self, env)
-  }
+  for (const env of envs) if (!env.validate) compileSchema.call(it.self, env)
   return bindings
 }
 

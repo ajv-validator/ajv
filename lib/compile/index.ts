@@ -115,9 +115,9 @@ export class SchemaEnv implements SchemaEnvArgs {
 
 // Compiles schema in SchemaEnv
 export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
-  const validators = sch.root.resources?.get(normalizeId(sch.baseId))?.validators
+  const validators = resourceValidators(sch)
   const cached = validators?.get(sch.schema)
-  if (cached) {
+  if (cached?.validate) {
     sch.validate = cached.validate
     sch.validateName = cached.validateName
     return cached
@@ -257,7 +257,12 @@ export function resolveRef(
 
 function inlineOrCompile(this: Ajv, sch: SchemaEnv, forceCompile?: boolean): AnySchema | SchemaEnv {
   if (!forceCompile && canInline(sch.schema, this.opts)) return sch.schema
-  return sch.validate ? sch : compileSchema.call(this, sch)
+  if (sch.validate) return sch
+  return resourceValidators(sch)?.get(sch.schema) || compileSchema.call(this, sch)
+}
+
+function resourceValidators(sch: SchemaEnv): Map<AnySchema, SchemaEnv> | undefined {
+  return sch.root.resources?.get(normalizeId(sch.baseId))?.validators
 }
 
 function canInline(schema: AnySchema, {inlineRefs, fullDynamicRefs}: InstanceOptions): boolean {

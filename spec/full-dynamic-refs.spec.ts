@@ -684,6 +684,28 @@ describe("fullDynamicRefs", () => {
     }
   })
 
+  it("gets an anchor from a keyword while another anchor of its resource compiles", () => {
+    const ajv = new Ajv2020(options)
+    ajv.addKeyword({
+      keyword: "sameAs",
+      schemaType: "string",
+      compile: (uri: string) => {
+        const target = ajv.getSchema(uri)!
+        return (data: unknown) => target(data) as boolean
+      },
+    })
+    const validate = ajv.compile({
+      $id: "https://example.com/lookup",
+      $defs: {
+        first: {$dynamicAnchor: "first", sameAs: "https://example.com/lookup#/$defs/second"},
+        second: {$dynamicAnchor: "second", type: "string"},
+      },
+      $ref: "#/$defs/first",
+    })
+    assert.strictEqual(validate("a"), true)
+    assert.strictEqual(validate(1), false)
+  })
+
   it("rejects duplicate anchors within one resource", () => {
     assert.throws(
       () =>
