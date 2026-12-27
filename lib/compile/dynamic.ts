@@ -33,12 +33,7 @@ export function enterDynamicResource(it: SchemaObjCxt): void {
     gen.if(
       or(...missing),
       () => {
-        gen.assign(scope, emptyObj(gen))
-        gen.forIn("anchor", parent, (anchor) => {
-          gen.if(isOwnProperty(gen, parent, anchor), () => {
-            gen.assign(_`${scope}[${anchor}]`, _`${parent}[${anchor}]`)
-          })
-        })
+        gen.assign(scope, _`Object.assign(${emptyObj(gen)}, ${parent})`)
         for (const [anchor, schema] of anchors) {
           const target = _`${scope}${getProperty(anchor)}`
           gen.if(or(not(isOwnProperty(gen, scope, anchor)), _`${target} === undefined`), () =>
