@@ -571,6 +571,29 @@ describe("fullDynamicRefs", () => {
     assert.strictEqual(outer({a: {b: 1, c: 2}}), false)
   })
 
+  it("binds only the anchors of a resource that an enclosing resource does not bind", () => {
+    const schema = {
+      $id: "https://example.com/outer",
+      $defs: {
+        b: {$dynamicAnchor: "b", type: "string"},
+        inner: {
+          $id: "inner",
+          $defs: {
+            a: {$dynamicAnchor: "a", type: "number"},
+            b: {$dynamicAnchor: "b", type: "number"},
+          },
+          properties: {a: {$dynamicRef: "#a"}, b: {$dynamicRef: "#b"}},
+        },
+      },
+      $ref: "inner",
+    }
+    for (const validate of validators(new Ajv2020(options), schema)) {
+      assert.strictEqual(validate({a: 1, b: "x"}), true)
+      assert.strictEqual(validate({a: "x"}), false)
+      assert.strictEqual(validate({b: 1}), false)
+    }
+  })
+
   it("rejects duplicate anchors within one resource", () => {
     assert.throws(
       () =>
