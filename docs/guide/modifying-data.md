@@ -32,7 +32,7 @@ It is strongly recommended to always put user-defined keywords that can mutate d
 
 ## Removing additional properties
 
-With [option `removeAdditional`](./api.md#options) (added by [andyscott](https://github.com/andyscott)) you can filter data during the validation.
+With [option `removeAdditional`](../options.md#removeadditional) (added by [andyscott](https://github.com/andyscott)) you can filter data during the validation.
 
 This option modifies original data.
 
@@ -154,7 +154,7 @@ See [discriminator](../json-schema.md#discriminator) keyword.
 
 ## Assigning defaults
 
-With [option `useDefaults`](./options.md#options) Ajv will assign values from `default` keyword in the schemas of `properties` and `items` (when it is the array of schemas) to the missing properties and items.
+With [option `useDefaults`](../options.md#usedefaults) Ajv will assign values from `default` keyword in the schemas of `properties` and `items` (when it is the array of schemas) to the missing properties and items.
 
 With the option value `"empty"` properties and items equal to `null` or `""` (empty string) will be considered missing and assigned defaults.
 

@@ -122,7 +122,7 @@ CLI is available as a separate npm package [ajv-cli](https://github.com/ajv-vali
 It supports:
 
 - compiling JSON Schemas to test their validity
-- generating [standalone validation code](./docs/standalone.md) that exports validation function(s)
+- generating [standalone validation code](../standalone.md) that exports validation function(s)
 - migrating schemas to draft-07 and draft-2019-09 (using [json-schema-migrate](https://github.com/epoberezkin/json-schema-migrate))
 - validating data file(s) against JSON Schema
 - testing expected validity of data against JSON Schema
