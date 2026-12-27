@@ -835,6 +835,13 @@ function checkKeyword(this: Ajv, keyword: string | string[], def?: KeywordDefini
   if (def.$data && !("code" in def || "validate" in def)) {
     throw new Error('$data keyword must have "code" or "validate" function')
   }
+  for (const kwd of (def.implements ?? []).concat(keyword)) {
+    if (kwd in Object.prototype) {
+      throw new Error(
+        `Keyword ${kwd} is a property of Object.prototype and cannot be used in a definition`
+      )
+    }
+  }
 }
 
 function addRule(
