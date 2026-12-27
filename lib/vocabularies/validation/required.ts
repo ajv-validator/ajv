@@ -9,7 +9,7 @@ import {
   isObjectPrototypeName,
   allSchemaProperties,
 } from "../code"
-import {_, str, nil, not, Name, Code} from "../../compile/codegen"
+import {_, str, nil, not, stringify, Name, Code} from "../../compile/codegen"
 import {checkStrictMode} from "../../compile/util"
 
 export type RequiredError = ErrorObject<
@@ -33,8 +33,10 @@ const def: CodeKeywordDefinition = {
     const {gen, schema, schemaCode, data, $data, it} = cxt
     const {opts} = it
     if (!$data && schema.length === 0) return
-    const useLoop =
-      schema.length >= opts.loopRequired && !(schema as string[]).some(isObjectPrototypeName)
+    const useLoop = schema.length >= opts.loopRequired
+    const ownNames = useLoop ? [...new Set((schema as string[]).filter(isObjectPrototypeName))] : []
+    let loopNames = schemaCode as Code
+    if (ownNames.length) loopNames = otherNames()
     if (it.allErrors) allErrorsMode()
     else exitOnErrorMode()
 
@@ -50,8 +52,17 @@ const def: CodeKeywordDefinition = {
       }
     }
 
+    function otherNames(): Name {
+      const names = (schema as string[]).filter((p) => !isObjectPrototypeName(p))
+      return gen.scopeValue(
+        "schema",
+        opts.code.source === true ? {ref: names, code: stringify(names)} : {ref: names}
+      )
+    }
+
     function allErrorsMode(): void {
       if (useLoop || $data) {
+        for (const prop of ownNames) checkReportMissingProp(cxt, prop)
         cxt.block$data(nil, loopAllRequired)
       } else {
         for (const prop of schema) {
@@ -63,6 +74,11 @@ const def: CodeKeywordDefinition = {
     function exitOnErrorMode(): void {
       const missing = gen.let("missing")
       if (useLoop || $data) {
+        if (ownNames.length) {
+          gen.if(checkMissingProp(cxt, ownNames, missing))
+          reportMissingProp(cxt, missing)
+          gen.else()
+        }
         const valid = gen.let("valid", true)
         cxt.block$data(valid, () => loopUntilMissing(missing, valid))
         cxt.ok(valid)
@@ -74,7 +90,7 @@ const def: CodeKeywordDefinition = {
     }
 
     function loopAllRequired(): void {
-      gen.forOf("prop", schemaCode as Code, (prop) => {
+      gen.forOf("prop", loopNames, (prop) => {
         cxt.setParams({missingProperty: prop})
         gen.if(noPropertyInData(gen, data, prop, opts.ownProperties), () => cxt.error())
       })
@@ -84,7 +100,7 @@ const def: CodeKeywordDefinition = {
       cxt.setParams({missingProperty: missing})
       gen.forOf(
         missing,
-        schemaCode as Code,
+        loopNames,
         () => {
           gen.assign(valid, propertyInData(gen, data, missing, opts.ownProperties))
           gen.if(not(valid), () => {
