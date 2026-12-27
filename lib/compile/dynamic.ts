@@ -5,7 +5,7 @@ import N from "./names"
 import {isOwnProperty} from "../vocabularies/code"
 import {normalizeId} from "./resolve"
 import {emptyObj} from "./util"
-import {getValidateCode} from "../vocabularies/core/ref"
+import {getValidate} from "../vocabularies/core/ref"
 
 export interface SchemaResource {
   baseId: string
@@ -69,5 +69,5 @@ function anchorValidator(
       meta: it.schemaEnv.root.meta,
     })
   )
-  return getValidateCode(it.gen, env)
+  return getValidate(it, env)
 }
