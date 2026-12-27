@@ -325,27 +325,13 @@ By default methods `compile` and `validate` add schemas to the instance if they 
 
 ### fullDynamicRefs
 
-Enable complete dynamic-reference resolution for draft-2020-12 (`Ajv2020`) and recursive-reference resolution for draft-2019-09 (`Ajv2019`). The default is `false`, preserving the existing behavior and generated validation code, including its known reference-resolution limitations.
-
-When enabled, Ajv resolves initial reference targets before applying dynamic scope, discovers anchors throughout each schema resource, and keeps bindings local to the active evaluation path. This supports nested `$dynamicAnchor` declarations, external URI `$dynamicRef` targets, and recursive references across nested resource boundaries.
+Resolve `$dynamicRef` (`Ajv2020`) and `$recursiveRef` (`Ajv2019`) as the JSON Schema specifications define. Without this option, `$dynamicAnchor` and `$recursiveAnchor` apply only in the schema root, and `$dynamicRef` and `$recursiveRef` can only be hash fragments. Use it for OpenAPI 3.1 schemas:
 
 ```javascript
-const Ajv2020 = require("ajv/dist/2020")
 const ajv = new Ajv2020({fullDynamicRefs: true})
 ```
 
-Enable this option when validating OpenAPI schemas that depend on nested dynamic anchors, including the OpenAPI `schema-base` schemas. The document schema alone does not validate Schema Object keywords; use the corresponding `schema-base` and register its referenced dialect and vocabulary schemas when those checks are required.
-
-The option adds schema-resource indexing during registration and scope management during validation. Measure compilation and validation costs against your own schemas before enabling it. Async callers can use synchronous dynamic-reference targets. Compilation fails for an async schema that declares `$dynamicAnchor` or `$recursiveAnchor: true` in a compiled schema resource, also when no reference uses it, and for an async target of `$dynamicRef` or `$recursiveRef`, also when the reference is a JSON pointer or `#`. The option does not change validation behavior in draft-07 or JTD and does not implement future JSON Schema dialects. The added compiler code increases browser bundle size even when the option is disabled.
-
-The option also changes how `$ref` is resolved and compiled:
-
-- `$anchor` and `$dynamicAnchor` in the root schema are registered like those in subschemas, so `$ref: "#name"` can reference the root, and a subschema anchor with the same name in the same schema resource is an error.
-- A JSON-pointer `$ref` to a schema in which `$ref` is the only keyword with an Ajv keyword definition applies that schema instead of resolving to the target of its `$ref`, so that its schema resource is part of the dynamic scope. Keywords without a definition, such as `title` and `$defs`, are not counted; `$comment` and `$dynamicAnchor` are.
-- A reference to the root schema, such as `$ref: "#"` in a schema without `$id`, applies the root schema also when its ID is not registered to it, as with `addUsedSchema: false` or after another schema without `$id` is added.
-- A reference target is inlined only when it is in the schema resource of the referencing schema, contains none of `$ref`, `$dynamicRef`, `$dynamicAnchor`, `$recursiveRef` and `$recursiveAnchor`, and is within the `inlineRefs` limit. Other targets are compiled as separate functions, so that their keywords, macro and custom keywords included, are applied with the base URI and dynamic scope of their own schema resource, whatever the `inlineRefs` setting.
-
-For custom keywords and compiler extensions, enabling this option can change when anchor schemas are compiled, including anchors in subschemas that validation has not visited. References to the same schema within a resource can share a compiled validator. Extensions must not depend on a particular compilation order, compilation count, or mutation of a caller's `dynamicAnchors` object. The generated scope keeps outer bindings without changing that object.
+The option makes compilation, and validation of schemas with dynamic anchors, slower. With it, an async schema cannot declare `$dynamicAnchor` or `$recursiveAnchor: true` or be the target of a dynamic reference; `$ref: "#name"` can reference an anchor of the root schema; and a `$ref` to a schema whose only keyword is `$ref` applies that schema in its own resource.
 
 ### inlineRefs
 

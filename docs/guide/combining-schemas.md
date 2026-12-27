@@ -114,14 +114,14 @@ const validate = ajv.getSchema("https://example.com/strict-tree")
 
 See [dynamic-refs](https://github.com/ajv-validator/ajv/blob/master/spec/dynamic-ref.spec.ts) test for the example using `$dynamicAnchor`/`$dynamicRef`.
 
-By default, Ajv retains its original dynamic-reference implementation with these limitations:
+At the moment Ajv implements the spec for dynamic recursive references with these limitations:
 
 - `$recursiveAnchor`/`$dynamicAnchor` can only be used in the schema root.
 - `$recursiveRef`/`$dynamicRef` can only be hash fragments, without URI.
 
-Use [`fullDynamicRefs: true`](../options.md#fulldynamicrefs) with `Ajv2020` or `Ajv2019` for complete reference resolution under their published specifications. This enables nested dynamic anchors, URI-based dynamic references, and correct recursive-reference resource boundaries. It is opt-in because resource indexing and runtime scope management can increase compilation and validation costs. With this option, `$recursiveAnchor: true` applies in any subschema on the evaluation path, as draft-2019-09 specifies: `$recursiveRef` uses the base URI of the outermost such schema, which for a subschema without `$id` is the URI of its schema resource.
+Option [fullDynamicRefs](../options.md#fulldynamicrefs) removes these limitations.
 
-Ajv does not support dynamic references to [asynchronous validators](#asynchronous-validation) (Ajv extension). The default implementation assumes referenced schemas are synchronous without a validation-time check. With `fullDynamicRefs` enabled, async callers can reference synchronous targets. Compilation fails for an async schema that declares `$dynamicAnchor` or `$recursiveAnchor: true` in a compiled schema resource, also when no reference uses it, and for an async target of `$dynamicRef` or `$recursiveRef`, also when the reference is a JSON pointer or `#`.
+Ajv also does not support dynamic references in [asynchronous schemas](#asynchronous-validation) (Ajv extension) - it is assumed that the referenced schema is synchronous, and there is no validation-time check for it.
 
 ## $data reference
 
