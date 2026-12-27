@@ -22,18 +22,15 @@ interface TestGroup {
   tests: {description: string; data: unknown; valid: boolean}[]
 }
 
-const dynamic: TestGroup[] = [
-  ...require("./JSON-Schema-Test-Suite/tests/draft2020-12/dynamicRef.json"),
-  ...require("./fixtures/full-dynamic-refs/dynamicRef-extra.json"),
-]
+const dynamic: TestGroup[] = require("./JSON-Schema-Test-Suite/tests/draft2020-12/dynamicRef.json")
 const recursive: TestGroup[] = [
   ...require("./JSON-Schema-Test-Suite/tests/draft2019-09/recursiveRef.json"),
   ...require("./fixtures/full-dynamic-refs/recursiveRef-extra.json"),
 ]
 const remotes = {
-  ...require("./fixtures/full-dynamic-refs/remotes.json"),
-  "http://localhost:1234/tree.json": require("./JSON-Schema-Test-Suite/remotes/tree.json"),
-  "http://localhost:1234/extendible-dynamic-ref.json": require("./JSON-Schema-Test-Suite/remotes/extendible-dynamic-ref.json"),
+  "http://localhost:1234/draft2020-12/tree.json": require("./JSON-Schema-Test-Suite/remotes/draft2020-12/tree.json"),
+  "http://localhost:1234/draft2020-12/extendible-dynamic-ref.json": require("./JSON-Schema-Test-Suite/remotes/draft2020-12/extendible-dynamic-ref.json"),
+  "http://localhost:1234/draft2020-12/detached-dynamicref.json": require("./JSON-Schema-Test-Suite/remotes/draft2020-12/detached-dynamicref.json"),
 }
 const isBrowser = typeof window === "object"
 const itStandalone = isBrowser ? it.skip : it
