@@ -24,7 +24,7 @@ function bindMissing(parent: DynamicScope, anchors: Bindings, start: number): Dy
 }
 
 function isBound(scope: DynamicScope, anchor: string): boolean {
-  return Object.prototype.hasOwnProperty.call(scope, anchor) && scope[anchor] !== undefined
+  return Object.prototype.hasOwnProperty.call(scope, anchor) && !!scope[anchor]
 }
 
 bindAnchors.code = 'require("ajv/dist/runtime/dynamicScope").default'

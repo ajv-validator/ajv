@@ -54,9 +54,11 @@ function bindCode(gen: CodeGen, scope: Name, bindings: Bindings): Code {
   const table = gen.scopeValue("anchors", {ref: bindings})
   const call = _`${useFunc(gen, bindAnchors)}(${scope}, ${table})`
   if (bindings.length > 2) return call
-  const anchor = bindings[0] as string
-  const value = _`${scope}${getProperty(anchor)}`
-  return _`${isOwnProperty(gen, scope, anchor)} && ${value} !== undefined ? ${scope} : ${call}`
+  return _`${boundAnchor(gen, scope, bindings[0] as string)} ? ${scope} : ${call}`
+}
+
+export function boundAnchor(gen: CodeGen, scope: Name, anchor: string): Code {
+  return _`${isOwnProperty(gen, scope, anchor)} && ${scope}${getProperty(anchor)}`
 }
 
 function resourceBindings(

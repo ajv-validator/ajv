@@ -5,7 +5,7 @@ import N from "../../compile/names"
 import {callRef, getValidate} from "../core/ref"
 import {resolveRef, SchemaEnv} from "../../compile"
 import MissingRefError from "../../compile/ref_error"
-import {isOwnProperty} from "../code"
+import {boundAnchor} from "../../compile/dynamic"
 
 const def: CodeKeywordDefinition = {
   keyword: "$dynamicRef",
@@ -69,8 +69,7 @@ function fullDynamicRef(cxt: KeywordCxt, ref: string): void {
   }
   if (anchor === undefined) return callRef(cxt, validate, target, target.$async)
   if (target.$async) throw new Error("async dynamic references are not supported")
-  const scope = it.dynamicScope || N.dynamicAnchors
-  const bound = _`${isOwnProperty(gen, scope, anchor)} && ${scope}${getProperty(anchor)}`
+  const bound = boundAnchor(gen, it.dynamicScope || N.dynamicAnchors, anchor)
   const selected = gen.var("dynamicRef")
   gen.if(_`${selected} === undefined`, () => gen.assign(selected, _`${bound} || ${validate}`))
   callRef(cxt, selected)
