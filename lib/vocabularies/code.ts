@@ -1,4 +1,5 @@
 import type {AnySchema, SchemaMap} from "../types"
+import type {InstanceOptions} from "../core"
 import type {SchemaCxt} from "../compile"
 import type {KeywordCxt} from "../compile/validate"
 import {CodeGen, _, and, or, not, nil, strConcat, getProperty, Code, Name} from "../compile/codegen"
@@ -7,7 +8,7 @@ import N from "../compile/names"
 import {useFunc} from "../compile/util"
 export function checkReportMissingProp(cxt: KeywordCxt, prop: string): void {
   const {gen, data, it} = cxt
-  gen.if(noPropertyInData(gen, data, prop, it.opts.ownProperties), () => {
+  gen.if(noPropertyInData(gen, data, prop, it.opts), () => {
     cxt.setParams({missingProperty: _`${prop}`}, true)
     cxt.error()
   })
@@ -20,7 +21,7 @@ export function checkMissingProp(
 ): Code {
   return or(
     ...properties.map((prop) =>
-      and(noPropertyInData(gen, data, prop, opts.ownProperties), _`${missing} = ${prop}`)
+      and(noPropertyInData(gen, data, prop, opts), _`${missing} = ${prop}`)
     )
   )
 }
@@ -42,33 +43,27 @@ export function isOwnProperty(gen: CodeGen, data: Name, property: Name | string)
   return _`${hasPropFunc(gen)}.call(${data}, ${property})`
 }
 
-const OBJECT_PROTOTYPE_NAMES = new Set([
-  "constructor",
-  "toString",
-  "toLocaleString",
-  "valueOf",
-  "hasOwnProperty",
-  "isPrototypeOf",
-  "propertyIsEnumerable",
-  "__proto__",
-  "__defineGetter__",
-  "__defineSetter__",
-  "__lookupGetter__",
-  "__lookupSetter__",
-])
+export function protoNames({protoProperties}: InstanceOptions): string[] {
+  return protoProperties ?? Object.getOwnPropertyNames(Object.prototype)
+}
 
-export function isObjectPrototypeName(property: Name | string): boolean {
-  return typeof property == "string" && OBJECT_PROTOTYPE_NAMES.has(property)
+export function requiresOwnProperty(
+  {ownProperties, protoProperties}: InstanceOptions,
+  property: Name | string
+): boolean {
+  if (ownProperties) return true
+  if (typeof property != "string") return false
+  return protoProperties ? protoProperties.includes(property) : property in Object.prototype
 }
 
 export function propertyInData(
   gen: CodeGen,
   data: Name,
   property: Name | string,
-  ownProperties?: boolean
+  opts: InstanceOptions
 ): Code {
   const cond = _`${data}${getProperty(property)} !== undefined`
-  const own = ownProperties || isObjectPrototypeName(property)
+  const own = requiresOwnProperty(opts, property)
   return own ? _`${cond} && ${isOwnProperty(gen, data, property)}` : cond
 }
 
@@ -76,10 +71,10 @@ export function noPropertyInData(
   gen: CodeGen,
   data: Name,
   property: Name | string,
-  ownProperties?: boolean
+  opts: InstanceOptions
 ): Code {
   const cond = _`${data}${getProperty(property)} === undefined`
-  const own = ownProperties || isObjectPrototypeName(property)
+  const own = requiresOwnProperty(opts, property)
   return own ? or(cond, not(isOwnProperty(gen, data, property))) : cond
 }
 

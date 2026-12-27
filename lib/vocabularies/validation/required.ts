@@ -6,7 +6,7 @@ import {
   reportMissingProp,
   propertyInData,
   noPropertyInData,
-  isObjectPrototypeName,
+  protoNames,
   allSchemaProperties,
 } from "../code"
 import {_, str, nil, not, stringify, Name, Code} from "../../compile/codegen"
@@ -34,17 +34,26 @@ const def: CodeKeywordDefinition = {
     const {opts} = it
     if (!$data && schema.length === 0) return
     const useLoop = schema.length >= opts.loopRequired
-    const ownNames = useLoop ? [...new Set((schema as string[]).filter(isObjectPrototypeName))] : []
+    let checkedNames: string[] = useLoop || $data ? [] : schema
     let loopNames = schemaCode as Code
-    if (ownNames.length) loopNames = otherNames()
+    if (useLoop && !opts.ownProperties) {
+      checkedNames = protoNames(opts).filter((p) => (schema as string[]).includes(p))
+      if (checkedNames.length) {
+        const names = (schema as string[]).filter((p) => !checkedNames.includes(p))
+        loopNames = gen.scopeValue(
+          "schema",
+          opts.code.source === true ? {ref: names, code: stringify(names)} : {ref: names}
+        )
+      }
+    }
     if (it.allErrors) allErrorsMode()
     else exitOnErrorMode()
 
     if (opts.strictRequired) {
-      const props = allSchemaProperties(cxt.parentSchema.properties)
+      const props = new Set(allSchemaProperties(cxt.parentSchema.properties))
       const {definedProperties} = cxt.it
       for (const requiredKey of schema) {
-        if (!props.includes(requiredKey) && !definedProperties.has(requiredKey)) {
+        if (!props.has(requiredKey) && !definedProperties.has(requiredKey)) {
           const schemaPath = it.schemaEnv.baseId + it.errSchemaPath
           const msg = `required property "${requiredKey}" is not defined at "${schemaPath}" (strictRequired)`
           checkStrictMode(it, msg, it.opts.strictRequired)
@@ -52,47 +61,31 @@ const def: CodeKeywordDefinition = {
       }
     }
 
-    function otherNames(): Name {
-      const names = (schema as string[]).filter((p) => !isObjectPrototypeName(p))
-      return gen.scopeValue(
-        "schema",
-        opts.code.source === true ? {ref: names, code: stringify(names)} : {ref: names}
-      )
-    }
-
     function allErrorsMode(): void {
-      if (useLoop || $data) {
-        for (const prop of ownNames) checkReportMissingProp(cxt, prop)
-        cxt.block$data(nil, loopAllRequired)
-      } else {
-        for (const prop of schema) {
-          checkReportMissingProp(cxt, prop)
-        }
+      for (const prop of checkedNames) {
+        checkReportMissingProp(cxt, prop)
       }
+      if (useLoop || $data) cxt.block$data(nil, loopAllRequired)
     }
 
     function exitOnErrorMode(): void {
       const missing = gen.let("missing")
+      if (checkedNames.length) {
+        gen.if(checkMissingProp(cxt, checkedNames, missing))
+        reportMissingProp(cxt, missing)
+        gen.else()
+      }
       if (useLoop || $data) {
-        if (ownNames.length) {
-          gen.if(checkMissingProp(cxt, ownNames, missing))
-          reportMissingProp(cxt, missing)
-          gen.else()
-        }
         const valid = gen.let("valid", true)
         cxt.block$data(valid, () => loopUntilMissing(missing, valid))
         cxt.ok(valid)
-      } else {
-        gen.if(checkMissingProp(cxt, schema, missing))
-        reportMissingProp(cxt, missing)
-        gen.else()
       }
     }
 
     function loopAllRequired(): void {
       gen.forOf("prop", loopNames, (prop) => {
         cxt.setParams({missingProperty: prop})
-        gen.if(noPropertyInData(gen, data, prop, opts.ownProperties), () => cxt.error())
+        gen.if(noPropertyInData(gen, data, prop, opts), () => cxt.error())
       })
     }
 
@@ -102,7 +95,7 @@ const def: CodeKeywordDefinition = {
         missing,
         loopNames,
         () => {
-          gen.assign(valid, propertyInData(gen, data, missing, opts.ownProperties))
+          gen.assign(valid, propertyInData(gen, data, missing, opts))
           gen.if(not(valid), () => {
             cxt.error()
             gen.break()

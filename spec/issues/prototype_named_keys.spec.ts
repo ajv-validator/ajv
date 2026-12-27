@@ -7,20 +7,23 @@ import getAjvInstances from "../ajv_instances"
 import {withStandalone} from "../ajv_standalone"
 import * as assert from "assert"
 
-const names = Object.getOwnPropertyNames(Object.prototype).filter((n) => n !== "should")
-const options = {allErrors: true, ownProperties: true, inlineRefs: false, code: {es5: true}}
+const names = Object.getOwnPropertyNames(Object.prototype)
 const own = (name: string, value: unknown): Record<string, unknown> => ({[name]: value})
 
 describe("data keys named like Object.prototype members", function () {
   let ajvs: (AjvCore | AjvPack)[]
-  let jtdAjvs: (AjvCore | AjvPack)[]
 
   this.timeout(20000)
 
   before(() => {
-    const extra = {loopRequired: 1, useDefaults: true, $data: true}
-    ajvs = withStandalone(getAjvInstances(_Ajv2020, options, extra))
-    jtdAjvs = withStandalone(getAjvInstances(_AjvJTD, options))
+    ajvs = withStandalone(
+      getAjvInstances(_Ajv2020, {
+        allErrors: true,
+        ownProperties: true,
+        inlineRefs: false,
+        code: {es5: true},
+      })
+    )
   })
 
   describe("unevaluatedProperties", () => {
@@ -234,9 +237,23 @@ describe("data keys named like Object.prototype members", function () {
   })
 
   describe("keywords naming them", () => {
-    it("should require them only when own", () => {
+    const options = {allErrors: true, ownProperties: true, inlineRefs: false, code: {es5: true}}
+    let keywordAjvs: (AjvCore | AjvPack)[]
+    let loopAjvs: (AjvCore | AjvPack)[]
+    let jtdAjvs: (AjvCore | AjvPack)[]
+
+    before(() => {
+      const extra = {useDefaults: true, $data: true}
+      keywordAjvs = withStandalone(getAjvInstances(_Ajv2020, options, extra))
+      loopAjvs = withStandalone(getAjvInstances(_Ajv2020, options, {loopRequired: 1}))
+      jtdAjvs = withStandalone(getAjvInstances(_AjvJTD, options))
+    })
+
+    it("should require them only when own, in unrolled and looped lists", () => {
       for (const name of names) {
-        for (const validate of compile({type: "object", required: ["a", name]})) {
+        const schema: AnySchemaObject = {type: "object", required: ["a", name]}
+        const looped = loopAjvs.map((ajv) => ajv.compile(schema))
+        for (const validate of [...compileKeywords(schema), ...looped]) {
           assert.strictEqual(validate({a: 1}), false, name)
           assert.strictEqual(validate.errors?.[0].params.missingProperty, name)
           assert.strictEqual(validate(own(name, 1)), false, name)
@@ -259,7 +276,8 @@ describe("data keys named like Object.prototype members", function () {
 
     it("should apply properties to them only when own, apart from ignored __proto__", () => {
       for (const name of names.filter((n) => n !== "__proto__")) {
-        for (const validate of compile({type: "object", properties: {[name]: {type: "number"}}})) {
+        const schema = {type: "object", properties: {[name]: {type: "number"}}}
+        for (const validate of compileKeywords(schema)) {
           assert.strictEqual(validate({}), true, name)
           assert.strictEqual(validate(own(name, "x")), false, name)
           assert.strictEqual(validate(own(name, 1)), true, name)
@@ -271,7 +289,7 @@ describe("data keys named like Object.prototype members", function () {
       for (const name of names) {
         const schemas = [{dependentRequired: {[name]: ["a"]}}, {dependentSchemas: {[name]: false}}]
         for (const schema of schemas) {
-          for (const validate of compile({type: "object", ...schema})) {
+          for (const validate of compileKeywords({type: "object", ...schema})) {
             assert.strictEqual(validate({}), true, name)
             assert.strictEqual(validate(own(name, 1)), false, name)
           }
@@ -282,7 +300,7 @@ describe("data keys named like Object.prototype members", function () {
     it("should assign their defaults when not own, apart from ignored __proto__", () => {
       for (const name of names.filter((n) => n !== "__proto__")) {
         const schema = {type: "object", properties: {[name]: {type: "string", default: "x"}}}
-        for (const validate of compile(schema)) {
+        for (const validate of compileKeywords(schema)) {
           const data = {}
           assert.strictEqual(validate(data), true, name)
           assert.strictEqual(Object.getOwnPropertyDescriptor(data, name)?.value, "x", name)
@@ -292,7 +310,7 @@ describe("data keys named like Object.prototype members", function () {
 
     it("should not assign a default to __proto__", () => {
       const schema = {type: "object", properties: {["__proto__"]: {type: "object", default: {}}}}
-      for (const validate of compile(schema)) {
+      for (const validate of compileKeywords(schema)) {
         const data = Object.create(null)
         assert.strictEqual(validate(data), true)
         assert.strictEqual(Object.getOwnPropertyNames(data).length, 0)
@@ -308,7 +326,7 @@ describe("data keys named like Object.prototype members", function () {
           type: "object",
           properties: {a: {type: "number", maximum: {$data: `1/${name}`}}},
         }
-        for (const validate of compile(schema)) {
+        for (const validate of compileKeywords(schema)) {
           assert.strictEqual(validate({a: 5}), true, name)
           assert.strictEqual(validate({a: 5, ...own(name, 3)}), false, name)
           assert.strictEqual(validate({a: 5, ...own(name, 6)}), true, name)
@@ -353,6 +371,10 @@ describe("data keys named like Object.prototype members", function () {
         }
       }
     })
+
+    function compileKeywords(schema: AnySchemaObject): AnyValidateFunction[] {
+      return keywordAjvs.map((ajv) => ajv.compile(schema))
+    }
   })
 
   function compile(schema: AnySchemaObject): AnyValidateFunction[] {

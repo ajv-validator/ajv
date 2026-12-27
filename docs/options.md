@@ -60,6 +60,7 @@ const defaultOptions = {
   loopRequired: 200, // *
   loopEnum: 200, // NEW
   ownProperties: false,
+  protoProperties: undefined,
   multipleOfPrecision: undefined, // *
   messages: true, // false with JTD
   uriResolver: undefined,
@@ -346,6 +347,31 @@ By default `enum` keyword is compiled into a single expression with up to 200 al
 ### ownProperties
 
 By default Ajv iterates over all enumerable object properties; when this option is `true` only own enumerable object properties (i.e. found directly on the object rather than on its prototype) are iterated. Validation of objects is slower with this option. Contributed by @mbroadst.
+
+### protoProperties
+
+By default, when a property name in the schema is in `Object.prototype` at compilation, such as `constructor` or `toString`, Ajv treats the data property as present only when it is own. This applies to `required`, `properties`, `dependencies`, `dependentRequired`, `dependentSchemas`, defaults, `$data` references, and JTD `properties`, `optionalProperties` and `discriminator`.
+
+Pass an array of names to check exactly these names, for example when standalone code compiled in Node.js is used in a browser, where `Object.prototype` can differ. The standard names are:
+
+```javascript
+protoProperties: [
+  "constructor",
+  "toString",
+  "toLocaleString",
+  "valueOf",
+  "hasOwnProperty",
+  "isPrototypeOf",
+  "propertyIsEnumerable",
+  "__proto__",
+  "__defineGetter__",
+  "__defineSetter__",
+  "__lookupGetter__",
+  "__lookupSetter__",
+]
+```
+
+`[]` disables these checks. With `ownProperties: true` all properties are checked as own and this option has no effect; use `ownProperties` when any inherited property can be present in the environment that runs the code.
 
 ### multipleOfPrecision
 

@@ -24,11 +24,9 @@ function assignDefault(it: SchemaObjCxt, prop: string | number, defaultValue: un
   }
 
   let condition: Code = _`${childData} === undefined`
-  if (typeof prop == "string") condition = noPropertyInData(gen, data, prop)
+  if (typeof prop == "string") condition = noPropertyInData(gen, data, prop, opts)
   if (opts.useDefaults === "empty") {
     condition = _`${condition} || ${childData} === null || ${childData} === ""`
   }
-  // `${childData} === undefined` +
-  // (opts.useDefaults === "empty" ? ` || ${childData} === null || ${childData} === ""` : "")
   gen.if(condition, _`${childData} = ${stringify(defaultValue)}`)
 }
