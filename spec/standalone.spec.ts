@@ -3,7 +3,7 @@ import type {AnyValidateFunction} from "../dist/core"
 import _Ajv from "./ajv"
 import standaloneCode from "../dist/standalone"
 import ajvFormats from "ajv-formats"
-import * as requireFromString from "require-from-string"
+import requireFromString from "../dist/standalone/load"
 import {importFromStringSync} from "module-from-string"
 import * as assert from "assert"
 

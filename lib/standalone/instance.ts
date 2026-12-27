@@ -1,6 +1,6 @@
 import Ajv, {AnySchema, AnyValidateFunction, ErrorObject} from "../core"
 import standaloneCode from "."
-import * as requireFromString from "require-from-string"
+import loadFromString from "./load"
 
 export default class AjvPack {
   errors?: ErrorObject[] | null // errors from the last validation
@@ -21,7 +21,7 @@ export default class AjvPack {
   }
 
   private getStandalone<T = unknown>(v: AnyValidateFunction<T>): AnyValidateFunction<T> {
-    return requireFromString(standaloneCode(this.ajv, v)) as AnyValidateFunction<T>
+    return loadFromString(standaloneCode(this.ajv, v)) as AnyValidateFunction<T>
   }
 
   addSchema(...args: Parameters<typeof Ajv.prototype.addSchema>): AjvPack {
