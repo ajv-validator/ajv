@@ -470,6 +470,36 @@ describe("Type coercion", () => {
       validate.errors?.pop()?.keyword.should.equal("contains")
     })
   })
+  it("coerceTypes with non-finite values", () => {
+    const schema = {
+      type: "integer",
+    }
+
+    instances.forEach((_ajv) => {
+      _ajv.validate(schema, "Infinity").should.equal(false)
+      _ajv.validate(schema, "9e600").should.equal(false)
+      _ajv.validate(schema, "9E600").should.equal(false)
+
+      _ajv.validate(schema, "-Infinity").should.equal(false)
+      _ajv.validate(schema, "-9e600").should.equal(false)
+      _ajv.validate(schema, "-9E600").should.equal(false)
+    })
+  })
+  it("coerceTypes with non-finite values with number", () => {
+    const schema = {
+      type: "number",
+    }
+
+    instances.forEach((_ajv) => {
+      _ajv.validate(schema, "Infinity").should.equal(false)
+      _ajv.validate(schema, "9e600").should.equal(false)
+      _ajv.validate(schema, "9E600").should.equal(false)
+
+      _ajv.validate(schema, "-Infinity").should.equal(false)
+      _ajv.validate(schema, "-9e600").should.equal(false)
+      _ajv.validate(schema, "-9E600").should.equal(false)
+    })
+  })
 
   it("should coerce single-element arrays for nullable types (coerceTypes = array)", () => {
     const arrayInstances = [
