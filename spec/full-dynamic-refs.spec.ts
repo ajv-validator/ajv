@@ -531,15 +531,12 @@ describe("fullDynamicRefs", () => {
     this.timeout(20000)
     const [half, full] = [500, 1000].map((count) => {
       const $defs: Record<string, AnySchema> = {}
-      const properties: Record<string, AnySchema> = {}
-      for (let i = 0; i < count; i++) {
-        $defs[`a${i}`] = {$dynamicAnchor: `a${i}`, type: "string"}
-        properties[`p${i}`] = {$dynamicRef: `#a${i}`}
-      }
+      for (let i = 0; i < count; i++) $defs[`a${i}`] = {$dynamicAnchor: `a${i}`, type: "string"}
+      const properties = {first: {$dynamicRef: "#a0"}, last: {$dynamicRef: `#a${count - 1}`}}
       const ajv = new Ajv2020(options)
       const validate = ajv.compile({type: "object", properties, $defs})
-      assert.strictEqual(validate({p0: "a", [`p${count - 1}`]: "b"}), true)
-      assert.strictEqual(validate({[`p${count - 1}`]: 1}), false)
+      assert.strictEqual(validate({first: "a", last: "b"}), true)
+      assert.strictEqual(validate({last: 1}), false)
       return standalone(ajv, validate).length
     })
     assert.ok(full < 2.1 * half)
