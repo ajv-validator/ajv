@@ -4,8 +4,6 @@ import * as requireFromString from "require-from-string"
 import * as assert from "assert"
 import {stringify} from "../../dist/compile/codegen"
 
-// Values embedded in generated code are serialized as JSON, and a "__proto__" key in an
-// object literal sets the prototype instead of creating an own property.
 describe('"__proto__" keys in values embedded in generated code', () => {
   const protoData = () => JSON.parse('{"__proto__": 1}')
 

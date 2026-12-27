@@ -146,7 +146,6 @@ const PROTO_KEY = /[{,]"__proto__":/
 
 export function stringify(x: unknown): Code {
   const json = safeStringify(x)
-  // "__proto__" key in object literal would set the prototype instead of creating a property
   return new _Code(PROTO_KEY.test(json) ? `JSON.parse(${safeStringify(json)})` : json)
 }
 
