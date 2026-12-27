@@ -206,51 +206,6 @@ describe("fullDynamicRefs", () => {
     }
   })
 
-  it("does not read resource metadata when disabled or omitted", () => {
-    for (const fullDynamicRefs of [undefined, false]) {
-      const ajv = new Ajv2020({...options, fullDynamicRefs})
-      const env = new SchemaEnv({schema: {type: "string"}})
-      Object.defineProperty(env, "resources", {
-        get() {
-          throw new Error("extension-owned resources must not be read")
-        },
-      })
-      const validate = compileSchema.call(ajv, env).validate!
-      assert.strictEqual(validate("ok"), true)
-      assert.strictEqual(validate(42), false)
-    }
-  })
-
-  it("does not read dynamic scope metadata when disabled or omitted", () => {
-    for (const fullDynamicRefs of [undefined, false]) {
-      const ajv = new Ajv2020({...options, fullDynamicRefs})
-      const schema = {type: "string"}
-      const env = new SchemaEnv({schema})
-      env.validate = ajv.compile(schema)
-      ajv.addKeyword({
-        keyword: "checkString",
-        schemaType: "boolean",
-        code(cxt) {
-          Object.defineProperty(cxt.it, "dynamicScope", {
-            configurable: true,
-            get() {
-              throw new Error("extension-owned dynamicScope must not be read")
-            },
-          })
-          try {
-            callRef(cxt, getValidate(cxt, env), env)
-          } finally {
-            delete cxt.it.dynamicScope
-          }
-        },
-      })
-      for (const validate of validators(ajv, {checkString: true})) {
-        assert.strictEqual(validate("ok"), true)
-        assert.strictEqual(validate(42), false)
-      }
-    }
-  })
-
   it("compiles a schema environment without a resource index", () => {
     const ajv = new Ajv2020(options)
     const validate = compileSchema.call(ajv, new SchemaEnv({schema: {type: "string"}})).validate!

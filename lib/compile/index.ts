@@ -115,7 +115,7 @@ export class SchemaEnv implements SchemaEnvArgs {
 
 // Compiles schema in SchemaEnv
 export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
-  const validators = getResourceValidators(sch, this.opts.fullDynamicRefs)
+  const validators = sch.root.resources?.get(normalizeId(sch.baseId))?.validators
   const cached = validators?.get(sch.schema)
   if (cached) {
     sch.validate = cached.validate
@@ -225,14 +225,6 @@ function evaluatedRecord(gen: CodeGen, evaluated: Evaluated): {ref: Evaluated; c
     ref: {...rest, props: Object.assign(Object.create(nullPrototype), props)},
     code: _`Object.assign(${stringify(rest)}, {props: ${propsCode}})`,
   }
-}
-
-function getResourceValidators(
-  sch: SchemaEnv,
-  fullDynamicRefs?: boolean
-): SchemaResource["validators"] | undefined {
-  if (!fullDynamicRefs) return
-  return sch.root.resources?.get(normalizeId(sch.baseId))?.validators
 }
 
 export function resolveRef(
