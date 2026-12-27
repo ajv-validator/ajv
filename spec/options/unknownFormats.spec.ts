@@ -70,6 +70,27 @@ describe("specifying allowed unknown formats with `formats` option", () => {
     })
   })
 
+  describe('= "log"', () => {
+    it("should log a warning and ignore an unknown format", () => {
+      let warning: string | undefined
+      const ajv = new _Ajv({
+        strictSchema: "log",
+        logger: {
+          log() {},
+          warn(msg: unknown) {
+            warning = String(msg)
+          },
+          error() {},
+        },
+      })
+
+      const validate = ajv.compile({type: "string", format: "unknown"})
+
+      warning!.should.match(/unknown format/)
+      validate("anything").should.equal(true)
+    })
+  })
+
   describe("= [String]", () => {
     it("should pass schema compilation and be valid if allowed unknown format is used", () => {
       test(new _Ajv({formats: {allowed: true}}))

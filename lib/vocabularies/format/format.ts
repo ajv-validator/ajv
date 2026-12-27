@@ -80,7 +80,7 @@ const def: CodeKeywordDefinition = {
       if (fmtType === ruleType) cxt.pass(validCondition())
 
       function unknownFormat(): void {
-        if (opts.strictSchema === false) {
+        if (opts.strictSchema !== true) {
           self.logger.warn(unknownMsg())
           return
         }
