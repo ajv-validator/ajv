@@ -61,7 +61,11 @@ function resourceBindings(
   if (cached) return cached
   const bindings: Bindings = (resource[key] = [])
   for (const [anchor, schema] of anchors) bindings.push([anchor, anchorEnv(it, resource, schema)])
-  for (const [, env] of bindings) if (!env.validate) compileSchema.call(it.self, env)
+  for (const [, env] of bindings) {
+    if (env.validate || resource.validators.get(env.schema) !== env) continue
+    resource.validators.delete(env.schema)
+    compileSchema.call(it.self, env)
+  }
   return bindings
 }
 
