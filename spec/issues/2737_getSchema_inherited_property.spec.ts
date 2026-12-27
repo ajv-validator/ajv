@@ -37,13 +37,34 @@ describe("getSchema with Object.prototype property names", () => {
 
     ajv.addSchema(schema, "__proto__")
 
-    chai.expect(Object.getPrototypeOf(ajv.schemas)).to.equal(null)
-    chai.expect(Object.getPrototypeOf(ajv.refs)).to.equal(null)
+    ajv.addSchema({$id: "constructor", type: "string"})
+    ajv.validate("constructor", "bar").should.equal(true)
+    ajv.validate("constructor", 1).should.equal(false)
     chai.expect(Object.prototype.hasOwnProperty.call(ajv.schemas, "__proto__")).to.equal(true)
     const validate = ajv.getSchema("__proto__")
     chai.expect(validate).to.be.a("function")
     validate!({foo: "bar"}).should.equal(true)
     ajv.validate("__proto__", {foo: 1}).should.equal(false)
     chai.expect(ajv.getSchema("toString")).to.equal(undefined)
+  })
+})
+
+describe("$ref with Object.prototype property names", () => {
+  const names = ["toString", "constructor", "hasOwnProperty", "__proto__"]
+
+  it("should not resolve to Object.prototype members", () => {
+    const ajv = new _Ajv()
+    for (const name of names) {
+      ;(() => ajv.compile({$ref: name})).should.throw(/can't resolve reference/)
+    }
+  })
+
+  it("compileAsync should load schemas with such names", async () => {
+    for (const name of names) {
+      const ajv = new _Ajv({loadSchema: () => Promise.resolve({type: "string"})})
+      const validate = await ajv.compileAsync({$ref: name})
+      validate("a").should.equal(true)
+      validate(1).should.equal(false)
+    }
   })
 })

@@ -286,7 +286,7 @@ export default class Ajv {
   readonly formats: {[Name in string]?: AddedFormat} = Object.create(null)
   readonly RULES: ValidationRules
   readonly _compilations: Set<SchemaEnv> = new Set()
-  private readonly _loading: {[Ref in string]?: Promise<AnySchemaObject>} = {}
+  private readonly _loading: {[Ref in string]?: Promise<AnySchemaObject>} = Object.create(null)
   private readonly _cache: Map<AnySchema, SchemaEnv> = new Map()
   private readonly _metaOpts: InstanceOptions
 
