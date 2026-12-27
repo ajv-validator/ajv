@@ -29,7 +29,7 @@ const def: CodeKeywordDefinition = {
     const checkProperties =
       opts.strictSchema && !opts.allowMatchingProperties && parentSchema.properties
     const valid = gen.name("valid")
-    if (it.props !== true && !(it.props instanceof Name)) {
+    if (it.opts.unevaluated && it.props !== true && !(it.props instanceof Name)) {
       it.props = evaluatedPropsToName(gen, it.props)
     }
     const {props} = it
@@ -75,7 +75,7 @@ const def: CodeKeywordDefinition = {
             )
           }
 
-          if (it.opts.unevaluated && props !== true) {
+          if (props instanceof Name) {
             gen.assign(_`${props}[${key}]`, true)
           } else if (!alwaysValid && !it.allErrors) {
             // can short-circuit if `unevaluatedProperties` is not supported (opts.next === false)

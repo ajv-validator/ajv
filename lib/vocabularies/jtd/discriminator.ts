@@ -1,6 +1,7 @@
 import type {CodeKeywordDefinition, KeywordErrorDefinition} from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
-import {_, not, getProperty, Name} from "../../compile/codegen"
+import {_, not, getProperty, Code, Name} from "../../compile/codegen"
+import {requiresOwnProperty, isOwnProperty} from "../code"
 import {checkMetadata} from "./metadata"
 import {checkNullableObject} from "./nullable"
 import {typeErrorMessage, typeErrorParams, _JTDTypeError} from "./error"
@@ -35,7 +36,7 @@ const def: CodeKeywordDefinition = {
   error,
   code(cxt: KeywordCxt) {
     checkMetadata(cxt)
-    const {gen, data, schema, parentSchema} = cxt
+    const {gen, data, schema, parentSchema, it} = cxt
     const [valid, cond] = checkNullableObject(cxt, data)
 
     gen.if(cond)
@@ -46,7 +47,11 @@ const def: CodeKeywordDefinition = {
     cxt.ok(valid)
 
     function validateDiscriminator(): void {
-      const tag = gen.const("tag", _`${data}${getProperty(schema)}`)
+      let tagData: Code = _`${data}${getProperty(schema)}`
+      if (requiresOwnProperty(it.opts, schema)) {
+        tagData = _`${isOwnProperty(gen, data, schema)} ? ${tagData} : undefined`
+      }
+      const tag = gen.const("tag", tagData)
       gen.if(_`${tag} === undefined`)
       cxt.error(false, {discrError: DiscrError.Tag, tag})
       gen.elseIf(_`typeof ${tag} == "string"`)
