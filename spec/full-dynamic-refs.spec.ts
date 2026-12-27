@@ -251,6 +251,13 @@ describe("fullDynamicRefs", () => {
     }
   })
 
+  it("compiles a schema environment without a resource index", () => {
+    const ajv = new Ajv2020(options)
+    const validate = compileSchema.call(ajv, new SchemaEnv({schema: {type: "string"}})).validate!
+    assert.strictEqual(validate("ok"), true)
+    assert.strictEqual(validate(42), false)
+  })
+
   it("supports meta-schema registration and lookup", () => {
     const ajv = new Ajv2020(options)
     ajv.addMetaSchema(minimal, "https://example.com/meta")
@@ -731,6 +738,15 @@ describe("fullDynamicRefs", () => {
           $dynamicRef: "#item",
         }),
       /async dynamic/
+    )
+    assert.throws(
+      () =>
+        new Ajv2020(options).compile({
+          $async: true,
+          $defs: {item: {$async: true, type: "string"}},
+          $dynamicRef: "#/$defs/item",
+        }),
+      /async dynamic references are not supported/
     )
   })
 
