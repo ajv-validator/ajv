@@ -86,8 +86,8 @@ export class SchemaEnv implements SchemaEnvArgs {
   localRefs?: LocalRefs
   readonly meta?: boolean
   readonly $async?: boolean // true if the current schema is asynchronous.
-  readonly refs: SchemaRefs = {}
-  readonly dynamicAnchors: {[Ref in string]?: true} = {}
+  readonly refs: SchemaRefs = Object.create(null)
+  readonly dynamicAnchors: {[Ref in string]?: true} = Object.create(null)
   validate?: AnyValidateFunction
   validateName?: ValueScopeName
   serialize?: (data: unknown) => string
@@ -107,7 +107,6 @@ export class SchemaEnv implements SchemaEnvArgs {
     if (env.resources) this.resources = env.resources
     this.meta = env.meta
     this.$async = schema?.$async
-    this.refs = {}
   }
 }
 

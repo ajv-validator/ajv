@@ -1187,6 +1187,17 @@ describe("User-defined keywords", () => {
       }, /keyword must be string or non-empty array/)
     })
 
+    it("should throw if keyword in definition is a property of Object.prototype", () => {
+      const keywords = Object.keys(ajv.RULES.keywords)
+      should.throw(() => {
+        ajv.addKeyword({keyword: "constructor", validate: () => true})
+      }, /Keyword constructor is a property of Object.prototype/)
+      should.throw(() => {
+        ajv.addKeyword({keyword: "myKeyword", implements: ["toString"], validate: () => true})
+      }, /Keyword toString is a property of Object.prototype/)
+      Object.keys(ajv.RULES.keywords).should.eql(keywords)
+    })
+
     it("should throw if definition is passed as both parameters", () => {
       should.throw(() => {
         ajv.addKeyword({keyword: "myKeyword"}, {keyword: "myKeyword"})
