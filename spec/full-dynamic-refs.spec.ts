@@ -636,6 +636,18 @@ describe("fullDynamicRefs", () => {
     assert.strictEqual(first({schema: false}), true)
   })
 
+  it("resolves an $id under the root key of an empty string", () => {
+    const schema = {
+      $id: "https://example.com/root",
+      "": {$id: "inner", type: "string"},
+      $ref: "inner",
+    }
+    for (const validate of validators(new Ajv2020(options), schema)) {
+      assert.strictEqual(validate("a"), true)
+      assert.strictEqual(validate(1), false)
+    }
+  })
+
   it("rejects duplicate anchors within one resource", () => {
     assert.throws(
       () =>

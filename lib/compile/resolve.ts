@@ -132,7 +132,7 @@ export function getSchemaRefs(
           checkAmbiguosRef(sch, localRefs[ref], ref)
           localRefs[ref] = sch
         } else {
-          this.refs[ref] = resources ? normalizeId(fullPath) : fullPath
+          this.refs[ref] = jsonPtr ? fullPath : normalizeId(fullPath)
         }
       }
       return ref
