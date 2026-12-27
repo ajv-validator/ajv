@@ -296,14 +296,6 @@ export function resolveSchema(
   return getJsonPointer.call(this, p, schOrRef)
 }
 
-const PREVENT_SCOPE_CHANGE = new Set([
-  "properties",
-  "patternProperties",
-  "enum",
-  "dependencies",
-  "definitions",
-])
-
 function getJsonPointer(
   this: Ajv,
   parsedRef: URIComponent,
@@ -315,9 +307,9 @@ function getJsonPointer(
     const partSchema = schema[unescapeFragment(part)]
     if (partSchema === undefined) return
     schema = partSchema
-    // TODO PREVENT_SCOPE_CHANGE could be defined in keyword def?
+    // A schema map can itself have an entry named "$id".
     const schId = typeof schema === "object" && schema[this.opts.schemaId]
-    if (!PREVENT_SCOPE_CHANGE.has(part) && schId) {
+    if (typeof schId == "string") {
       baseId = resolveUrl(this.opts.uriResolver, baseId, schId)
     }
   }
