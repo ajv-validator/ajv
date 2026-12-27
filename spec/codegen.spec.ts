@@ -310,21 +310,18 @@ describe("code generation", () => {
         assertEqual(gen, "for(const x0 in xs){console.log(x0);}")
       })
 
-      it("renders `for-in` statement as `for-of` with `ownProperties` option", () => {
+      it("renders `for-in` skipping inherited properties with `ownProperties` option", () => {
         const _gen = getGen({ownProperties: true})
         _gen.forIn("x", xs, (x: Name) => _gen.code(_`console.log(${x})`))
         _gen.optimize()
-        assertEqual(_gen, "for(const x0 of Object.keys(xs)){console.log(x0);}")
+        assertEqual(_gen, "for(const x0 in xs){if(!func0.call(xs, x0)){continue;}console.log(x0);}")
       })
 
-      it("renders `for-in` statement as `for` with `ownProperties` and `es5` options", () => {
+      it("renders `for-in` statement with `var` with `ownProperties` and `es5` options", () => {
         const _gen = getGen({ownProperties: true, es5: true})
         _gen.forIn("x", xs, (x: Name) => _gen.code(_`console.log(${x})`))
         _gen.optimize()
-        assertEqual(
-          _gen,
-          "var _arr0 = Object.keys(xs);for(var _i0=0; _i0<_arr0.length; _i0++){var x0 = _arr0[_i0];console.log(x0);}"
-        )
+        assertEqual(_gen, "for(var x0 in xs){if(!func0.call(xs, x0)){continue;}console.log(x0);}")
       })
 
       const nestendFor =
