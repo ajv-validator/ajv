@@ -6,6 +6,8 @@ import {normalizeId} from "./resolve"
 import {useFunc} from "./util"
 import bindAnchors from "../runtime/dynamicScope"
 
+type Bindings = [string, SchemaEnv][]
+
 export interface SchemaResource {
   baseId: string
   schema: AnySchemaObject
@@ -16,8 +18,6 @@ export interface SchemaResource {
 }
 
 export type ResourceIndex = Map<string, SchemaResource>
-
-type Bindings = [string, SchemaEnv][]
 
 export function enterDynamicResource(it: SchemaObjCxt): void {
   const resource = it.schemaEnv.root.resources?.get(normalizeId(it.baseId))

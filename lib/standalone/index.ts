@@ -78,18 +78,17 @@ function standaloneCode(
         if (usedState(validateName) === UsedValueState.Started) return wrapper
         const vCode = validateCode(usedValues, validate?.source)
         return _`${wrapper}${_n}${vCode}`
-      } else if (n.prefix === "anchors" && Array.isArray(vRef)) {
-        let code: Code = nil
+      } else if (n.prefix === "anchors") {
+        let functions: Code = nil
         let bindings: Code = nil
-        for (const [anchor, {validate, validateName}] of vRef as [string, SchemaEnv][]) {
-          if (!validateName) throw new Error("ajv internal error")
+        for (const [anchor, {validate, validateName}] of vRef as [string, Required<SchemaEnv>][]) {
           if (usedState(validateName) !== UsedValueState.Started) {
-            code = _`${code}${validateCode(usedValues, validate?.source)}`
+            functions = _`${functions}${validateCode(usedValues, validate.source)}`
           }
           bindings = _`${bindings}[${anchor}, {validate: ${validateName}}],`
         }
         const def = ajv.opts.code.es5 ? varKinds.var : varKinds.const
-        return _`${code}${def} ${n} = [${bindings}];`
+        return _`${functions}${def} ${n} = [${bindings}];`
       }
       return undefined
     }
