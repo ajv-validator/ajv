@@ -209,6 +209,11 @@ export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
   } catch (e) {
     delete sch.validate
     delete sch.validateName
+    sch.root.resources?.forEach((resource) => {
+      resource.validators.clear()
+      delete resource.bindings
+      delete resource.recursiveBindings
+    })
     if (sourceCode) this.logger.error("Error compiling schema, function code:", sourceCode)
     // console.log("\n\n\n *** \n", sourceCode, this.opts)
     throw e

@@ -657,6 +657,25 @@ describe("fullDynamicRefs", () => {
     if (!isBrowser) assert.strictEqual(fromString(standalone(ajv, validate))("ok"), true)
   })
 
+  it("recompiles the anchors of a resource after a failed compilation", async () => {
+    const ajv = new Ajv2020({...options, loadSchema: (uri) => Promise.resolve({$id: uri})})
+    const validate = await ajv.compileAsync({
+      $id: "https://example.com/root",
+      $defs: {
+        lib: {
+          $id: "lib",
+          $defs: {
+            a: {$dynamicAnchor: "a", $ref: "https://example.com/external"},
+            b: {$dynamicAnchor: "b", properties: {x: {$dynamicRef: "#a"}}},
+          },
+        },
+      },
+      allOf: [{$ref: "lib#/$defs/a"}, {$ref: "lib#/$defs/b"}],
+    })
+    assert.strictEqual(validate({x: 1}), true)
+    if (!isBrowser) assert.strictEqual(fromString(standalone(ajv, validate))({x: 1}), true)
+  })
+
   it("loads external dynamic targets with compileAsync", async () => {
     const loads: string[] = []
     const ajv = new Ajv2020({
