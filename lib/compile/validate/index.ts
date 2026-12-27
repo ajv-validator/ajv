@@ -80,10 +80,7 @@ function destructureValCxtES5(gen: CodeGen, opts: InstanceOptions): void {
       gen.var(N.parentData, _`${N.valCxt}.${N.parentData}`)
       gen.var(N.parentDataProperty, _`${N.valCxt}.${N.parentDataProperty}`)
       gen.var(N.rootData, _`${N.valCxt}.${N.rootData}`)
-      if (opts.dynamicRef) {
-        const anchors = _`${N.valCxt}.${N.dynamicAnchors}`
-        gen.var(N.dynamicAnchors, opts.fullDynamicRefs ? _`${anchors} || {}` : anchors)
-      }
+      if (opts.dynamicRef) gen.var(N.dynamicAnchors, _`${N.valCxt}.${N.dynamicAnchors}`)
     },
     () => {
       gen.var(N.instancePath, _`""`)
