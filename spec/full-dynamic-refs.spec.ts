@@ -292,10 +292,13 @@ describe("fullDynamicRefs", () => {
         properties: dynamicFirst ? {...dynamicProperty, ...plain} : {...plain, ...dynamicProperty},
       })
       assert.strictEqual(validate({plain: "ok", dynamic: "ok"}), true)
-      assert.strictEqual(validate({plain: 42, dynamic: "ok"}), false)
-      assert.strictEqual(validate.errors?.[0].schemaPath, "#/$defs/value/type")
-      assert.strictEqual(validate({plain: "ok", dynamic: 42}), false)
-      assert.strictEqual(validate.errors?.[0].schemaPath, "#/type")
+      for (const [data, schemaPath] of [
+        [{plain: 42, dynamic: "ok"}, "#/$defs/value/type"],
+        [{plain: "ok", dynamic: 42}, "#/type"],
+      ] as const) {
+        assert.strictEqual(validate(data), false)
+        assert.strictEqual(validate.errors?.[0].schemaPath, schemaPath)
+      }
     }
   })
 
@@ -322,24 +325,33 @@ describe("fullDynamicRefs", () => {
   })
 
   it("finds discriminator tags through schemas whose only keyword is $ref", () => {
+    const discriminator = {
+      type: "object",
+      discriminator: {propertyName: "kind"},
+      required: ["kind"],
+    }
     for (const fullDynamicRefs of [false, true]) {
-      const ajv = new Ajv2020({...options, fullDynamicRefs, discriminator: true})
+      const settings = {...options, fullDynamicRefs, discriminator: true}
+      const ajv = new Ajv2020(settings)
       ajv.addSchema({$id: "https://example.com/dog", properties: {kind: {const: "dog"}}})
       for (const validate of validators(ajv, {
-        type: "object",
-        discriminator: {propertyName: "kind"},
-        required: ["kind"],
+        ...discriminator,
         oneOf: [{$ref: "#/$defs/catAlias"}, {$ref: "#/$defs/dogAlias"}],
         $defs: {
           catAlias: {$ref: "#/$defs/cat"},
           dogAlias: {$ref: "https://example.com/dog"},
-          cat: {properties: {kind: {const: "cat"}}},
+          cat: {properties: {kind: {const: "cat"}, kitten: {$ref: "#/$defs/cat"}}},
         },
       })) {
-        assert.strictEqual(validate({kind: "cat"}), true)
+        assert.strictEqual(validate({kind: "cat", kitten: {kind: "cat"}}), true)
         assert.strictEqual(validate({kind: "dog"}), true)
         assert.strictEqual(validate({kind: "cow"}), false)
       }
+      const unvalidated = new Ajv2020({...settings, validateSchema: false})
+      assert.throws(
+        () => unvalidated.compile({...discriminator, oneOf: [null]}),
+        /must have "properties\/kind"/
+      )
     }
   })
 
