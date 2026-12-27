@@ -120,6 +120,32 @@ for (const fullDynamicRefs of [false, true]) {
       dynamicRef: fullDynamicRefs
         ? {}
         : {
+            "A $dynamicRef to a $dynamicAnchor in the same schema resource behaves like a normal $ref to an $anchor":
+              ["An array of strings is valid"],
+            "A $dynamicRef to an $anchor in the same schema resource behaves like a normal $ref to an $anchor":
+              ["An array of strings is valid"],
+            "A $dynamicRef resolves to the first $dynamicAnchor still in scope that is encountered when the schema is evaluated":
+              ["An array of strings is valid"],
+            "A $dynamicRef without anchor in fragment behaves identical to $ref": [
+              "An array of numbers is valid",
+            ],
+            "A $dynamicRef with intermediate scopes that don't include a matching $dynamicAnchor does not affect dynamic scope resolution":
+              ["An array of strings is valid"],
+            "An $anchor with the same name as a $dynamicAnchor is not used for dynamic scope resolution":
+              true,
+            "A $dynamicRef without a matching $dynamicAnchor in the same schema resource behaves like a normal $ref to $anchor":
+              true,
+            "A $dynamicRef with a non-matching $dynamicAnchor in the same schema resource behaves like a normal $ref to $anchor":
+              true,
+            "A $dynamicRef that initially resolves to a schema with a matching $dynamicAnchor resolves to the first $dynamicAnchor in the dynamic scope":
+              true,
+            "A $dynamicRef that initially resolves to a schema without a matching $dynamicAnchor behaves like a normal $ref to $anchor":
+              true,
+            "multiple dynamic paths to the $dynamicRef keyword": [
+              "number list with string values",
+              "string list with number values",
+            ],
+            "after leaving a dynamic scope, it is not used by a $dynamicRef": true,
             "strict-tree schema, guards against misspelled properties": [
               "instance with misspelled field",
               "instance with correct field",
@@ -129,8 +155,27 @@ for (const fullDynamicRefs of [false, true]) {
               "incorrect extended schema",
               "correct extended schema",
             ],
+            "$ref and $dynamicAnchor are independent of order - $defs first": [
+              "correct extended schema",
+            ],
+            "$ref and $dynamicAnchor are independent of order - $ref first": [
+              "correct extended schema",
+            ],
+            "$ref to $dynamicRef finds detached $dynamicAnchor": true,
+            "$dynamicRef points to a boolean schema": ["follow $dynamicRef to a false schema"],
+            "$dynamicRef skips over intermediate resources - direct reference": [
+              "integer property passes",
+            ],
+            "$dynamicRef avoids the root of each schema, but scopes are still registered": true,
+          },
+      "optional/dynamicRef": fullDynamicRefs
+        ? {}
+        : {
+            "$dynamicRef skips over intermediate resources - pointer reference across resource boundary":
+              ["integer property passes"],
           },
       unevaluatedItems: {
+        ...(fullDynamicRefs ? {} : {"unevaluatedItems with $dynamicRef": true}),
         "unevaluatedItems depends on adjacent contains": [
           "contains passes, second item is not evaluated",
         ],
@@ -145,6 +190,7 @@ for (const fullDynamicRefs of [false, true]) {
         ],
       },
       unevaluatedProperties: {
+        ...(fullDynamicRefs ? {} : {"unevaluatedProperties with $dynamicRef": true}),
         "unevaluatedProperties with if/then/else, then not defined": [
           "when if is false and has unevaluated properties",
         ],
