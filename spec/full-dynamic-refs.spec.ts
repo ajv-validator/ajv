@@ -558,6 +558,22 @@ describe("fullDynamicRefs", () => {
     }
   })
 
+  it("compiles a subschema with $recursiveAnchor after the root of its resource", () => {
+    const ajv = new Ajv2019(options)
+    const $id = "https://example.com/recursive-subschema"
+    const root = ajv.compile({
+      $id,
+      type: "object",
+      maxProperties: 1,
+      $defs: {outer: {$recursiveAnchor: true, additionalProperties: {$recursiveRef: "#"}}},
+    })
+    const outer = ajv.getSchema(`${$id}#/$defs/outer`)!
+    assert.strictEqual(root({a: 1}), true)
+    assert.strictEqual(outer({a: {}}), true)
+    assert.strictEqual(outer({a: 1}), false)
+    assert.strictEqual(outer({a: {b: 1, c: 2}}), false)
+  })
+
   it("rejects duplicate anchors within one resource", () => {
     assert.throws(
       () =>
