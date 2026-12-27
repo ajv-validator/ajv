@@ -56,9 +56,7 @@ function fullDynamicRef(cxt: KeywordCxt, ref: string): void {
   const {it, gen, keyword} = cxt
   const target = resolveRef.call(it.self, it.schemaEnv.root, it.baseId, ref, true)
   if (!(target instanceof SchemaEnv)) throw new MissingRefError(it.opts.uriResolver, it.baseId, ref)
-  if (target.$async) {
-    throw new Error("async dynamic references are not supported")
-  }
+  if (target.$async) throw new Error("async dynamic references are not supported")
   const validate = getValidate(cxt, target)
   const {schema} = target
   const {fragment} = it.opts.uriResolver.parse(ref)
