@@ -331,7 +331,7 @@ Resolve `$dynamicRef` (`Ajv2020`) and `$recursiveRef` (`Ajv2019`) as the JSON Sc
 const ajv = new Ajv2020({fullDynamicRefs: true})
 ```
 
-The option makes compilation, and validation of schemas with dynamic anchors, slower. With it, an async schema cannot declare `$dynamicAnchor` or `$recursiveAnchor: true` or be the target of a dynamic reference; `$ref: "#name"` can reference an anchor of the root schema; and a `$ref` to a schema whose only keyword is `$ref` applies that schema in its own resource.
+The option makes compilation, and validation of schemas with dynamic anchors, slower. With it, an async schema cannot declare `$dynamicAnchor` or `$recursiveAnchor: true`; `$ref: "#name"` can reference an anchor of the root schema; and a `$ref` to a schema whose only keyword is `$ref` applies that schema in its own resource.
 
 ### inlineRefs
 

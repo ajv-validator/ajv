@@ -599,7 +599,7 @@ describe("fullDynamicRefs", () => {
     if (!isBrowser) assert.strictEqual(fromString(standalone(ajv, first))("ok"), true)
   })
 
-  it("rejects async dynamic targets explicitly", () => {
+  it("rejects async schemas with dynamic anchors", () => {
     assert.throws(
       () =>
         new Ajv2020(options).compile({
@@ -607,17 +607,40 @@ describe("fullDynamicRefs", () => {
           $defs: {item: {$async: true, $dynamicAnchor: "item", type: "string"}},
           $dynamicRef: "#item",
         }),
-      /async dynamic/
+      /async dynamic anchors are not supported/
     )
     assert.throws(
       () =>
-        new Ajv2020(options).compile({
-          $async: true,
-          $defs: {item: {$async: true, type: "string"}},
-          $dynamicRef: "#/$defs/item",
+        new Ajv2019(options).compile({
+          $defs: {item: {$async: true, $recursiveAnchor: true, type: "string"}},
+          $recursiveRef: "#/$defs/item",
         }),
       /async dynamic references are not supported/
     )
+  })
+
+  it("applies a dynamic reference to an async schema without a dynamic anchor as $ref", async () => {
+    for (const [Constructor, keyword] of [
+      [Ajv2020, "$dynamicRef"],
+      [Ajv2019, "$recursiveRef"],
+    ] as const) {
+      const schema = {
+        $async: true,
+        $defs: {item: {$async: true, type: "string"}},
+        [keyword]: "#/$defs/item",
+      }
+      for (const validate of validators(new Constructor(options), schema)) {
+        const asyncValidate = validate as unknown as AsyncValidateFunction
+        assert.strictEqual(await asyncValidate("ok"), "ok")
+        let error: any
+        try {
+          await asyncValidate(42)
+        } catch (e) {
+          error = e
+        }
+        assert.strictEqual(error.errors[0].keyword, "type")
+      }
+    }
   })
 
   it("retries anchor compilation after loading a missing dependency", async () => {

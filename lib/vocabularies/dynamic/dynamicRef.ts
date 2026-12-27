@@ -56,7 +56,6 @@ function fullDynamicRef(cxt: KeywordCxt, ref: string): void {
   const {it, gen, keyword} = cxt
   const target = resolveRef.call(it.self, it.schemaEnv.root, it.baseId, ref, true)
   if (!(target instanceof SchemaEnv)) throw new MissingRefError(it.opts.uriResolver, it.baseId, ref)
-  if (target.$async) throw new Error("async dynamic references are not supported")
   const validate = getValidate(cxt, target)
   const {schema} = target
   const {fragment} = it.opts.uriResolver.parse(ref)
@@ -68,7 +67,8 @@ function fullDynamicRef(cxt: KeywordCxt, ref: string): void {
       anchor = fragment
     }
   }
-  if (anchor === undefined) return callRef(cxt, validate, target)
+  if (anchor === undefined) return callRef(cxt, validate, target, target.$async)
+  if (target.$async) throw new Error("async dynamic references are not supported")
   const scope = it.dynamicScope || N.dynamicAnchors
   const bound = _`${isOwnProperty(gen, scope, anchor)} && ${scope}${getProperty(anchor)}`
   const selected = gen.var("dynamicRef")
