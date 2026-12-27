@@ -594,6 +594,21 @@ describe("fullDynamicRefs", () => {
     }
   })
 
+  it("binds $dynamicAnchor and $recursiveAnchor of one resource together", () => {
+    const schema = {
+      $id: "https://example.com/mixed",
+      $recursiveAnchor: true,
+      $defs: {item: {$dynamicAnchor: "item", type: "string"}},
+      type: "object",
+      properties: {child: {$recursiveRef: "#"}, item: {$dynamicRef: "#item"}},
+    }
+    for (const validate of validators(new Ajv2019(options), schema)) {
+      assert.strictEqual(validate({child: {item: "a"}, item: "b"}), true)
+      assert.strictEqual(validate({item: 1}), false)
+      assert.strictEqual(validate({child: {item: 1}}), false)
+    }
+  })
+
   it("rejects duplicate anchors within one resource", () => {
     assert.throws(
       () =>
