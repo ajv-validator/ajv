@@ -99,6 +99,29 @@ const mySchema: JSONSchemaType<MyData> & {
 
 type MyUnionData = {a: boolean} | string | number
 
+type DiscriminatedAnimal = {animal: "cat"; ears: number} | {animal: "fish"; fins: number}
+
+// @ts-expect-error oneOf branches must describe all required properties of their union member
+const incompleteDiscriminatedAnimalSchema: JSONSchemaType<DiscriminatedAnimal> = {
+  type: "object",
+  discriminator: {propertyName: "animal"},
+  oneOf: [
+    {
+      type: "object",
+      properties: {animal: {const: "cat"}},
+      required: ["animal"],
+    },
+    {
+      type: "object",
+      properties: {animal: {const: "fish"}, fins: {type: "number"}},
+      required: ["animal", "fins"],
+    },
+  ],
+  required: ["animal"],
+}
+// eslint-disable-next-line no-void
+void incompleteDiscriminatedAnimalSchema
+
 const myUnionSchema: JSONSchemaType<MyUnionData> = {
   anyOf: [
     {

@@ -11,6 +11,10 @@ export type SomeJSONSchema = UncheckedJSONSchemaType<Known, true>
 
 type UncheckedPartialSchema<T> = Partial<UncheckedJSONSchemaType<T, true>>
 
+type UncheckedOneOfSchema<T, IsPartial extends boolean> = T extends any
+  ? UncheckedJSONSchemaType<T, IsPartial>
+  : never
+
 export type PartialSchema<T> = StrictNullChecksWrapper<"PartialSchema", UncheckedPartialSchema<T>>
 
 type JSONType<T extends string, IsPartial extends boolean> = IsPartial extends true
@@ -39,7 +43,7 @@ type UncheckedJSONSchemaType<T, IsPartial extends boolean> = (
       anyOf: readonly UncheckedJSONSchemaType<T, IsPartial>[]
     }
   | {
-      oneOf: readonly UncheckedJSONSchemaType<T, IsPartial>[]
+      oneOf: readonly UncheckedOneOfSchema<T, IsPartial>[]
     }
   // this union allows for { type: (primitive)[] } style schemas
   | ({
@@ -126,7 +130,7 @@ type UncheckedJSONSchemaType<T, IsPartial extends boolean> = (
       : never) & {
       allOf?: readonly UncheckedPartialSchema<T>[]
       anyOf?: readonly UncheckedPartialSchema<T>[]
-      oneOf?: readonly UncheckedPartialSchema<T>[]
+      oneOf?: readonly UncheckedOneOfSchema<T, false>[]
       if?: UncheckedPartialSchema<T>
       then?: UncheckedPartialSchema<T>
       else?: UncheckedPartialSchema<T>
