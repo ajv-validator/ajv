@@ -53,7 +53,7 @@ const def: CodeKeywordDefinition = {
   },
 }
 
-export function getValidate(cxt: Pick<KeywordCxt, "gen">, sch: SchemaEnv): Code {
+export function getValidate(cxt: KeywordCxt, sch: SchemaEnv): Code {
   const {gen} = cxt
   return sch.validate
     ? gen.scopeValue("validate", {ref: sch.validate})

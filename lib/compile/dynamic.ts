@@ -1,60 +1,65 @@
 import type {AnySchema, AnySchemaObject} from "../types"
 import {SchemaEnv, compileSchema, SchemaObjCxt} from "."
-import {_, Code, getProperty, or, not} from "./codegen"
+import {_, Code, CodeGen} from "./codegen"
 import N from "./names"
-import {isOwnProperty} from "../vocabularies/code"
 import {normalizeId} from "./resolve"
-import {emptyObj} from "./util"
-import {getValidate} from "../vocabularies/core/ref"
+import {useFunc} from "./util"
+import bindAnchors from "../runtime/dynamicScope"
 
 export interface SchemaResource {
   baseId: string
   schema: AnySchemaObject
   anchors: Map<string, AnySchemaObject>
   validators: Map<AnySchema, SchemaEnv>
+  bindings?: Bindings
+  recursiveBindings?: Bindings
 }
 
 export type ResourceIndex = Map<string, SchemaResource>
 
+type Bindings = [string, SchemaEnv][]
+
 export function enterDynamicResource(it: SchemaObjCxt): void {
   const resource = it.schemaEnv.root.resources?.get(normalizeId(it.baseId))
   if (!resource) return
-  const anchors = new Map(resource === it.resource ? undefined : resource.anchors)
-  if (it.schema.$recursiveAnchor === true) anchors.set("", resource.schema)
-  it.resource = resource
-  if (!anchors.size) return
   const {gen} = it
   const parent = it.dynamicScope || N.dynamicAnchors
+  let entered: Code = parent
+  if (resource !== it.resource && resource.anchors.size) {
+    entered = bindCode(gen, entered, resourceBindings(it, resource, "bindings", resource.anchors))
+  }
+  if (it.schema.$recursiveAnchor === true) {
+    const bindings = resourceBindings(it, resource, "recursiveBindings", [["", resource.schema]])
+    entered = bindCode(gen, entered, bindings)
+  }
+  it.resource = resource
+  if (entered === parent) return
   const scope = gen.var("dynamicScope")
-  const missing = [...anchors.keys()].map((anchor) =>
-    or(not(isOwnProperty(gen, parent, anchor)), _`${parent}${getProperty(anchor)} === undefined`)
-  )
-  gen.if(_`${scope} === undefined`, () => {
-    gen.if(
-      or(...missing),
-      () => {
-        gen.assign(scope, _`Object.assign(${emptyObj(gen)}, ${parent})`)
-        for (const [anchor, schema] of anchors) {
-          const target = _`${scope}${getProperty(anchor)}`
-          gen.if(or(not(isOwnProperty(gen, scope, anchor)), _`${target} === undefined`), () =>
-            gen.assign(target, anchorValidator(it, resource, schema))
-          )
-        }
-      },
-      () => gen.assign(scope, parent)
-    )
-  })
+  gen.if(_`${scope} === undefined`, () => gen.assign(scope, entered))
   it.dynamicScope = scope
 }
 
-function anchorValidator(
+function bindCode(gen: CodeGen, scope: Code, bindings: Bindings): Code {
+  return _`${useFunc(gen, bindAnchors)}(${scope}, ${gen.scopeValue("anchors", {ref: bindings})})`
+}
+
+function resourceBindings(
   it: SchemaObjCxt,
   resource: SchemaResource,
-  schema: AnySchemaObject
-): Code {
+  key: "bindings" | "recursiveBindings",
+  anchors: Iterable<[string, AnySchemaObject]>
+): Bindings {
+  const cached = resource[key]
+  if (cached) return cached
+  const bindings: Bindings = (resource[key] = [])
+  for (const [anchor, schema] of anchors) bindings.push([anchor, anchorEnv(it, resource, schema)])
+  return bindings
+}
+
+function anchorEnv(it: SchemaObjCxt, resource: SchemaResource, schema: AnySchemaObject): SchemaEnv {
   if (schema.$async) throw new Error("async dynamic anchors are not supported")
-  if (schema === it.schemaEnv.schema) return it.validateName
-  const env = compileSchema.call(
+  if (schema === it.schemaEnv.schema) return it.schemaEnv
+  return compileSchema.call(
     it.self,
     new SchemaEnv({
       schema,
@@ -64,5 +69,4 @@ function anchorValidator(
       meta: it.schemaEnv.root.meta,
     })
   )
-  return getValidate(it, env)
 }

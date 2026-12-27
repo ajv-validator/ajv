@@ -84,6 +84,7 @@ const EXT_SCOPE_NAMES = new Set([
   "func",
   "obj",
   "emptyObj",
+  "anchors",
   "Error",
 ])
 

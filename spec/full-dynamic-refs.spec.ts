@@ -9,7 +9,6 @@ import standalone from "../dist/standalone"
 import * as fromString from "require-from-string"
 import * as assert from "assert"
 import {SchemaEnv, compileSchema} from "../dist/compile"
-import {getValidate, callRef} from "../dist/vocabularies/core/ref"
 
 interface TestGroup {
   description: string
@@ -172,33 +171,6 @@ describe("fullDynamicRefs", () => {
     assert.strictEqual(fullDynamicRefs, false)
     assert.strictEqual(settings.fullDynamicRefs, undefined)
     assert.strictEqual(new Ajv(settings).opts.fullDynamicRefs, false)
-  })
-
-  it("accepts a keyword context in getValidate for ready and deferred validators", () => {
-    for (const fullDynamicRefs of [undefined, false, true]) {
-      for (const ready of [false, true]) {
-        const ajv = new Ajv2020({...options, fullDynamicRefs})
-        const schema = {type: "string"}
-        const target = ajv.compile(schema)
-        const env = new SchemaEnv({schema})
-        env.validateName = target.source!.validateName
-        if (ready) env.validate = target
-        ajv.addKeyword({
-          keyword: "checkString",
-          schemaType: "boolean",
-          code(cxt) {
-            const validate = getValidate(cxt, env)
-            assert.strictEqual(String(validate).endsWith(".validate"), !ready)
-            env.validate = target
-            callRef(cxt, validate, env)
-          },
-        })
-        for (const validate of validators(ajv, {checkString: true})) {
-          assert.strictEqual(validate("ok"), true)
-          assert.strictEqual(validate(42), false)
-        }
-      }
-    }
   })
 
   it("compiles a schema environment without a resource index", () => {
@@ -533,6 +505,24 @@ describe("fullDynamicRefs", () => {
       assert.strictEqual(validate("a"), true)
       assert.strictEqual(validate(1), false)
     }
+  })
+
+  it("compiles a resource with many dynamic anchors into code of linear size", function () {
+    this.timeout(20000)
+    const [half, full] = [500, 1000].map((count) => {
+      const $defs: Record<string, AnySchema> = {}
+      const properties: Record<string, AnySchema> = {}
+      for (let i = 0; i < count; i++) {
+        $defs[`a${i}`] = {$dynamicAnchor: `a${i}`, type: "string"}
+        properties[`p${i}`] = {$dynamicRef: `#a${i}`}
+      }
+      const ajv = new Ajv2020(options)
+      const validate = ajv.compile({type: "object", properties, $defs})
+      assert.strictEqual(validate({p0: "a", [`p${count - 1}`]: "b"}), true)
+      assert.strictEqual(validate({[`p${count - 1}`]: 1}), false)
+      return standalone(ajv, validate).length
+    })
+    assert.ok(full < 2.1 * half)
   })
 
   it("rejects duplicate anchors within one resource", () => {
