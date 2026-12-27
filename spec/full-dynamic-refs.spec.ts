@@ -335,6 +335,28 @@ describe("fullDynamicRefs", () => {
     }
   })
 
+  it("finds discriminator tags through schemas whose only keyword is $ref", () => {
+    for (const fullDynamicRefs of [false, true]) {
+      const ajv = new Ajv2020({...options, fullDynamicRefs, discriminator: true})
+      ajv.addSchema({$id: "https://example.com/dog", properties: {kind: {const: "dog"}}})
+      for (const validate of validators(ajv, {
+        type: "object",
+        discriminator: {propertyName: "kind"},
+        required: ["kind"],
+        oneOf: [{$ref: "#/$defs/catAlias"}, {$ref: "#/$defs/dogAlias"}],
+        $defs: {
+          catAlias: {$ref: "#/$defs/cat"},
+          dogAlias: {$ref: "https://example.com/dog"},
+          cat: {properties: {kind: {const: "cat"}}},
+        },
+      })) {
+        assert.strictEqual(validate({kind: "cat"}), true)
+        assert.strictEqual(validate({kind: "dog"}), true)
+        assert.strictEqual(validate({kind: "cow"}), false)
+      }
+    }
+  })
+
   it("merges evaluated properties from the runtime-selected anchor", () => {
     const schema = {
       $defs: {
