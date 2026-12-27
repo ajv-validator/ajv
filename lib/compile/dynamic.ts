@@ -39,6 +39,14 @@ export function enterDynamicResource(it: SchemaObjCxt): void {
   it.dynamicScope = scope
 }
 
+export function resetResources(resources?: ResourceIndex): void {
+  resources?.forEach((resource) => {
+    resource.validators.clear()
+    delete resource.bindings
+    delete resource.recursiveBindings
+  })
+}
+
 function bindCode(gen: CodeGen, scope: Code, bindings: Bindings): Code {
   return _`${useFunc(gen, bindAnchors)}(${scope}, ${gen.scopeValue("anchors", {ref: bindings})})`
 }

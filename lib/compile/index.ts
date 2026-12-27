@@ -17,7 +17,7 @@ import {schemaHasRulesButRef, unescapeFragment, emptyObj, nullPrototype} from ".
 import {validateFunctionCode} from "./validate"
 import {URIComponent} from "fast-uri"
 import {JSONType} from "./rules"
-import type {ResourceIndex, SchemaResource} from "./dynamic"
+import {resetResources, ResourceIndex, SchemaResource} from "./dynamic"
 
 export type SchemaRefs = {
   [Ref in string]?: SchemaEnv | AnySchema
@@ -209,11 +209,7 @@ export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
   } catch (e) {
     delete sch.validate
     delete sch.validateName
-    sch.root.resources?.forEach((resource) => {
-      resource.validators.clear()
-      delete resource.bindings
-      delete resource.recursiveBindings
-    })
+    resetResources(sch.root.resources)
     if (sourceCode) this.logger.error("Error compiling schema, function code:", sourceCode)
     // console.log("\n\n\n *** \n", sourceCode, this.opts)
     throw e
