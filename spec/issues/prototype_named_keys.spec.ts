@@ -2,11 +2,13 @@ import type AjvCore from "../../dist/core"
 import type AjvPack from "../../dist/standalone/instance"
 import type {AnySchemaObject, AnyValidateFunction} from "../../dist/core"
 import _Ajv2020 from "../ajv2020"
+import _AjvJTD from "../ajv_jtd"
 import getAjvInstances from "../ajv_instances"
 import {withStandalone} from "../ajv_standalone"
 import * as assert from "assert"
 
 const names = Object.getOwnPropertyNames(Object.prototype)
+const own = (name: string, value: unknown): Record<string, unknown> => ({[name]: value})
 
 describe("data keys named like Object.prototype members", function () {
   let ajvs: (AjvCore | AjvPack)[]
@@ -232,6 +234,147 @@ describe("data keys named like Object.prototype members", function () {
         }
       }
     })
+  })
+
+  describe("keywords naming them", () => {
+    const options = {allErrors: true, ownProperties: true, inlineRefs: false, code: {es5: true}}
+    let keywordAjvs: (AjvCore | AjvPack)[]
+    let loopAjvs: (AjvCore | AjvPack)[]
+    let jtdAjvs: (AjvCore | AjvPack)[]
+
+    before(() => {
+      const extra = {useDefaults: true, $data: true}
+      keywordAjvs = withStandalone(getAjvInstances(_Ajv2020, options, extra))
+      loopAjvs = withStandalone(getAjvInstances(_Ajv2020, options, {loopRequired: 1}))
+      jtdAjvs = withStandalone(getAjvInstances(_AjvJTD, options))
+    })
+
+    it("should require them only when own, in unrolled and looped lists", () => {
+      for (const name of names) {
+        const schema: AnySchemaObject = {type: "object", required: ["a", name]}
+        const looped = loopAjvs.map((ajv) => ajv.compile(schema))
+        for (const validate of [...compileKeywords(schema), ...looped]) {
+          assert.strictEqual(validate({a: 1}), false, name)
+          assert.strictEqual(validate.errors?.[0].params.missingProperty, name)
+          assert.strictEqual(validate(own(name, 1)), false, name)
+          assert.strictEqual(validate.errors[0].params.missingProperty, "a")
+          assert.strictEqual(validate({a: 1, ...own(name, 1)}), true, name)
+        }
+      }
+    })
+
+    it("should check each of them once in a required list compiled as a loop", () => {
+      const required = [...Array<string>(1000).fill("toString"), "a", "constructor"]
+      const extra = {loopRequired: 1, validateSchema: false}
+      for (const ajv of getAjvInstances(_Ajv2020, {allErrors: true}, extra)) {
+        const validate = ajv.compile({type: "object", required})
+        assert.ok(validate.toString().length < 10000)
+        assert.strictEqual(validate({a: 1, toString: 1}), false)
+        assert.strictEqual(validate({a: 1, toString: 1, constructor: 1}), true)
+      }
+    })
+
+    it("should apply properties to them only when own, apart from ignored __proto__", () => {
+      for (const name of names.filter((n) => n !== "__proto__")) {
+        const schema = {type: "object", properties: {[name]: {type: "number"}}}
+        for (const validate of compileKeywords(schema)) {
+          assert.strictEqual(validate({}), true, name)
+          assert.strictEqual(validate(own(name, "x")), false, name)
+          assert.strictEqual(validate(own(name, 1)), true, name)
+        }
+      }
+    })
+
+    it("should trigger dependentRequired and dependentSchemas only when own", () => {
+      for (const name of names) {
+        const schemas = [{dependentRequired: {[name]: ["a"]}}, {dependentSchemas: {[name]: false}}]
+        for (const schema of schemas) {
+          for (const validate of compileKeywords({type: "object", ...schema})) {
+            assert.strictEqual(validate({}), true, name)
+            assert.strictEqual(validate(own(name, 1)), false, name)
+          }
+        }
+      }
+    })
+
+    it("should assign their defaults when not own, apart from ignored __proto__", () => {
+      for (const name of names.filter((n) => n !== "__proto__")) {
+        const schema = {type: "object", properties: {[name]: {type: "string", default: "x"}}}
+        for (const validate of compileKeywords(schema)) {
+          const data = {}
+          assert.strictEqual(validate(data), true, name)
+          assert.strictEqual(Object.getOwnPropertyDescriptor(data, name)?.value, "x", name)
+        }
+      }
+    })
+
+    it("should not assign a default to __proto__", () => {
+      const schema = {type: "object", properties: {["__proto__"]: {type: "object", default: {}}}}
+      for (const validate of compileKeywords(schema)) {
+        const data = Object.create(null)
+        assert.strictEqual(validate(data), true)
+        assert.strictEqual(Object.getOwnPropertyNames(data).length, 0)
+        const plain = {}
+        assert.strictEqual(validate(plain), true)
+        assert.strictEqual(Object.getPrototypeOf(plain), Object.prototype)
+      }
+    })
+
+    it("should resolve $data references to them only when own", () => {
+      for (const name of names) {
+        const schema = {
+          type: "object",
+          properties: {a: {type: "number", maximum: {$data: `1/${name}`}}},
+        }
+        for (const validate of compileKeywords(schema)) {
+          assert.strictEqual(validate({a: 5}), true, name)
+          assert.strictEqual(validate({a: 5, ...own(name, 3)}), false, name)
+          assert.strictEqual(validate({a: 5, ...own(name, 6)}), true, name)
+        }
+      }
+    })
+
+    it("should report them as not defined with strictRequired, apart from ignored __proto__", () => {
+      const ajv = new _Ajv2020({strictRequired: true})
+      for (const name of names) {
+        const schema = {type: "object", properties: {a: {}}, required: [name]}
+        assert.throws(() => ajv.compile(schema), /is not defined/, name)
+      }
+      for (const name of names.filter((n) => n !== "__proto__")) {
+        ajv.compile({type: "object", properties: {[name]: {}}, required: [name]})
+      }
+    })
+
+    it("should apply JTD properties and optionalProperties to them only when own", () => {
+      for (const name of names.filter((n) => n !== "__proto__")) {
+        for (const ajv of jtdAjvs) {
+          const optional = ajv.compile({optionalProperties: {[name]: {type: "string"}}})
+          assert.strictEqual(optional({}), true, name)
+          assert.strictEqual(optional(own(name, 1)), false, name)
+          const required = ajv.compile({properties: {[name]: {type: "string"}}})
+          assert.strictEqual(required({}), false, name)
+          assert.strictEqual(required.errors?.[0].instancePath, "", name)
+          assert.strictEqual(required.errors[0].schemaPath, `/properties/${name}`, name)
+          assert.strictEqual(required(own(name, "x")), true, name)
+        }
+      }
+    })
+
+    it("should read a JTD discriminator tag with these names only when own", () => {
+      for (const name of names) {
+        for (const ajv of jtdAjvs) {
+          const validate = ajv.compile({discriminator: name, mapping: {a: {properties: {}}}})
+          assert.strictEqual(validate({}), false, name)
+          assert.strictEqual(validate.errors?.[0].instancePath, "", name)
+          assert.strictEqual(validate.errors[0].params.tagValue, undefined, name)
+          assert.strictEqual(validate(own(name, "a")), true, name)
+        }
+      }
+    })
+
+    function compileKeywords(schema: AnySchemaObject): AnyValidateFunction[] {
+      return keywordAjvs.map((ajv) => ajv.compile(schema))
+    }
   })
 
   function compile(schema: AnySchemaObject): AnyValidateFunction[] {
