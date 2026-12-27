@@ -96,7 +96,7 @@ export function getSchemaRefs(this: Ajv, schema: AnySchema, baseId: string): Loc
   const schId = normalizeId(schema[schemaId] || baseId)
   const baseIds: {[JsonPtr in string]?: string} = {"": schId}
   const pathPrefix = getFullPath(uriResolver, schId, false)
-  const localRefs: LocalRefs = {}
+  const localRefs: LocalRefs = Object.create(null)
   const schemaRefs: Set<string> = new Set()
 
   traverse(schema, {allKeys: true}, (sch, jsonPtr, _, parentJsonPtr) => {
