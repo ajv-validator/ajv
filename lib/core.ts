@@ -137,6 +137,7 @@ export interface CurrentOptions {
   loopRequired?: number
   loopEnum?: number // NEW
   ownProperties?: boolean
+  protoProperties?: string[]
   multipleOfPrecision?: number
   int32range?: boolean // JTD only
   messages?: boolean

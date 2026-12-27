@@ -1,4 +1,5 @@
 import _Ajv from "../ajv"
+import _AjvJTD from "../ajv_jtd"
 import type Ajv from "../.."
 import chai from "../chai"
 chai.should()
@@ -161,6 +162,69 @@ describe("ownProperties option", () => {
     const obj = {foo: 2}
     const proto = {bar: 1}
     test(schema, obj, proto, 2)
+  })
+
+  it("should only use own properties in $data references", () => {
+    ajv = new _Ajv({allErrors: true, $data: true})
+    ajvOP = new _Ajv({ownProperties: true, allErrors: true, $data: true})
+    ajvOP1 = new _Ajv({ownProperties: true, $data: true})
+
+    const schema = {
+      type: "object",
+      properties: {a: {type: "number", maximum: {$data: "1/max"}}},
+    }
+
+    const obj = {a: 5}
+    const proto = {max: 1}
+    test(schema, obj, proto)
+  })
+
+  it("should assign defaults to properties that are not own", () => {
+    const schema = {type: "object", properties: {a: {type: "number", default: 1}}}
+    new _Ajv({useDefaults: true}).validate(schema, Object.create({a: "x"})).should.equal(false)
+    for (const opts of [{allErrors: true}, {}]) {
+      const validate = new _Ajv({ownProperties: true, useDefaults: true, ...opts}).compile(schema)
+      const data = Object.create({a: "x"})
+      validate(data).should.equal(true)
+      data.should.have.own.property("a", 1)
+    }
+  })
+
+  it("should assign defaults over inherited accessors, which throws in strict code without a setter", () => {
+    const schema = {type: "object", properties: {a: {type: "number", default: 1}}}
+    const assigned: unknown[] = []
+    const withSetter = {
+      get a() {
+        return "x"
+      },
+      set a(value: unknown) {
+        assigned.push(value)
+      },
+    }
+    const getterOnly = {
+      get a() {
+        return "x"
+      },
+    }
+    const sloppy = new _Ajv({ownProperties: true, useDefaults: true}).compile(schema)
+    sloppy(Object.create(withSetter)).should.equal(false)
+    assigned.should.deep.equal([1])
+    sloppy(Object.create(getterOnly)).should.equal(false)
+    const strictOpts = {ownProperties: true, useDefaults: true, code: {es5: true}}
+    const strict = new _Ajv(strictOpts).compile(schema)
+    ;(() => strict(Object.create(getterOnly))).should.throw(TypeError)
+  })
+
+  it("should only use an own tag in JTD discriminator", () => {
+    const schema = {discriminator: "kind", mapping: {a: {properties: {}}}}
+    const data = Object.create({kind: "a"})
+    const params = {error: "tag", tag: "kind", tagValue: undefined}
+    new _AjvJTD().validate(schema, data).should.equal(true)
+    for (const opts of [{allErrors: true}, {}]) {
+      const validate = new _AjvJTD({ownProperties: true, ...opts}).compile(schema)
+      validate(data).should.equal(false)
+      validate.errors?.[0].params.should.deep.equal(params)
+    }
   })
 
   function test(schema, obj, proto, errors = 1, reverse?: boolean) {
