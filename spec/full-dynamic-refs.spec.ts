@@ -4,7 +4,12 @@ import Ajv from "../dist/ajv"
 import type {InstanceOptions} from "../dist/ajv"
 import type AjvCore from "../dist/core"
 import type {Options} from "../dist/core"
-import type {AnySchema, ValidateFunction, AsyncValidateFunction} from "../dist/types"
+import type {
+  AnySchema,
+  ValidateFunction,
+  AsyncValidateFunction,
+  DataValidationCxt,
+} from "../dist/types"
 import standalone from "../dist/standalone"
 import * as fromString from "require-from-string"
 import * as assert from "assert"
@@ -321,6 +326,76 @@ describe("fullDynamicRefs", () => {
         assert.strictEqual(validate({name: "a", child: {name: 1}}), false)
         assert.strictEqual(validate.errors?.[0].schemaPath, "#/$defs/name/type")
       }
+    }
+  })
+
+  it("resolves a macro keyword of a target in another resource against that resource", () => {
+    for (const inlineRefs of [true, false, 1]) {
+      const ajv = new Ajv2020({...options, inlineRefs})
+      ajv.addKeyword({keyword: "itemRef", macro: () => ({$dynamicRef: "#item"})})
+      ajv.addSchema({
+        $id: "https://example.com/lib",
+        $defs: {item: {$dynamicAnchor: "item", type: "string"}, check: {itemRef: true}},
+      })
+      for (const validate of validators(ajv, {
+        $id: "https://example.com/main",
+        $defs: {item: {$anchor: "item", type: "number"}},
+        $ref: "lib#/$defs/check",
+      })) {
+        assert.strictEqual(validate("a"), true)
+        assert.strictEqual(validate(5), false)
+      }
+    }
+  })
+
+  it("applies a target in another resource in the dynamic scope of that resource", () => {
+    for (const inlineRefs of [true, false, 1, 100]) {
+      const scopes: string[][] = []
+      const ajv = new Ajv2020({...options, inlineRefs})
+      ajv.addKeyword({
+        keyword: "scopeKeys",
+        schemaType: "boolean",
+        validate: (_s: boolean, _d: unknown, _p?: unknown, cxt?: DataValidationCxt) => {
+          scopes.push(Object.keys(cxt!.dynamicAnchors))
+          return true
+        },
+      })
+      ajv.addKeyword({keyword: "itemRef", macro: () => ({$ref: "#item"})})
+      ajv.addSchema({
+        $id: "https://example.com/lib",
+        $dynamicAnchor: "lib",
+        $defs: {item: {$anchor: "item", type: "string"}, check: {scopeKeys: true, itemRef: true}},
+      })
+      const validate = ajv.compile({
+        $id: "https://example.com/main",
+        $defs: {item: {$anchor: "item", type: "number"}},
+        $ref: "lib#/$defs/check",
+      })
+      assert.strictEqual(validate("a"), true)
+      assert.strictEqual(validate(5), false)
+      assert.deepStrictEqual(scopes, [["lib"], ["lib"]])
+    }
+  })
+
+  it("resolves a target referenced from two resources separately for each resource", () => {
+    const ajv = new Ajv2020(options)
+    ajv.addKeyword({keyword: "itemRef", macro: () => ({$ref: "#item"})})
+    const schema = {
+      $id: "https://example.com/main",
+      $defs: {
+        item: {$anchor: "item", type: "string"},
+        check: {itemRef: true},
+        inner: {
+          $id: "inner",
+          $defs: {item: {$anchor: "item", type: "number"}},
+          properties: {b: {$ref: "main#/$defs/check"}},
+        },
+      },
+      properties: {a: {$ref: "#/$defs/check"}, inner: {$ref: "inner"}},
+    }
+    for (const validate of validators(ajv, schema)) {
+      assert.strictEqual(validate({a: "x", inner: {b: "y"}}), true)
+      assert.strictEqual(validate({inner: {b: 1}}), false)
     }
   })
 
