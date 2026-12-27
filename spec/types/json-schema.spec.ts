@@ -99,6 +99,18 @@ const mySchema: JSONSchemaType<MyData> & {
 
 type MyUnionData = {a: boolean} | string | number
 
+interface NumericMap {
+  [id: number]: 42
+}
+
+const numericMapSchema: JSONSchemaType<NumericMap> = {
+  type: "object",
+  additionalProperties: false,
+  patternProperties: {"^[0-9]+$": {enum: [42], type: "number"}},
+}
+// eslint-disable-next-line no-void
+void numericMapSchema
+
 const myUnionSchema: JSONSchemaType<MyUnionData> = {
   anyOf: [
     {
