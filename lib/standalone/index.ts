@@ -79,16 +79,18 @@ function standaloneCode(
         const vCode = validateCode(usedValues, validate?.source)
         return _`${wrapper}${_n}${vCode}`
       } else if (n.prefix === "anchors") {
-        const entries = vRef as [string, Required<SchemaEnv>][]
-        const pending = entries.filter(([, env]) => usedState(env.validateName) === undefined)
-        for (const [, env] of pending) setUsedState(env.validateName, UsedValueState.Started)
+        const entries = vRef as (string | Required<SchemaEnv>)[]
+        const envs = entries.filter((e): e is Required<SchemaEnv> => typeof e != "string")
+        const pending = envs.filter((env) => usedState(env.validateName) === undefined)
+        for (const env of pending) setUsedState(env.validateName, UsedValueState.Started)
         let functions: Code = nil
         let bindings: Code = nil
-        for (const [, env] of pending) {
+        for (const env of pending) {
           functions = _`${functions}${validateCode(usedValues, env.validate.source)}`
         }
-        for (const [anchor, env] of entries) {
-          bindings = _`${bindings}[${anchor}, {validate: ${env.validateName}}],`
+        for (const e of entries) {
+          const entry = typeof e == "string" ? _`${e}` : _`{validate: ${e.validateName}}`
+          bindings = _`${bindings}${entry},`
         }
         const def = ajv.opts.code.es5 ? varKinds.var : varKinds.const
         return _`${functions}${def} ${n} = [${bindings}];`

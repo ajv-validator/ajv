@@ -1,12 +1,13 @@
 import type {AnySchema, AnySchemaObject} from "../types"
 import {SchemaEnv, compileSchema, getCompilingSchema, SchemaObjCxt} from "."
-import {_, Code, CodeGen} from "./codegen"
+import {_, getProperty, Code, CodeGen, Name} from "./codegen"
 import N from "./names"
 import {normalizeId} from "./resolve"
 import {useFunc} from "./util"
+import {isOwnProperty} from "../vocabularies/code"
 import bindAnchors from "../runtime/dynamicScope"
 
-type Bindings = [string, SchemaEnv][]
+type Bindings = (string | SchemaEnv)[]
 
 export interface SchemaResource {
   baseId: string
@@ -24,18 +25,20 @@ export function enterDynamicResource(it: SchemaObjCxt): void {
   if (!resource) return
   const {gen} = it
   const parent = it.dynamicScope || N.dynamicAnchors
-  let entered: Code = parent
+  const tables: Bindings[] = []
   if (resource !== it.resource && resource.anchors.size) {
-    entered = bindCode(gen, entered, resourceBindings(it, resource, "bindings", resource.anchors))
+    tables.push(resourceBindings(it, resource, "bindings", resource.anchors))
   }
   if (it.schema.$recursiveAnchor === true) {
-    const bindings = resourceBindings(it, resource, "recursiveBindings", [["", resource.schema]])
-    entered = bindCode(gen, entered, bindings)
+    tables.push(resourceBindings(it, resource, "recursiveBindings", [["", resource.schema]]))
   }
   it.resource = resource
-  if (entered === parent) return
+  if (!tables.length) return
   const scope = gen.var("dynamicScope")
-  gen.if(_`${scope} === undefined`, () => gen.assign(scope, entered))
+  const codes = tables.map((bindings, i) => bindCode(gen, i ? scope : parent, bindings))
+  gen.if(_`${scope} === undefined`, () => {
+    for (const code of codes) gen.assign(scope, code)
+  })
   it.dynamicScope = scope
 }
 
@@ -47,8 +50,13 @@ export function resetResources(resources?: ResourceIndex): void {
   })
 }
 
-function bindCode(gen: CodeGen, scope: Code, bindings: Bindings): Code {
-  return _`${useFunc(gen, bindAnchors)}(${scope}, ${gen.scopeValue("anchors", {ref: bindings})})`
+function bindCode(gen: CodeGen, scope: Name, bindings: Bindings): Code {
+  const table = gen.scopeValue("anchors", {ref: bindings})
+  const call = _`${useFunc(gen, bindAnchors)}(${scope}, ${table})`
+  if (bindings.length > 2) return call
+  const anchor = bindings[0] as string
+  const value = _`${scope}${getProperty(anchor)}`
+  return _`${isOwnProperty(gen, scope, anchor)} && ${value} !== undefined ? ${scope} : ${call}`
 }
 
 function resourceBindings(
@@ -60,8 +68,13 @@ function resourceBindings(
   const cached = resource[key]
   if (cached) return cached
   const bindings: Bindings = (resource[key] = [])
-  for (const [anchor, schema] of anchors) bindings.push([anchor, anchorEnv(it, resource, schema)])
-  for (const [, env] of bindings) {
+  const envs: SchemaEnv[] = []
+  for (const [anchor, schema] of anchors) {
+    const env = anchorEnv(it, resource, schema)
+    bindings.push(anchor, env)
+    envs.push(env)
+  }
+  for (const env of envs) {
     if (env.validate || resource.validators.get(env.schema) !== env) continue
     resource.validators.delete(env.schema)
     compileSchema.call(it.self, env)
