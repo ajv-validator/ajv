@@ -36,10 +36,10 @@ jobs:
       - run: git submodule update --init
       - run: npm run test-ci
       - name: Publish beta version to npm
-        if: ${{ github.event.release.prerelease }}
+        if: ${{ contains(github.ref_name, '-') }}
         run: npm stage publish --tag beta
       - name: Publish to npm
-        if: ${{ !github.event.release.prerelease }}
+        if: ${{ !contains(github.ref_name, '-') }}
         run: npm stage publish
       - name: Commit bundles to ajv-dist
         run: ./scripts/publish-bundles
