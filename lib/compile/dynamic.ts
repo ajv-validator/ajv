@@ -1,5 +1,5 @@
 import type {AnySchema, AnySchemaObject} from "../types"
-import {SchemaEnv, compileSchema, SchemaObjCxt} from "."
+import {SchemaEnv, compileSchema, getCompilingSchema, SchemaObjCxt} from "."
 import {_, Code, CodeGen} from "./codegen"
 import N from "./names"
 import {normalizeId} from "./resolve"
@@ -53,20 +53,22 @@ function resourceBindings(
   if (cached) return cached
   const bindings: Bindings = (resource[key] = [])
   for (const [anchor, schema] of anchors) bindings.push([anchor, anchorEnv(it, resource, schema)])
+  for (const [, env] of bindings) if (!env.validate) compileSchema.call(it.self, env)
   return bindings
 }
 
 function anchorEnv(it: SchemaObjCxt, resource: SchemaResource, schema: AnySchemaObject): SchemaEnv {
   if (schema.$async) throw new Error("async dynamic anchors are not supported")
   if (schema === it.schemaEnv.schema) return it.schemaEnv
-  return compileSchema.call(
-    it.self,
-    new SchemaEnv({
-      schema,
-      schemaId: it.opts.schemaId,
-      root: it.schemaEnv.root,
-      baseId: resource.baseId,
-      meta: it.schemaEnv.root.meta,
-    })
-  )
+  const env = new SchemaEnv({
+    schema,
+    schemaId: it.opts.schemaId,
+    root: it.schemaEnv.root,
+    baseId: resource.baseId,
+    meta: it.schemaEnv.root.meta,
+  })
+  const known = resource.validators.get(schema) || getCompilingSchema.call(it.self, env)
+  if (known) return known
+  resource.validators.set(schema, env)
+  return env
 }

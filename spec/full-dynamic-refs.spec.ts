@@ -545,6 +545,19 @@ describe("fullDynamicRefs", () => {
     assert.ok(full < 2.1 * half)
   })
 
+  it("compiles a chain of 1,000 anchors of one resource that refer to each other", function () {
+    this.timeout(20000)
+    const $defs: Record<string, AnySchema> = {a1000: {$dynamicAnchor: "a1000"}}
+    for (let i = 0; i < 1000; i++) {
+      const next = {$dynamicRef: `#a${i + 1}`}
+      $defs[`a${i}`] = {$dynamicAnchor: `a${i}`, type: "object", properties: {next}}
+    }
+    for (const validate of validators(new Ajv2020(options), {$ref: "#/$defs/a0", $defs})) {
+      assert.strictEqual(validate({next: {next: {}}}), true)
+      assert.strictEqual(validate({next: {next: 1}}), false)
+    }
+  })
+
   it("rejects duplicate anchors within one resource", () => {
     assert.throws(
       () =>

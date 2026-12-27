@@ -79,13 +79,16 @@ function standaloneCode(
         const vCode = validateCode(usedValues, validate?.source)
         return _`${wrapper}${_n}${vCode}`
       } else if (n.prefix === "anchors") {
+        const entries = vRef as [string, Required<SchemaEnv>][]
+        const pending = entries.filter(([, env]) => usedState(env.validateName) === undefined)
+        for (const [, env] of pending) setUsedState(env.validateName, UsedValueState.Started)
         let functions: Code = nil
         let bindings: Code = nil
-        for (const [anchor, {validate, validateName}] of vRef as [string, Required<SchemaEnv>][]) {
-          if (usedState(validateName) !== UsedValueState.Started) {
-            functions = _`${functions}${validateCode(usedValues, validate.source)}`
-          }
-          bindings = _`${bindings}[${anchor}, {validate: ${validateName}}],`
+        for (const [, env] of pending) {
+          functions = _`${functions}${validateCode(usedValues, env.validate.source)}`
+        }
+        for (const [anchor, env] of entries) {
+          bindings = _`${bindings}[${anchor}, {validate: ${env.validateName}}],`
         }
         const def = ajv.opts.code.es5 ? varKinds.var : varKinds.const
         return _`${functions}${def} ${n} = [${bindings}];`

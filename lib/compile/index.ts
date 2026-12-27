@@ -117,7 +117,7 @@ export class SchemaEnv implements SchemaEnvArgs {
 export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
   const validators = sch.root.resources?.get(normalizeId(sch.baseId))?.validators
   const cached = validators?.get(sch.schema)
-  if (cached) {
+  if (cached && cached !== sch) {
     sch.validate = cached.validate
     sch.validateName = cached.validateName
     return cached
