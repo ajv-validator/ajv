@@ -263,7 +263,7 @@ export function resolveRef(
   return (root.refs[key] = inlineOrCompile.call(this, _sch, otherResource))
 }
 
-function inlineOrCompile(this: Ajv, sch: SchemaEnv, forceCompile = false): AnySchema | SchemaEnv {
+function inlineOrCompile(this: Ajv, sch: SchemaEnv, forceCompile?: boolean): AnySchema | SchemaEnv {
   if (!forceCompile && canInline(sch.schema, this.opts)) return sch.schema
   return sch.validate ? sch : compileSchema.call(this, sch)
 }

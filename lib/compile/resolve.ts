@@ -115,7 +115,7 @@ export function getSchemaRefs(
     addAnchor.call(this, sch.$anchor)
     addAnchor.call(this, sch.$dynamicAnchor)
     baseIds[jsonPtr] = innerBaseId
-    if (resources) indexDynamicAnchors(resources, sch, innerBaseId)
+    if (resources) indexDynamicAnchors(resources, sch, innerBaseId as string)
 
     function addRef(this: Ajv, ref: string): string {
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -157,7 +157,11 @@ export function getSchemaRefs(
   }
 }
 
-function indexDynamicAnchors(resources: ResourceIndex, schema: AnySchemaObject, baseId = ""): void {
+function indexDynamicAnchors(
+  resources: ResourceIndex,
+  schema: AnySchemaObject,
+  baseId: string
+): void {
   let resource = resources.get(baseId)
   if (!resource) {
     resource = {baseId, schema, anchors: new Map(), validators: new Map()}
