@@ -327,12 +327,8 @@ export function resolveSchema(
     const {schemaId} = this.opts
     const schId = schema[schemaId]
     if (schId) baseId = resolveUrl(this.opts.uriResolver, baseId, schId)
-    return new SchemaEnv({
-      schema,
-      schemaId,
-      root: this.opts.fullDynamicRefs ? schOrRef.root : root,
-      baseId,
-    })
+    if (this.opts.fullDynamicRefs) root = schOrRef.root
+    return new SchemaEnv({schema, schemaId, root, baseId})
   }
   return getJsonPointer.call(this, p, schOrRef)
 }
