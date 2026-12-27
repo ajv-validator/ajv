@@ -1,11 +1,12 @@
 import type {SchemaObjCxt} from ".."
-import {_, getProperty, stringify} from "../codegen"
+import {_, getProperty, stringify, Code} from "../codegen"
 import {checkStrictMode} from "../util"
+import {noPropertyInData, allSchemaProperties} from "../../vocabularies/code"
 
 export function assignDefaults(it: SchemaObjCxt, ty?: string): void {
   const {properties, items} = it.schema
   if (ty === "object" && properties) {
-    for (const key in properties) {
+    for (const key of allSchemaProperties(properties)) {
       assignDefault(it, key, properties[key].default)
     }
   } else if (ty === "array" && Array.isArray(items)) {
@@ -22,11 +23,10 @@ function assignDefault(it: SchemaObjCxt, prop: string | number, defaultValue: un
     return
   }
 
-  let condition = _`${childData} === undefined`
+  let condition: Code = _`${childData} === undefined`
+  if (typeof prop == "string") condition = noPropertyInData(gen, data, prop, opts)
   if (opts.useDefaults === "empty") {
     condition = _`${condition} || ${childData} === null || ${childData} === ""`
   }
-  // `${childData} === undefined` +
-  // (opts.useDefaults === "empty" ? ` || ${childData} === null || ${childData} === ""` : "")
   gen.if(condition, _`${childData} = ${stringify(defaultValue)}`)
 }

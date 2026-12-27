@@ -116,7 +116,7 @@ export function validateProperties(cxt: KeywordCxt): void {
     const _valid = gen.var("valid")
     for (const prop of props) {
       gen.if(
-        propertyInData(gen, data, prop, it.opts.ownProperties),
+        propertyInData(gen, data, prop, it.opts),
         () => applyPropertySchema(prop, keyword, _valid),
         () => missingProperty(prop)
       )
@@ -135,7 +135,7 @@ export function validateProperties(cxt: KeywordCxt): void {
 
   function checkRequiredProperties(props: string[]): void {
     for (const prop of props) {
-      cxt.failResult(noPropertyInData(gen, data, prop, it.opts.ownProperties), undefined, () =>
+      cxt.failResult(noPropertyInData(gen, data, prop, it.opts), undefined, () =>
         cxt.error(false, {propError: PropError.Missing, missingProperty: prop}, {schemaPath: prop})
       )
     }
