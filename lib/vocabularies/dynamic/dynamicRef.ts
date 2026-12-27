@@ -63,7 +63,7 @@ function fullDynamicRef(cxt: KeywordCxt, ref: string): void {
   if (typeof schema === "object") {
     if (keyword === "$recursiveRef") {
       if (schema.$recursiveAnchor === true) anchor = ""
-    } else if (fragment !== undefined && fragment === schema.$dynamicAnchor) {
+    } else if (fragment === schema.$dynamicAnchor) {
       anchor = fragment
     }
   }
