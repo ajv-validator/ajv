@@ -42,6 +42,17 @@ describe("strict option with keywords (replaced strictKeywords)", () => {
         should.throw(() => ajv.compile(schema), `unknown keyword: "${keyword}"`)
       }
     })
+
+    it("should apply an added keyword that is an Object.prototype property", () => {
+      const ajv = new _Ajv()
+      ajv.addKeyword({
+        keyword: "constructor",
+        validate: (schema: unknown, data: unknown) => data === schema,
+      })
+      const validate = ajv.compile({constructor: "x"})
+      validate("x").should.equal(true)
+      validate("y").should.equal(false)
+    })
   })
 
   describe('strict = "log"', () => {

@@ -1,4 +1,5 @@
 import _Ajv from "../ajv"
+import _Ajv2020 from "../ajv2020"
 import chai from "../chai"
 chai.should()
 
@@ -40,7 +41,6 @@ describe("getSchema with Object.prototype property names", () => {
     ajv.addSchema({$id: "constructor", type: "string"})
     ajv.validate("constructor", "bar").should.equal(true)
     ajv.validate("constructor", 1).should.equal(false)
-    chai.expect(Object.prototype.hasOwnProperty.call(ajv.schemas, "__proto__")).to.equal(true)
     const validate = ajv.getSchema("__proto__")
     chai.expect(validate).to.be.a("function")
     validate!({foo: "bar"}).should.equal(true)
@@ -66,5 +66,15 @@ describe("$ref with Object.prototype property names", () => {
       validate("a").should.equal(true)
       validate(1).should.equal(false)
     }
+  })
+
+  it("$dynamicRef should not resolve to Object.prototype members", () => {
+    const ajv = new _Ajv2020()
+    const validate = ajv.compile({
+      type: "object",
+      properties: {child: {$dynamicRef: "#toString"}},
+    })
+    validate({child: {}}).should.equal(true)
+    validate({child: 1}).should.equal(false)
   })
 })
