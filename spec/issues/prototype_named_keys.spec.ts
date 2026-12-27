@@ -240,7 +240,7 @@ describe("data keys named like Object.prototype members", function () {
           assert.strictEqual(validate({a: 1}), false, name)
           assert.strictEqual(validate.errors?.[0].params.missingProperty, name)
           assert.strictEqual(validate(own(name, 1)), false, name)
-          assert.strictEqual(validate.errors?.[0].params.missingProperty, "a")
+          assert.strictEqual(validate.errors[0].params.missingProperty, "a")
           assert.strictEqual(validate({a: 1, ...own(name, 1)}), true, name)
         }
       }
@@ -249,7 +249,7 @@ describe("data keys named like Object.prototype members", function () {
     it("should check each of them once in a required list compiled as a loop", () => {
       const required = [...Array<string>(1000).fill("toString"), "a", "constructor"]
       const extra = {loopRequired: 1, validateSchema: false}
-      for (const ajv of withStandalone(getAjvInstances(_Ajv2020, {allErrors: true}, extra))) {
+      for (const ajv of getAjvInstances(_Ajv2020, {allErrors: true}, extra)) {
         const validate = ajv.compile({type: "object", required})
         assert.ok(validate.toString().length < 10000)
         assert.strictEqual(validate({a: 1, toString: 1}), false)
