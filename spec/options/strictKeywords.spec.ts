@@ -34,6 +34,21 @@ describe("strict option with keywords (replaced strictKeywords)", () => {
         should.throw(() => ajv.compile(schema), /unknown keyword/)
       }
     })
+
+    it("should throw an error given an unknown keyword that is an Object.prototype property", () => {
+      const ajv = new _Ajv()
+      for (const keyword of ["constructor", "toString", "hasOwnProperty", "__proto__"]) {
+        const schema = JSON.parse(`{"type": "object", "${keyword}": 1}`)
+        should.throw(() => ajv.compile(schema), `unknown keyword: "${keyword}"`)
+      }
+    })
+
+    it("should accept an added keyword that is an Object.prototype property", () => {
+      const ajv = new _Ajv()
+      ajv.addKeyword("constructor")
+      const validate = ajv.compile({type: "object", constructor: 1})
+      validate({}).should.equal(true)
+    })
   })
 
   describe('strict = "log"', () => {

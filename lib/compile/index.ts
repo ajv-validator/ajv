@@ -3,6 +3,7 @@ import type {
   AnySchemaObject,
   AnyValidateFunction,
   AsyncValidateFunction,
+  Evaluated,
   EvaluatedProperties,
   EvaluatedItems,
 } from "../types"
@@ -12,7 +13,7 @@ import {CodeGen, _, nil, stringify, Name, Code, ValueScopeName} from "./codegen"
 import ValidationError from "../runtime/validation_error"
 import N from "./names"
 import {LocalRefs, getFullPath, _getFullPath, inlineRef, normalizeId, resolveUrl} from "./resolve"
-import {schemaHasRulesButRef, unescapeFragment} from "./util"
+import {schemaHasRulesButRef, unescapeFragment, emptyObj, nullPrototype} from "./util"
 import {validateFunctionCode} from "./validate"
 import {URIComponent} from "fast-uri"
 import {JSONType} from "./rules"
@@ -80,8 +81,8 @@ export class SchemaEnv implements SchemaEnvArgs {
   localRefs?: LocalRefs
   readonly meta?: boolean
   readonly $async?: boolean // true if the current schema is asynchronous.
-  readonly refs: SchemaRefs = {}
-  readonly dynamicAnchors: {[Ref in string]?: true} = {}
+  readonly refs: SchemaRefs = Object.create(null)
+  readonly dynamicAnchors: {[Ref in string]?: true} = Object.create(null)
   validate?: AnyValidateFunction
   validateName?: ValueScopeName
   serialize?: (data: unknown) => string
@@ -100,7 +101,6 @@ export class SchemaEnv implements SchemaEnvArgs {
     this.localRefs = env.localRefs
     this.meta = env.meta
     this.$async = schema?.$async
-    this.refs = {}
   }
 }
 
@@ -181,13 +181,14 @@ export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
     }
     if (this.opts.unevaluated) {
       const {props, items} = schemaCxt
-      validate.evaluated = {
+      const evaluated = evaluatedRecord(gen, {
         props: props instanceof Name ? undefined : props,
         items: items instanceof Name ? undefined : items,
         dynamicProps: props instanceof Name,
         dynamicItems: items instanceof Name,
-      }
-      if (validate.source) validate.source.evaluated = stringify(validate.evaluated)
+      })
+      validate.evaluated = evaluated.ref
+      if (validate.source) validate.source.evaluated = evaluated.code
     }
     sch.validate = validate
     return sch
@@ -199,6 +200,16 @@ export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
     throw e
   } finally {
     this._compilations.delete(sch)
+  }
+}
+
+function evaluatedRecord(gen: CodeGen, evaluated: Evaluated): {ref: Evaluated; code: Code} {
+  const {props, ...rest} = evaluated
+  if (typeof props != "object") return {ref: evaluated, code: stringify(evaluated)}
+  const propsCode = _`Object.assign(${emptyObj(gen)}, ${stringify(props)})`
+  return {
+    ref: {...rest, props: Object.assign(Object.create(nullPrototype), props)},
+    code: _`Object.assign(${stringify(rest)}, {props: ${propsCode}})`,
   }
 }
 
@@ -268,9 +279,8 @@ export function resolveSchema(
   const id = normalizeId(refPath)
   const schOrRef = this.refs[id] || this.schemas[id]
   if (typeof schOrRef == "string") {
-    const sch = resolveSchema.call(this, root, schOrRef)
-    if (typeof sch?.schema !== "object") return
-    return getJsonPointer.call(this, p, sch)
+    if (p.fragment?.[0] !== "/") return
+    return resolveSchema.call(this, root, schOrRef + p.fragment)
   }
 
   if (typeof schOrRef?.schema !== "object") return

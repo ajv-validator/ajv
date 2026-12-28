@@ -32,6 +32,7 @@ export {JSONType} from "./compile/rules"
 export {JSONSchemaType} from "./types/json-schema"
 export {JTDSchemaType, SomeJTDSchemaType, JTDDataType} from "./types/jtd-schema"
 export {_, str, stringify, nil, Name, Code, CodeGen, CodeGenOptions} from "./compile/codegen"
+export {ValueScope, and, or, not} from "./compile/codegen"
 
 import type {
   Schema,
@@ -82,6 +83,7 @@ const EXT_SCOPE_NAMES = new Set([
   "validate$data",
   "func",
   "obj",
+  "emptyObj",
   "Error",
 ])
 
@@ -135,6 +137,7 @@ export interface CurrentOptions {
   loopRequired?: number
   loopEnum?: number // NEW
   ownProperties?: boolean
+  protoProperties?: string[]
   multipleOfPrecision?: number
   int32range?: boolean // JTD only
   messages?: boolean
@@ -279,12 +282,12 @@ export default class Ajv {
   logger: Logger
   // shared external scope values for compiled functions
   readonly scope: ValueScope
-  readonly schemas: {[Key in string]?: SchemaEnv} = {}
-  readonly refs: {[Ref in string]?: SchemaEnv | string} = {}
+  readonly schemas: {[Key in string]?: SchemaEnv} = Object.create(null)
+  readonly refs: {[Ref in string]?: SchemaEnv | string} = Object.create(null)
   readonly formats: {[Name in string]?: AddedFormat} = Object.create(null)
   readonly RULES: ValidationRules
   readonly _compilations: Set<SchemaEnv> = new Set()
-  private readonly _loading: {[Ref in string]?: Promise<AnySchemaObject>} = {}
+  private readonly _loading: {[Ref in string]?: Promise<AnySchemaObject>} = Object.create(null)
   private readonly _cache: Map<AnySchema, SchemaEnv> = new Map()
   private readonly _metaOpts: InstanceOptions
 
@@ -832,6 +835,13 @@ function checkKeyword(this: Ajv, keyword: string | string[], def?: KeywordDefini
   if (!def) return
   if (def.$data && !("code" in def || "validate" in def)) {
     throw new Error('$data keyword must have "code" or "validate" function')
+  }
+  for (const kwd of (def.implements ?? []).concat(keyword)) {
+    if (kwd in Object.prototype) {
+      throw new Error(
+        `Keyword ${kwd} is a property of Object.prototype and cannot be used in a definition`
+      )
+    }
   }
 }
 

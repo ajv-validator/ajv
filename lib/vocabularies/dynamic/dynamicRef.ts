@@ -1,6 +1,6 @@
 import type {CodeKeywordDefinition} from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
-import {_, getProperty, Code, Name} from "../../compile/codegen"
+import {_, getProperty, Code} from "../../compile/codegen"
 import N from "../../compile/names"
 import {callRef} from "../core/ref"
 
@@ -17,12 +17,12 @@ export function dynamicRef(cxt: KeywordCxt, ref: string): void {
   if (it.allErrors) {
     _dynamicRef()
   } else {
-    const valid = gen.let("valid", false)
-    _dynamicRef(valid)
-    cxt.ok(valid)
+    const v = gen.let("valid", false)
+    _dynamicRef(() => gen.assign(v, true))
+    cxt.ok(v)
   }
 
-  function _dynamicRef(valid?: Name): void {
+  function _dynamicRef(valid?: () => void): void {
     // TODO the assumption here is that `recursiveRef: #` always points to the root
     // of the schema object, which is not correct, because there may be $id that
     // makes # point to it, and the target schema may not contain dynamic/recursiveAnchor.
@@ -37,12 +37,12 @@ export function dynamicRef(cxt: KeywordCxt, ref: string): void {
     }
   }
 
-  function _callRef(validate: Code, valid?: Name): () => void {
+  function _callRef(validate: Code, valid?: () => void): () => void {
     return valid
       ? () =>
           gen.block(() => {
             callRef(cxt, validate)
-            gen.let(valid, true)
+            valid()
           })
       : () => callRef(cxt, validate)
   }
