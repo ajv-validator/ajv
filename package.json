@@ -64,7 +64,7 @@
   "dependencies": {
     "fast-deep-equal": "^3.1.5",
     "fast-uri": "^3.0.1",
-    "json-schema-traverse": "^1.0.0",
+    "json-schema-traverse": "^1.1.0",
     "require-from-string": "^2.0.2"
   },
   "devDependencies": {
