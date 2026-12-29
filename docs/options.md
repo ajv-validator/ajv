@@ -55,6 +55,7 @@ const defaultOptions = {
   meta: true,
   validateSchema: true,
   addUsedSchema: true,
+  dynamicRef: undefined, // *
   inlineRefs: true,
   passContext: false,
   loopRequired: 200, // *
@@ -321,6 +322,17 @@ Option values:
 ### addUsedSchema
 
 By default methods `compile` and `validate` add schemas to the instance if they have `$id` (or `id`) property that doesn't start with "#". If `$id` is present and it is not unique the exception will be thrown. Set this option to `false` to skip adding schemas to the instance and the `$id` uniqueness check when these methods are used. This option does not affect `addSchema` method.
+
+### dynamicRef
+
+Resolution of `$dynamicRef` (`Ajv2020`) and `$recursiveRef` (`Ajv2019`):
+
+- not set (default) - `$dynamicAnchor` and `$recursiveAnchor` apply only in the schema root, and `$dynamicRef` and `$recursiveRef` can only be hash fragments.
+- `"full"` - resolution as the JSON Schema specifications define; see what works and what it costs in [Combining schemas](./guide/combining-schemas.md#dynamicref-full).
+
+```javascript
+const ajv = new Ajv2020({dynamicRef: "full"})
+```
 
 ### inlineRefs
 

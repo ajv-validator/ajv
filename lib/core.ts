@@ -84,6 +84,7 @@ const EXT_SCOPE_NAMES = new Set([
   "func",
   "obj",
   "emptyObj",
+  "anchors",
   "Error",
 ])
 
@@ -125,7 +126,7 @@ export interface CurrentOptions {
   // advanced options:
   next?: boolean // NEW
   unevaluated?: boolean // NEW
-  dynamicRef?: boolean // NEW
+  dynamicRef?: boolean | "full" // NEW
   schemaId?: "id" | "$id"
   jtd?: boolean // NEW
   meta?: SchemaObject | boolean
@@ -718,8 +719,9 @@ export default class Ajv {
     if (sch !== undefined) return sch
 
     baseId = normalizeId(id || baseId)
-    const localRefs = getSchemaRefs.call(this, schema, baseId)
-    sch = new SchemaEnv({schema, schemaId, meta, baseId, localRefs})
+    const resources = this.opts.dynamicRef === "full" ? new Map() : undefined
+    const localRefs = getSchemaRefs.call(this, schema, baseId, resources)
+    sch = new SchemaEnv({schema, schemaId, meta, baseId, localRefs, resources})
     this._cache.set(sch.schema, sch)
     if (addSchema && !baseId.startsWith("#")) {
       // TODO atm it is allowed to overwrite schemas without id (instead of not adding them)

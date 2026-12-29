@@ -19,6 +19,7 @@ import {_, nil, str, or, not, getProperty, Block, Code, Name, CodeGen} from "../
 import {_Code, safeStringify} from "../codegen/code"
 import N from "../names"
 import {resolveUrl} from "../resolve"
+import {enterDynamicResource} from "../dynamic"
 import {
   schemaRefOrVal,
   schemaHasRulesButRef,
@@ -159,6 +160,7 @@ function checkKeywords(it: SchemaObjCxt): void {
 }
 
 function typeAndKeywords(it: SchemaObjCxt, errsCount?: Name): void {
+  if (it.opts.dynamicRef === "full") enterDynamicResource(it)
   if (it.opts.jtd) return schemaKeywords(it, [], false, errsCount)
   const types = getSchemaTypes(it.schema)
   const checkedTypes = coerceAndCheckDataType(it, types)

@@ -65,13 +65,7 @@ const def: CodeKeywordDefinition = {
       const topRequired = hasRequired(parentSchema)
       let tagRequired = true
       for (let i = 0; i < oneOf.length; i++) {
-        let sch = oneOf[i]
-        if (sch?.$ref && !schemaHasRulesButRef(sch, it.self.RULES)) {
-          const ref = sch.$ref
-          sch = resolveRef.call(it.self, it.schemaEnv.root, it.baseId, ref)
-          if (sch instanceof SchemaEnv) sch = sch.schema
-          if (sch === undefined) throw new MissingRefError(it.opts.uriResolver, it.baseId, ref)
-        }
+        const sch = refSchema(oneOf[i], it.schemaEnv.root, it.baseId)
         const propSch = sch?.properties?.[tagName]
         if (typeof propSch != "object") {
           throw new Error(
@@ -83,6 +77,17 @@ const def: CodeKeywordDefinition = {
       }
       if (!tagRequired) throw new Error(`discriminator: "${tagName}" must be required`)
       return oneOfMapping
+
+      function refSchema(sch: any, root: SchemaEnv, baseId: string): any {
+        if (!sch?.$ref || schemaHasRulesButRef(sch, it.self.RULES)) return sch
+        const ref = sch.$ref
+        const target = resolveRef.call(it.self, root, baseId, ref)
+        if (target === undefined) throw new MissingRefError(it.opts.uriResolver, baseId, ref)
+        if (!(target instanceof SchemaEnv)) return target
+        return it.opts.dynamicRef === "full"
+          ? refSchema(target.schema, target.root, target.baseId)
+          : target.schema
+      }
 
       function hasRequired({required}: AnySchemaObject): boolean {
         return Array.isArray(required) && required.includes(tagName)

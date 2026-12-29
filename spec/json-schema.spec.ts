@@ -147,6 +147,62 @@ runTest({
   skip: [...SKIP_DRAFT7, "optional/format-assertion"],
 })
 
+runTest({
+  instances: getAjvInstances(_Ajv2019, options, {
+    dynamicRef: "full",
+    strict: false,
+    formats: toHash(SKIP_FORMATS),
+  }),
+  draft: 2019,
+  tests: skipTestCases(skipTestCases(require("./_json/draft2019"), FAILING.draft2019), {
+    unevaluatedProperties: {
+      "unevaluatedProperties with if/then/else, then not defined": [
+        "when if is false and has unevaluated properties",
+      ],
+    },
+  }),
+  remotes: getRemotes("draft2019-09"),
+  skip: SKIP_DRAFT7,
+})
+
+const FAILING_FULL_DYNAMIC_REFS: SkippedTestCases = JSON.parse(JSON.stringify(FAILING.draft2020))
+delete FAILING_FULL_DYNAMIC_REFS.dynamicRef
+delete FAILING_FULL_DYNAMIC_REFS["optional/dynamicRef"]
+delete FAILING_FULL_DYNAMIC_REFS.unevaluatedItems["unevaluatedItems with $dynamicRef"]
+delete FAILING_FULL_DYNAMIC_REFS.unevaluatedProperties["unevaluatedProperties with $dynamicRef"]
+
+runTest({
+  instances: getAjvInstances(_Ajv2020, options, {
+    dynamicRef: "full",
+    strict: false,
+    formats: toHash(SKIP_FORMATS),
+  }),
+  draft: 2020,
+  tests: skipTestCases(skipTestCases(require("./_json/draft2020"), FAILING_FULL_DYNAMIC_REFS), {
+    unevaluatedItems: {
+      "unevaluatedItems depends on adjacent contains": [
+        "contains passes, second item is not evaluated",
+      ],
+      "unevaluatedItems depends on multiple nested contains": [
+        "7 not evaluated, fails unevaluatedItems",
+      ],
+      "unevaluatedItems and contains interact to control item dependency relationship": [
+        "only b's are invalid",
+        "only c's are invalid",
+        "only b's and c's are invalid",
+        "only a's and c's are invalid",
+      ],
+    },
+    unevaluatedProperties: {
+      "unevaluatedProperties with if/then/else, then not defined": [
+        "when if is false and has unevaluated properties",
+      ],
+    },
+  }),
+  remotes: getRemotes("draft2020-12"),
+  skip: [...SKIP_DRAFT7, "optional/format-assertion"],
+})
+
 interface TestSuite {
   name: string
   test: any[]
@@ -172,7 +228,9 @@ function runTest({instances, draft, tests, skip = [], remotes = {}}: SchemaTest)
   }
 
   jsonSchemaTest(withStandalone(instances), {
-    description: `JSON-Schema Test Suite draft-${draft}: ${instances.length} ajv instances with different options`,
+    description: `JSON-Schema Test Suite draft-${draft}${
+      instances[0].opts.dynamicRef === "full" ? " (dynamicRef full)" : ""
+    }: ${instances.length} ajv instances with different options`,
     suites: {tests},
     only: [],
     skip,
@@ -192,6 +250,7 @@ interface SkippedTestCases {
 }
 
 function skipTestCases(suites: TestSuite[], skipCases: SkippedTestCases): TestSuite[] {
+  suites = JSON.parse(JSON.stringify(suites))
   for (const suiteName in skipCases) {
     const suite = suites.find(({name}) => name === suiteName)
     if (!suite) throw new Error(`test suite ${suiteName} not found`)
