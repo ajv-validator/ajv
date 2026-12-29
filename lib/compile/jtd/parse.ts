@@ -5,7 +5,7 @@ import {SchemaEnv, getCompilingSchema} from ".."
 import {_, str, and, or, nil, not, CodeGen, Code, Name, SafeExpr} from "../codegen"
 import MissingRefError from "../ref_error"
 import N from "../names"
-import {hasPropFunc} from "../../vocabularies/code"
+import {allSchemaProperties, hasPropFunc} from "../../vocabularies/code"
 import {hasRef} from "../../vocabularies/jtd/ref"
 import {intRange, IntType} from "../../vocabularies/jtd/type"
 import {parseJson, parseJsonNumber, parseJsonString} from "../../runtime/parseJson"
@@ -235,18 +235,17 @@ function parseSchemaProperties(cxt: ParseCxt, discriminator?: string): void {
     }
     gen.endIf()
   })
-  if (properties && Object.keys(properties).length) {
+  const required = allSchemaProperties(properties)
+  if (required.length) {
     const hasProp = hasPropFunc(gen)
-    const allProps: Code = and(
-      ...Object.keys(properties).map((p): Code => _`${hasProp}.call(${data}, ${p})`)
-    )
+    const allProps: Code = and(...required.map((p): Code => _`${hasProp}.call(${data}, ${p})`))
     gen.if(not(allProps), () => parsingError(cxt, str`missing required properties`))
   }
 }
 
 function parseDefinedProperty(cxt: ParseCxt, key: Name, schemas: SchemaObjectMap = {}): void {
   const {gen} = cxt
-  for (const prop in schemas) {
+  for (const prop of allSchemaProperties(schemas)) {
     gen.elseIf(_`${key} === ${prop}`)
     parsePropertyValue(cxt, key, schemas[prop] as SchemaObject)
   }

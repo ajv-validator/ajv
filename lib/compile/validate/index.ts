@@ -12,12 +12,14 @@ import {coerceAndCheckDataType, getSchemaTypes} from "./dataType"
 import {shouldUseGroup, shouldUseRule} from "./applicability"
 import {checkDataType, checkDataTypes, reportTypeError, DataType} from "./dataType"
 import {assignDefaults} from "./defaults"
+import {requiresOwnProperty, isOwnProperty} from "../../vocabularies/code"
 import {funcKeywordCode, macroKeywordCode, validateKeywordUsage, validSchemaType} from "./keyword"
 import {getSubschema, extendSubschemaData, SubschemaArgs, extendSubschemaMode} from "./subschema"
 import {_, nil, str, or, not, getProperty, Block, Code, Name, CodeGen} from "../codegen"
 import {_Code, safeStringify} from "../codegen/code"
 import N from "../names"
 import {resolveUrl} from "../resolve"
+import {enterDynamicResource} from "../dynamic"
 import {
   schemaRefOrVal,
   schemaHasRulesButRef,
@@ -158,6 +160,7 @@ function checkKeywords(it: SchemaObjCxt): void {
 }
 
 function typeAndKeywords(it: SchemaObjCxt, errsCount?: Name): void {
+  if (it.opts.dynamicRef === "full") enterDynamicResource(it)
   if (it.opts.jtd) return schemaKeywords(it, [], false, errsCount)
   const types = getSchemaTypes(it.schema)
   const checkedTypes = coerceAndCheckDataType(it, types)
@@ -546,7 +549,7 @@ const JSON_POINTER = /^\/(?:[^~]|~0|~1)*$/
 const RELATIVE_JSON_POINTER = /^([0-9]+)(#|\/(?:[^~]|~0|~1)*)?$/
 export function getData(
   $data: string,
-  {dataLevel, dataNames, dataPathArr}: SchemaCxt
+  {gen, opts, dataLevel, dataNames, dataPathArr}: SchemaCxt
 ): Code | number {
   let jsonPointer
   let data: Code
@@ -573,7 +576,11 @@ export function getData(
   const segments = jsonPointer.split("/")
   for (const segment of segments) {
     if (segment) {
-      data = _`${data}${getProperty(unescapeJsonPointer(segment))}`
+      const prop = unescapeJsonPointer(segment)
+      if (requiresOwnProperty(opts, prop)) {
+        expr = _`${expr} && (${isOwnProperty(gen, data, prop)} || undefined)`
+      }
+      data = _`${data}${getProperty(prop)}`
       expr = _`${expr} && ${data}`
     }
   }

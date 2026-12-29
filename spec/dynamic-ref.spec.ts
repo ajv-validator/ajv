@@ -1,5 +1,5 @@
 import type Ajv from "../dist/core"
-import type {SchemaObject} from ".."
+import type {SchemaObject, AsyncSchema} from ".."
 import _Ajv from "./ajv2019"
 import getAjvInstances from "./ajv_instances"
 import options from "./ajv_options"
@@ -69,6 +69,81 @@ describe("recursiveRef and dynamicRef", () => {
       }
 
       testTree(treeSchema, strictTreeSchema)
+    })
+
+    it("should throw if $dynamicRef is not a fragment", () => {
+      ajvs.forEach((ajv) =>
+        assert.throws(
+          () => ajv.compile({$dynamicRef: "https://example.com/tree#node"}),
+          /"\$dynamicRef" only supports hash fragment reference/
+        )
+      )
+    })
+  })
+
+  describe("asynchronous schemas", () => {
+    it("should throw at a dynamic reference in an async schema", () => {
+      const schema: AsyncSchema = {$async: true, properties: {child: {$recursiveRef: "#"}}}
+      ajvs.forEach((ajv) =>
+        assert.throws(() => ajv.compile(schema), /async dynamic references are not supported/)
+      )
+    })
+
+    it("should throw at a dynamic anchor in an async schema", () => {
+      const schemas: AsyncSchema[] = [
+        {$async: true, $dynamicAnchor: "node", type: "object"},
+        {$async: true, $recursiveAnchor: true, type: "object"},
+        {
+          $async: true,
+          $dynamicAnchor: "node",
+          type: "object",
+          properties: {child: {$dynamicRef: "#node"}},
+        },
+        {
+          $async: true,
+          $recursiveAnchor: true,
+          $defs: {tree: {type: "object", properties: {child: {$recursiveRef: "#"}}}},
+          $ref: "#/$defs/tree",
+        },
+      ]
+      ajvs.forEach((ajv) => {
+        for (const schema of schemas) {
+          assert.throws(() => ajv.compile(schema), /async dynamic anchors are not supported/)
+        }
+      })
+    })
+
+    it("should throw at an async schema binding an anchor of a sync schema it references", () => {
+      ajvs.forEach((ajv) => {
+        ajv.addSchema({
+          $id: "https://example.com/b",
+          $dynamicAnchor: "node",
+          type: "object",
+          properties: {child: {$dynamicRef: "#node"}},
+        })
+        assert.throws(
+          () => ajv.compile({$async: true, $dynamicAnchor: "node", $ref: "https://example.com/b"}),
+          /async dynamic anchors are not supported/
+        )
+      })
+    })
+
+    it("should validate dynamic references in a sync schema under an async root", async () => {
+      for (const ajv of ajvs) {
+        const validate = ajv.compile({
+          $async: true,
+          $defs: {
+            tree: {
+              $dynamicAnchor: "node",
+              type: "object",
+              properties: {n: {type: "number"}, child: {$dynamicRef: "#node"}},
+            },
+          },
+          $ref: "#/$defs/tree",
+        })
+        assert.deepStrictEqual(await validate({child: {n: 1}}), {child: {n: 1}})
+        await assert.rejects(validate({child: {n: "x"}}))
+      }
     })
   })
 

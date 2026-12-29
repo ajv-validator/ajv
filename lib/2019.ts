@@ -14,7 +14,7 @@ export class Ajv2019 extends AjvCore {
   constructor(opts: Options = {}) {
     super({
       ...opts,
-      dynamicRef: true,
+      dynamicRef: opts.dynamicRef === "full" ? "full" : true,
       next: true,
       unevaluated: true,
     })

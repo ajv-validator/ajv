@@ -44,7 +44,7 @@ export function getRules(): ValidationRules {
     types: {...groups, integer: true, boolean: true, null: true},
     rules: [{rules: []}, groups.number, groups.string, groups.array, groups.object],
     post: {rules: []},
-    all: {},
-    keywords: {},
+    all: Object.create(null),
+    keywords: Object.create(null),
   }
 }

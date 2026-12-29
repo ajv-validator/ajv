@@ -17,12 +17,15 @@ import {schemaHasRulesButRef, unescapeFragment, emptyObj, nullPrototype} from ".
 import {validateFunctionCode} from "./validate"
 import type {URIComponent} from "fast-uri"
 import {JSONType} from "./rules"
+import {resetResources, ResourceIndex, SchemaResource} from "./dynamic"
 
 export type SchemaRefs = {
   [Ref in string]?: SchemaEnv | AnySchema
 }
 
 export interface SchemaCxt {
+  dynamicScope?: Name
+  resource?: SchemaResource
   readonly gen: CodeGen
   readonly allErrors?: boolean // validation mode - whether to collect all errors or break on error
   readonly data: Name // Name with reference to the current part of data instance
@@ -63,6 +66,7 @@ export interface SchemaObjCxt extends SchemaCxt {
   readonly schema: AnySchemaObject
 }
 interface SchemaEnvArgs {
+  readonly resources?: ResourceIndex
   readonly schema: AnySchema
   readonly schemaId?: "$id" | "id"
   readonly root?: SchemaEnv
@@ -73,6 +77,7 @@ interface SchemaEnvArgs {
 }
 
 export class SchemaEnv implements SchemaEnvArgs {
+  readonly resources?: ResourceIndex
   readonly schema: AnySchema
   readonly schemaId?: "$id" | "id"
   readonly root: SchemaEnv
@@ -81,8 +86,8 @@ export class SchemaEnv implements SchemaEnvArgs {
   localRefs?: LocalRefs
   readonly meta?: boolean
   readonly $async?: boolean // true if the current schema is asynchronous.
-  readonly refs: SchemaRefs = {}
-  readonly dynamicAnchors: {[Ref in string]?: true} = {}
+  readonly refs: SchemaRefs = Object.create(null)
+  readonly dynamicAnchors: {[Ref in string]?: true} = Object.create(null)
   validate?: AnyValidateFunction
   validateName?: ValueScopeName
   serialize?: (data: unknown) => string
@@ -99,9 +104,9 @@ export class SchemaEnv implements SchemaEnvArgs {
     this.baseId = env.baseId ?? normalizeId(schema?.[env.schemaId || "$id"])
     this.schemaPath = env.schemaPath
     this.localRefs = env.localRefs
+    if (env.resources) this.resources = env.resources
     this.meta = env.meta
     this.$async = schema?.$async
-    this.refs = {}
   }
 }
 
@@ -110,6 +115,13 @@ export class SchemaEnv implements SchemaEnvArgs {
 
 // Compiles schema in SchemaEnv
 export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
+  const validators = resourceValidators(sch)
+  const cached = validators?.get(sch.schema)
+  if (cached?.validate) {
+    sch.validate = cached.validate
+    sch.validateName = cached.validateName
+    return cached
+  }
   // TODO refactor - remove compilations
   const _sch = getCompilingSchema.call(this, sch)
   if (_sch) return _sch
@@ -192,10 +204,12 @@ export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
       if (validate.source) validate.source.evaluated = evaluated.code
     }
     sch.validate = validate
+    validators?.set(sch.schema, sch)
     return sch
   } catch (e) {
     delete sch.validate
     delete sch.validateName
+    resetResources(sch.root.resources)
     if (sourceCode) this.logger.error("Error compiling schema, function code:", sourceCode)
     // console.log("\n\n\n *** \n", sourceCode, this.opts)
     throw e
@@ -218,11 +232,15 @@ export function resolveRef(
   this: Ajv,
   root: SchemaEnv,
   baseId: string,
-  ref: string
+  ref: string,
+  forceCompile = false
 ): AnySchema | SchemaEnv | undefined {
   ref = resolveUrl(this.opts.uriResolver, baseId, ref)
-  const schOrFunc = root.refs[ref]
-  if (schOrFunc) return schOrFunc
+  const full = this.opts.dynamicRef === "full"
+  if (full) baseId = normalizeId(baseId)
+  const key = full ? JSON.stringify([baseId, ref]) : ref
+  const schOrFunc = root.refs[key]
+  if (schOrFunc && (!forceCompile || schOrFunc instanceof SchemaEnv)) return schOrFunc
 
   let _sch = resolve.call(this, root, ref)
   if (_sch === undefined) {
@@ -232,12 +250,26 @@ export function resolveRef(
   }
 
   if (_sch === undefined) return
-  return (root.refs[ref] = inlineOrCompile.call(this, _sch))
+  if (forceCompile) return inlineOrCompile.call(this, _sch, true)
+  const otherResource = full && normalizeId(_sch.baseId) !== baseId
+  return (root.refs[key] = inlineOrCompile.call(this, _sch, otherResource))
 }
 
-function inlineOrCompile(this: Ajv, sch: SchemaEnv): AnySchema | SchemaEnv {
-  if (inlineRef(sch.schema, this.opts.inlineRefs)) return sch.schema
-  return sch.validate ? sch : compileSchema.call(this, sch)
+function inlineOrCompile(this: Ajv, sch: SchemaEnv, forceCompile?: boolean): AnySchema | SchemaEnv {
+  if (!forceCompile && canInline(sch.schema, this.opts)) return sch.schema
+  if (sch.validate) return sch
+  return resourceValidators(sch)?.get(sch.schema) || compileSchema.call(this, sch)
+}
+
+function resourceValidators(sch: SchemaEnv): Map<AnySchema, SchemaEnv> | undefined {
+  return sch.root.resources?.get(normalizeId(sch.baseId))?.validators
+}
+
+function canInline(schema: AnySchema, {inlineRefs, dynamicRef}: InstanceOptions): boolean {
+  if (dynamicRef === "full" && typeof inlineRefs == "number") {
+    return inlineRef(schema, inlineRefs) && inlineRef(schema, true)
+  }
+  return inlineRef(schema, inlineRefs)
 }
 
 // Index of schema compilation in the currently compiled list
@@ -260,6 +292,7 @@ function resolve(
 ): SchemaEnv | undefined {
   let sch
   while (typeof (sch = this.refs[ref]) == "string") ref = sch
+  if (this.opts.dynamicRef === "full" && ref === root.baseId) return root
   return sch || this.schemas[ref] || resolveSchema.call(this, root, ref)
 }
 
@@ -280,9 +313,8 @@ export function resolveSchema(
   const id = normalizeId(refPath)
   const schOrRef = this.refs[id] || this.schemas[id]
   if (typeof schOrRef == "string") {
-    const sch = resolveSchema.call(this, root, schOrRef)
-    if (typeof sch?.schema !== "object") return
-    return getJsonPointer.call(this, p, sch)
+    if (p.fragment?.[0] !== "/") return
+    return resolveSchema.call(this, root, schOrRef + p.fragment)
   }
 
   if (typeof schOrRef?.schema !== "object") return
@@ -323,7 +355,12 @@ function getJsonPointer(
     }
   }
   let env: SchemaEnv | undefined
-  if (typeof schema != "boolean" && schema.$ref && !schemaHasRulesButRef(schema, this.RULES)) {
+  if (
+    this.opts.dynamicRef !== "full" &&
+    typeof schema != "boolean" &&
+    schema.$ref &&
+    !schemaHasRulesButRef(schema, this.RULES)
+  ) {
     const $ref = resolveUrl(this.opts.uriResolver, baseId, schema.$ref)
     env = resolveSchema.call(this, root, $ref)
   }

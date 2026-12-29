@@ -4,6 +4,7 @@ import type AjvCore from "../dist/core"
 import type {SchemaObject} from ".."
 import _Ajv from "./ajv"
 import _Ajv2019 from "./ajv2019"
+import _Ajv2020 from "./ajv2020"
 import getAjvInstances from "./ajv_instances"
 import {withStandalone} from "./ajv_standalone"
 import options from "./ajv_options"
@@ -15,7 +16,7 @@ describe("discriminator keyword", function () {
   this.timeout(10000)
 
   before(() => {
-    ajvs = [...getAjvs(_Ajv), ...getAjvs(_Ajv2019)]
+    ajvs = [...getAjvs(_Ajv), ...getAjvs(_Ajv2019), ...getAjvs(_Ajv2020)]
   })
 
   function getAjvs(AjvClass: typeof AjvCore) {
@@ -310,6 +311,42 @@ describe("discriminator keyword", function () {
       )
     })
 
+    it("should have propertyName", () => {
+      invalidSchema(
+        {
+          type: "object",
+          discriminator: {propertyName: 1},
+          required: ["foo"],
+          oneOf: [{properties: {foo: {const: "a"}}}],
+        },
+        /discriminator: requires propertyName/
+      )
+    })
+
+    it("should not have mapping", () => {
+      invalidSchema(
+        {
+          type: "object",
+          discriminator: {propertyName: "foo", mapping: {}},
+          required: ["foo"],
+          oneOf: [{properties: {foo: {const: "a"}}}],
+        },
+        /discriminator: mapping is not supported/
+      )
+    })
+
+    it("should have properties in oneOf subschemas", () => {
+      invalidSchema(
+        {
+          type: "object",
+          discriminator: {propertyName: "foo"},
+          required: ["foo"],
+          oneOf: [{}],
+        },
+        /discriminator: oneOf subschemas \(or referenced schemas\) must have "properties\/foo"/
+      )
+    })
+
     it("should have schema for tag", () => {
       invalidSchema(
         {
@@ -356,6 +393,21 @@ describe("discriminator keyword", function () {
         },
         /discriminator: "foo" values must be unique strings/
       )
+    })
+
+    it("should allow Object.prototype property names as tag values", () => {
+      const schema = {
+        type: "object",
+        discriminator: {propertyName: "kind"},
+        required: ["kind"],
+        oneOf: [
+          {properties: {kind: {const: "toString"}}, required: ["a"]},
+          {properties: {kind: {const: "constructor"}}, required: ["b"]},
+        ],
+      }
+      assertValid([schema], {kind: "toString", a: 1})
+      assertValid([schema], {kind: "constructor", b: 1})
+      assertInvalid([schema], {kind: "toString", b: 1})
     })
 
     it("tag should be required", () => {
