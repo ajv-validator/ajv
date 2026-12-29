@@ -156,7 +156,7 @@ console.log(validate({foo: "baz"})) // false
 `const` keyword is already available in Ajv.
 
 ::: tip Keywords that do not define errors
-If the keyword does not define errors (see [Reporting errors](./api.md#reporting-errors)) pass `errors: false` in its definition; it will make generated code more efficient.
+If the keyword does not define errors (see [Reporting errors](./api.md#validation-errors)) pass `errors: false` in its definition; it will make generated code more efficient.
 :::
 
 To add asynchronous keyword pass `async: true` in its definition.

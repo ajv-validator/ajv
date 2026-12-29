@@ -87,7 +87,7 @@ You cannot use draft-2020-12 and previous JSON Schema versions in the same Ajv i
 
 Ajv supports all keywords of JSON Schema draft-2020-12:
 
-- [prefixItems](#prefixItems) that replaced array form of items keyword
+- [prefixItems](#prefixitems) that replaced array form of items keyword
 - changed [items](#items-in-draft-2020-12) keyword that combined parts of functionality of items and additionalItems
 - [$dynamicAnchor/$dynamicRef](./guide/combining-schemas.md#extending-recursive-schemas)
 
@@ -400,8 +400,8 @@ This section describes `items` keyword in JSON draft-2020-12.
 The value of the keyword must be a schema.
 
 For the data array to be valid:
-- if [prefixItems](#prefixItems) keyword is not used in the schema, then each item of the array must be valid according to the schema in `items`.
-- if [prefixItems](#prefixItems) keyword is used in the schema, then each item with the index starting from the size of `prefixItems` schema must be valid according to the schema in `items`
+- if [prefixItems](#prefixitems) keyword is not used in the schema, then each item of the array must be valid according to the schema in `items`.
+- if [prefixItems](#prefixitems) keyword is used in the schema, then each item with the index starting from the size of `prefixItems` schema must be valid according to the schema in `items`
 
 **Examples**
 
@@ -468,12 +468,12 @@ _valid_: `[1]`, `[1, "abc"]`, `[1, "abc", 2]`, `[]`
 
 _invalid_: `["abc", 1]`, `["abc"]`
 
-The schema in example will log warning by default (see `strictTuples` option), because it defines unconstrained tuple. To define a tuple with exactly 2 elements use [minItems](#minitems) and [items](#items-in-draft-2020-12) keywords (see example 2 in [items](#items-in-draft-2020-12)).
+The schema in example will log warning by default (see `strictTuples` option), because it defines unconstrained tuple. To define a tuple with exactly 2 elements use [minItems](#maxitems-minitems) and [items](#items-in-draft-2020-12) keywords (see example 2 in [items](#items-in-draft-2020-12)).
 
 ### `additionalItems`
 
 ::: warning additionalItems is not supported in JSON Schema draft-2020-12
-To create and equivalent schema in draft-2020-12 use keywords [prefixItems](#prefixItems) and the new [items](#items-in-draft-2020-12) keyword
+To create and equivalent schema in draft-2020-12 use keywords [prefixItems](#prefixitems) and the new [items](#items-in-draft-2020-12) keyword
 :::
 
 The value of the keyword should be a boolean or an object.
