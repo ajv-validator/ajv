@@ -126,7 +126,6 @@ See [dynamic-refs](https://github.com/ajv-validator/ajv/blob/master/spec/dynamic
 | `$recursiveRef`/`$dynamicRef` with a URI, not only a `#fragment`                  | no: compilation fails                                                                               | yes                                                               |
 | an anchor of one schema resource binding a reference in another (generic schemas) | no: results can be wrong                                                                            | yes                                                               |
 | asynchronous schemas                                                              | compilation fails at `$dynamicRef`/`$recursiveRef` and at `$dynamicAnchor`/`$recursiveAnchor: true` | compilation fails at `$dynamicAnchor` or `$recursiveAnchor: true` |
-| `$id` and anchors inside `prefixItems`                                            | `$id` and `$anchor` not found                                                                       | not found                                                         |
 
 What `dynamicRef: "full"` costs, compared with the default:
 
