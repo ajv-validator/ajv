@@ -14,6 +14,7 @@ const def: CodeKeywordDefinition = {
 export function dynamicAnchor(cxt: KeywordCxt, anchor: string): void {
   if (cxt.it.opts.dynamicRef === "full") return
   const {gen, it} = cxt
+  if (it.schema.$async) throw new Error("async dynamic anchors are not supported")
   it.schemaEnv.root.dynamicAnchors[anchor] = true
   const v = _`${N.dynamicAnchors}${getProperty(anchor)}`
   const validate = it.errSchemaPath === "#" ? it.validateName : _getValidate(cxt)

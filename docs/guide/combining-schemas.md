@@ -118,15 +118,15 @@ See [dynamic-refs](https://github.com/ajv-validator/ajv/blob/master/spec/dynamic
 
 `Ajv2019` and `Ajv2020` resolve dynamic references in two ways, chosen with the option [dynamicRef](../options.md#dynamicref):
 
-|                                                                                   | default                                            | `dynamicRef: "full"`                                              |
-| --------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
-| `$recursiveAnchor`/`$dynamicAnchor` in the schema root                            | yes                                                | yes                                                               |
-| `$dynamicAnchor` in subschemas, as in OpenAPI 3.1 schemas                         | no: results can be wrong                           | yes                                                               |
-| `$recursiveAnchor: true` in subschemas                                            | no: results can be wrong                           | yes                                                               |
-| `$recursiveRef`/`$dynamicRef` with a URI, not only a `#fragment`                  | no: compilation fails                              | yes                                                               |
-| an anchor of one schema resource binding a reference in another (generic schemas) | no: results can be wrong                           | yes                                                               |
-| asynchronous schemas                                                              | compilation fails at `$dynamicRef`/`$recursiveRef` | compilation fails at `$dynamicAnchor` or `$recursiveAnchor: true` |
-| `$id` and anchors inside `prefixItems`                                            | `$id` and `$anchor` not found                      | not found                                                         |
+|                                                                                   | default                                                                                             | `dynamicRef: "full"`                                              |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `$recursiveAnchor`/`$dynamicAnchor` in the schema root                            | yes                                                                                                 | yes                                                               |
+| `$dynamicAnchor` in subschemas, as in OpenAPI 3.1 schemas                         | no: results can be wrong                                                                            | yes                                                               |
+| `$recursiveAnchor: true` in subschemas                                            | no: results can be wrong                                                                            | yes                                                               |
+| `$recursiveRef`/`$dynamicRef` with a URI, not only a `#fragment`                  | no: compilation fails                                                                               | yes                                                               |
+| an anchor of one schema resource binding a reference in another (generic schemas) | no: results can be wrong                                                                            | yes                                                               |
+| asynchronous schemas                                                              | compilation fails at `$dynamicRef`/`$recursiveRef` and at `$dynamicAnchor`/`$recursiveAnchor: true` | compilation fails at `$dynamicAnchor` or `$recursiveAnchor: true` |
+| `$id` and anchors inside `prefixItems`                                            | `$id` and `$anchor` not found                                                                       | not found                                                         |
 
 What `dynamicRef: "full"` costs, compared with the default:
 
