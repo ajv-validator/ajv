@@ -3,6 +3,6 @@ import dependentRequired from "./validation/dependentRequired"
 import dependentSchemas from "./applicator/dependentSchemas"
 import limitContains from "./validation/limitContains"
 
-const next: Vocabulary = [dependentRequired, dependentSchemas, limitContains]
+const next: Vocabulary = ["$anchor", dependentRequired, dependentSchemas, limitContains]
 
 export default next
