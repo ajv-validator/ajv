@@ -328,7 +328,7 @@ By default methods `compile` and `validate` add schemas to the instance if they 
 Resolution of `$dynamicRef` (`Ajv2020`) and `$recursiveRef` (`Ajv2019`):
 
 - not set (default) - `$dynamicAnchor` and `$recursiveAnchor` apply only in the schema root, and `$dynamicRef` and `$recursiveRef` can only be hash fragments.
-- `"full"` - resolution as the JSON Schema specifications define: anchors in any schema resource, which OpenAPI 3.1 schemas need, references with URIs, generic schemas, and `$recursiveAnchor` in subschemas. Compilation, and validation of schemas with dynamic anchors, are slower. All anchors of a schema resource are compiled when compilation enters it, and async schemas cannot declare `$dynamicAnchor` or `$recursiveAnchor: true`.
+- `"full"` - resolution as the JSON Schema specifications define; see what works and what it costs in [Combining schemas](./guide/combining-schemas.md#dynamicref-full).
 
 ```javascript
 const ajv = new Ajv2020({dynamicRef: "full"})
