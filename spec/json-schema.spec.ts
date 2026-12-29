@@ -149,7 +149,7 @@ runTest({
 
 runTest({
   instances: getAjvInstances(_Ajv2019, options, {
-    fullDynamicRefs: true,
+    dynamicRef: "full",
     strict: false,
     formats: toHash(SKIP_FORMATS),
   }),
@@ -173,7 +173,7 @@ delete FAILING_FULL_DYNAMIC_REFS.unevaluatedProperties["unevaluatedProperties wi
 
 runTest({
   instances: getAjvInstances(_Ajv2020, options, {
-    fullDynamicRefs: true,
+    dynamicRef: "full",
     strict: false,
     formats: toHash(SKIP_FORMATS),
   }),
@@ -229,7 +229,7 @@ function runTest({instances, draft, tests, skip = [], remotes = {}}: SchemaTest)
 
   jsonSchemaTest(withStandalone(instances), {
     description: `JSON-Schema Test Suite draft-${draft}${
-      instances[0].opts.fullDynamicRefs ? " (fullDynamicRefs)" : ""
+      instances[0].opts.dynamicRef === "full" ? " (dynamicRef full)" : ""
     }: ${instances.length} ajv instances with different options`,
     suites: {tests},
     only: [],

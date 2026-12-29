@@ -236,7 +236,7 @@ export function resolveRef(
   forceCompile = false
 ): AnySchema | SchemaEnv | undefined {
   ref = resolveUrl(this.opts.uriResolver, baseId, ref)
-  const full = this.opts.fullDynamicRefs
+  const full = this.opts.dynamicRef === "full"
   if (full) baseId = normalizeId(baseId)
   const key = full ? JSON.stringify([baseId, ref]) : ref
   const schOrFunc = root.refs[key]
@@ -265,8 +265,8 @@ function resourceValidators(sch: SchemaEnv): Map<AnySchema, SchemaEnv> | undefin
   return sch.root.resources?.get(normalizeId(sch.baseId))?.validators
 }
 
-function canInline(schema: AnySchema, {inlineRefs, fullDynamicRefs}: InstanceOptions): boolean {
-  if (fullDynamicRefs && typeof inlineRefs == "number") {
+function canInline(schema: AnySchema, {inlineRefs, dynamicRef}: InstanceOptions): boolean {
+  if (dynamicRef === "full" && typeof inlineRefs == "number") {
     return inlineRef(schema, inlineRefs) && inlineRef(schema, true)
   }
   return inlineRef(schema, inlineRefs)
@@ -292,7 +292,7 @@ function resolve(
 ): SchemaEnv | undefined {
   let sch
   while (typeof (sch = this.refs[ref]) == "string") ref = sch
-  if (this.opts.fullDynamicRefs && ref === root.baseId) return root
+  if (this.opts.dynamicRef === "full" && ref === root.baseId) return root
   return sch || this.schemas[ref] || resolveSchema.call(this, root, ref)
 }
 
@@ -356,7 +356,7 @@ function getJsonPointer(
   }
   let env: SchemaEnv | undefined
   if (
-    !this.opts.fullDynamicRefs &&
+    this.opts.dynamicRef !== "full" &&
     typeof schema != "boolean" &&
     schema.$ref &&
     !schemaHasRulesButRef(schema, this.RULES)

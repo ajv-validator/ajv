@@ -1,7 +1,6 @@
 import Ajv2020 from "../dist/2020"
 import Ajv2019 from "../dist/2019"
 import Ajv from "../dist/ajv"
-import type {InstanceOptions} from "../dist/ajv"
 import type AjvCore from "../dist/core"
 import type {Options} from "../dist/core"
 import type {
@@ -53,7 +52,7 @@ const generic = {
   $ref: "template",
 }
 const options: Options = {
-  fullDynamicRefs: true,
+  dynamicRef: "full",
   strict: false,
   validateFormats: false,
   code: {source: true},
@@ -88,7 +87,7 @@ function validateCountingReads(
   return {valid: validate(data, context), reads}
 }
 
-describe("fullDynamicRefs", () => {
+describe('dynamicRef: "full"', () => {
   for (const inlineRefs of [true, 1, 100]) {
     for (const optimize of [false, true]) {
       for (const ownProperties of [false, true]) {
@@ -139,33 +138,39 @@ describe("fullDynamicRefs", () => {
     }
   }
 
-  it("retains legacy behavior and code when disabled or omitted", () => {
-    const omitted = new Ajv2020({strict: false, code: {source: true}})
-    const disabled = new Ajv2020({strict: false, code: {source: true}, fullDynamicRefs: false})
-    const first = omitted.compile(minimal)
-    const second = disabled.compile(minimal)
-    assert.strictEqual(first({schema: false}), false)
-    assert.strictEqual(second({schema: false}), false)
-    assert.strictEqual(standalone(omitted, first), standalone(disabled, second))
+  it("keeps the limited resolution when dynamicRef is omitted, true or false", () => {
+    const code = [undefined, true, false].map((dynamicRef) => {
+      const ajv = new Ajv2020({strict: false, code: {source: true}, dynamicRef})
+      assert.strictEqual(ajv.opts.dynamicRef, true)
+      const validate = ajv.compile(minimal)
+      assert.strictEqual(validate({schema: false}), false)
+      return standalone(ajv, validate)
+    })
+    assert.strictEqual(code[1], code[0])
+    assert.strictEqual(code[2], code[0])
   })
 
-  it("keeps fullDynamicRefs inert without dynamicRef", () => {
-    const schema = {$defs: {value: {type: "string"}}, $ref: "#/$defs/value"}
-    const legacy = new Ajv({code: {source: true}})
-    const enabled = new Ajv({code: {source: true}, fullDynamicRefs: true})
-    assert.strictEqual(enabled.opts.fullDynamicRefs, false)
-    assert.strictEqual(
-      standalone(legacy, legacy.compile(schema)),
-      standalone(enabled, enabled.compile(schema))
-    )
-  })
-
-  it("accepts instance options without the new option", () => {
-    const {fullDynamicRefs, ...existingOptions} = new Ajv().opts
-    const settings: InstanceOptions = existingOptions
-    assert.strictEqual(fullDynamicRefs, false)
-    assert.strictEqual(settings.fullDynamicRefs, undefined)
-    assert.strictEqual(new Ajv(settings).opts.fullDynamicRefs, false)
+  it('ignores dynamicRef: "full" in Ajv (draft-07)', () => {
+    const schema = {
+      $id: "https://example.com/draft-07",
+      definitions: {
+        alias: {$ref: "#/definitions/name"},
+        name: {type: "string"},
+        other: {$id: "other", definitions: {count: {type: "number"}}},
+      },
+      properties: {
+        name: {$ref: "#/definitions/alias"},
+        count: {$ref: "other#/definitions/count"},
+        child: {$ref: "#"},
+      },
+    }
+    const omitted = new Ajv({code: {source: true}})
+    const full = new Ajv({code: {source: true}, dynamicRef: "full"})
+    assert.strictEqual(full.opts.dynamicRef, undefined)
+    const validate = full.compile(schema)
+    assert.strictEqual(validate({name: "a", count: 1, child: {name: "b"}}), true)
+    assert.strictEqual(validate({child: {count: "c"}}), false)
+    assert.strictEqual(standalone(full, validate), standalone(omitted, omitted.compile(schema)))
   })
 
   it("compiles a schema environment without a resource index", () => {
@@ -425,8 +430,8 @@ describe("fullDynamicRefs", () => {
       discriminator: {propertyName: "kind"},
       required: ["kind"],
     }
-    for (const fullDynamicRefs of [false, true]) {
-      const settings = {...options, fullDynamicRefs, discriminator: true}
+    for (const dynamicRef of [true, "full"] as const) {
+      const settings = {...options, dynamicRef, discriminator: true}
       const ajv = new Ajv2020(settings)
       ajv.addSchema({$id: "https://example.com/dog", properties: {kind: {const: "dog"}}})
       for (const validate of validators(ajv, {

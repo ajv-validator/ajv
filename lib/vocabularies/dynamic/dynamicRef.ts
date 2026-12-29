@@ -14,7 +14,7 @@ const def: CodeKeywordDefinition = {
 }
 
 export function dynamicRef(cxt: KeywordCxt, ref: string): void {
-  if (cxt.it.opts.fullDynamicRefs) return fullDynamicRef(cxt, ref)
+  if (cxt.it.opts.dynamicRef === "full") return fullDynamicRef(cxt, ref)
   const {gen, keyword, it} = cxt
   if (ref[0] !== "#") throw new Error(`"${keyword}" only supports hash fragment reference`)
   const anchor = ref.slice(1)

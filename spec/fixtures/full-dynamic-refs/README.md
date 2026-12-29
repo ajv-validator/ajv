@@ -1,6 +1,6 @@
 # Reference-resolution fixtures
 
-The regression matrix reuses `dynamicRef.json` and `recursiveRef.json` from the repository's existing JSON-Schema-Test-Suite submodule. The normal JSON Schema runner also exercises both drafts with `fullDynamicRefs` enabled, without the legacy reference-related skips.
+The regression matrix reuses `dynamicRef.json` and `recursiveRef.json` from the repository's existing JSON-Schema-Test-Suite submodule. The normal JSON Schema runner also exercises both drafts with `dynamicRef: "full"`, without the legacy reference-related skips.
 
 `recursiveRef-extra.json` adds cases for `$recursiveAnchor` in subschemas, which the suite does not have.
 

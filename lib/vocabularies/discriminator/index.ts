@@ -84,7 +84,7 @@ const def: CodeKeywordDefinition = {
         const target = resolveRef.call(it.self, root, baseId, ref)
         if (target === undefined) throw new MissingRefError(it.opts.uriResolver, baseId, ref)
         if (!(target instanceof SchemaEnv)) return target
-        return it.opts.fullDynamicRefs
+        return it.opts.dynamicRef === "full"
           ? refSchema(target.schema, target.root, target.baseId)
           : target.schema
       }

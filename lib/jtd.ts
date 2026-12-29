@@ -28,7 +28,6 @@ type JTDOptions = CurrentOptions & {
   next?: never
   unevaluated?: never
   dynamicRef?: never
-  fullDynamicRefs?: never
   meta?: boolean
   defaultMeta?: never
   inlineRefs?: boolean

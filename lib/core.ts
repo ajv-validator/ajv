@@ -126,8 +126,7 @@ export interface CurrentOptions {
   // advanced options:
   next?: boolean // NEW
   unevaluated?: boolean // NEW
-  dynamicRef?: boolean // NEW
-  fullDynamicRefs?: boolean
+  dynamicRef?: boolean | "full" // NEW
   schemaId?: "id" | "$id"
   jtd?: boolean // NEW
   meta?: SchemaObject | boolean
@@ -244,7 +243,7 @@ export type InstanceOptions = Options & RequiredInstanceOptions
 const MAX_EXPRESSION = 200
 
 // eslint-disable-next-line complexity
-function requiredOptions(o: Options): RequiredInstanceOptions & {fullDynamicRefs: boolean} {
+function requiredOptions(o: Options): RequiredInstanceOptions {
   const s = o.strict
   const _optz = o.code?.optimize
   const optimize = _optz === true || _optz === undefined ? 1 : _optz || 0
@@ -262,7 +261,6 @@ function requiredOptions(o: Options): RequiredInstanceOptions & {fullDynamicRefs
     meta: o.meta ?? true,
     messages: o.messages ?? true,
     inlineRefs: o.inlineRefs ?? true,
-    fullDynamicRefs: !!(o.fullDynamicRefs && o.dynamicRef),
     schemaId: o.schemaId ?? "$id",
     addUsedSchema: o.addUsedSchema ?? true,
     validateSchema: o.validateSchema ?? true,
@@ -721,7 +719,7 @@ export default class Ajv {
     if (sch !== undefined) return sch
 
     baseId = normalizeId(id || baseId)
-    const resources = this.opts.fullDynamicRefs ? new Map() : undefined
+    const resources = this.opts.dynamicRef === "full" ? new Map() : undefined
     const localRefs = getSchemaRefs.call(this, schema, baseId, resources)
     sch = new SchemaEnv({schema, schemaId, meta, baseId, localRefs, resources})
     this._cache.set(sch.schema, sch)
