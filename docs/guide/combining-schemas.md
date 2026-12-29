@@ -114,12 +114,10 @@ const validate = ajv.getSchema("https://example.com/strict-tree")
 
 See [dynamic-refs](https://github.com/ajv-validator/ajv/blob/master/spec/dynamic-ref.spec.ts) test for the example using `$dynamicAnchor`/`$dynamicRef`.
 
-At the moment Ajv implements the spec for dynamic recursive references with these limitations:
+Unless option [dynamicRef](../options.md#dynamicref) is `"full"`, Ajv implements the spec for dynamic recursive references with these limitations:
 
 - `$recursiveAnchor`/`$dynamicAnchor` can only be used in the schema root.
 - `$recursiveRef`/`$dynamicRef` can only be hash fragments, without URI.
-
-Option [fullDynamicRefs](../options.md#fulldynamicrefs) removes these limitations.
 
 Ajv also does not support dynamic references in [asynchronous schemas](#asynchronous-validation) (Ajv extension) - it is assumed that the referenced schema is synchronous, and there is no validation-time check for it.
 

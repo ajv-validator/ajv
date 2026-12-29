@@ -55,7 +55,7 @@ const defaultOptions = {
   meta: true,
   validateSchema: true,
   addUsedSchema: true,
-  fullDynamicRefs: false, // *
+  dynamicRef: undefined, // *, true in Ajv2019 and Ajv2020
   inlineRefs: true,
   passContext: false,
   loopRequired: 200, // *
@@ -323,15 +323,16 @@ Option values:
 
 By default methods `compile` and `validate` add schemas to the instance if they have `$id` (or `id`) property that doesn't start with "#". If `$id` is present and it is not unique the exception will be thrown. Set this option to `false` to skip adding schemas to the instance and the `$id` uniqueness check when these methods are used. This option does not affect `addSchema` method.
 
-### fullDynamicRefs
+### dynamicRef
 
-Resolve `$dynamicRef` (`Ajv2020`) and `$recursiveRef` (`Ajv2019`) as the JSON Schema specifications define. Without this option, `$dynamicAnchor` and `$recursiveAnchor` apply only in the schema root, and `$dynamicRef` and `$recursiveRef` can only be hash fragments. Use it for OpenAPI 3.1 schemas:
+Support of `$dynamicRef` (`Ajv2020`) and `$recursiveRef` (`Ajv2019`). These classes set it to `true` unless it is `"full"`; `Ajv` and `AjvJTD` do not support it.
+
+- `true` - `$dynamicAnchor` and `$recursiveAnchor` apply only in the schema root, and `$dynamicRef` and `$recursiveRef` can only be hash fragments.
+- `"full"` - resolve them as the JSON Schema specifications define: anchors in any schema resource, which OpenAPI 3.1 schemas need, references with URIs, generic schemas, and `$recursiveAnchor` in subschemas. It makes compilation, and validation of schemas with dynamic anchors, slower. All anchors of a schema resource are compiled when compilation enters it, and async schemas cannot declare `$dynamicAnchor` or `$recursiveAnchor: true`.
 
 ```javascript
-const ajv = new Ajv2020({fullDynamicRefs: true})
+const ajv = new Ajv2020({dynamicRef: "full"})
 ```
-
-The option makes compilation, and validation of schemas with dynamic anchors, slower. With it, an async schema cannot declare `$dynamicAnchor` or `$recursiveAnchor: true`.
 
 ### inlineRefs
 
