@@ -17,6 +17,9 @@ export function dynamicRef(cxt: KeywordCxt, ref: string): void {
   if (cxt.it.opts.dynamicRef === "full") return fullDynamicRef(cxt, ref)
   const {gen, keyword, it} = cxt
   if (ref[0] !== "#") throw new Error(`"${keyword}" only supports hash fragment reference`)
+  if (it.schemaEnv.$async || it.schemaEnv.root.$async) {
+    throw new Error("async dynamic references are not supported")
+  }
   const anchor = ref.slice(1)
   if (it.allErrors) {
     _dynamicRef()

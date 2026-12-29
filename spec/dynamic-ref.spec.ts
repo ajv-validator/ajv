@@ -1,5 +1,5 @@
 import type Ajv from "../dist/core"
-import type {SchemaObject} from ".."
+import type {SchemaObject, AsyncSchema} from ".."
 import _Ajv from "./ajv2019"
 import getAjvInstances from "./ajv_instances"
 import options from "./ajv_options"
@@ -78,6 +78,40 @@ describe("recursiveRef and dynamicRef", () => {
           /"\$dynamicRef" only supports hash fragment reference/
         )
       )
+    })
+  })
+
+  describe("asynchronous schemas", () => {
+    it("should throw if a dynamic reference is in an async schema or under an async root", () => {
+      const schemas: AsyncSchema[] = [
+        {$async: true, type: "object", properties: {child: {$recursiveRef: "#"}}},
+        {
+          $async: true,
+          $dynamicAnchor: "node",
+          type: "object",
+          properties: {child: {$dynamicRef: "#node"}},
+        },
+        {
+          $async: true,
+          $recursiveAnchor: true,
+          $defs: {tree: {type: "object", properties: {child: {$recursiveRef: "#"}}}},
+          $ref: "#/$defs/tree",
+        },
+      ]
+      ajvs.forEach((ajv) => {
+        for (const schema of schemas) {
+          assert.throws(() => ajv.compile(schema), /async dynamic references are not supported/)
+        }
+      })
+    })
+
+    it("should compile an async schema with an anchor that no reference uses", () => {
+      ajvs.forEach((ajv) => {
+        for (const anchor of [{$dynamicAnchor: "node"}, {$recursiveAnchor: true}]) {
+          const validate = ajv.compile({$async: true, ...anchor, type: "object"})
+          assert.strictEqual(typeof validate, "function")
+        }
+      })
     })
   })
 

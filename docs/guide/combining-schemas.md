@@ -118,24 +118,24 @@ See [dynamic-refs](https://github.com/ajv-validator/ajv/blob/master/spec/dynamic
 
 `Ajv2019` and `Ajv2020` resolve dynamic references in two ways, chosen with the option [dynamicRef](../options.md#dynamicref):
 
-| | default | `dynamicRef: "full"` |
-| --- | --- | --- |
-| `$recursiveAnchor`/`$dynamicAnchor` in the schema root | yes | yes |
-| `$dynamicAnchor` in subschemas, as in OpenAPI 3.1 schemas | no: results can be wrong | yes |
-| `$recursiveAnchor: true` in subschemas | no: results can be wrong | yes |
-| `$recursiveRef`/`$dynamicRef` with a URI, not only a `#fragment` | no: compilation fails | yes |
-| an anchor of one schema resource binding a reference in another (generic schemas) | no: results can be wrong | yes |
-| asynchronous schemas with `$dynamicAnchor` or `$recursiveAnchor: true` | no check: a dynamic reference calls them as synchronous, so invalid data can pass | compilation fails |
-| `$id` and anchors inside `prefixItems` | `$id` and `$anchor` not found | not found |
+|                                                                                   | default                                            | `dynamicRef: "full"`                                              |
+| --------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
+| `$recursiveAnchor`/`$dynamicAnchor` in the schema root                            | yes                                                | yes                                                               |
+| `$dynamicAnchor` in subschemas, as in OpenAPI 3.1 schemas                         | no: results can be wrong                           | yes                                                               |
+| `$recursiveAnchor: true` in subschemas                                            | no: results can be wrong                           | yes                                                               |
+| `$recursiveRef`/`$dynamicRef` with a URI, not only a `#fragment`                  | no: compilation fails                              | yes                                                               |
+| an anchor of one schema resource binding a reference in another (generic schemas) | no: results can be wrong                           | yes                                                               |
+| asynchronous schemas                                                              | compilation fails at `$dynamicRef`/`$recursiveRef` | compilation fails at `$dynamicAnchor` or `$recursiveAnchor: true` |
+| `$id` and anchors inside `prefixItems`                                            | `$id` and `$anchor` not found                      | not found                                                         |
 
 What `dynamicRef: "full"` costs, compared with the default:
 
-| | cost |
-| --- | --- |
-| validation of schemas without dynamic keywords, also in their `$ref` targets | none: the same code, except that `$ref`s to other schema resources, and to schemas whose only keyword is `$ref`, call separate functions; no slowdown measured |
-| validation of schemas with dynamic anchors, such as recursive trees | 0.63–0.95 of the default speed |
-| `compile()` | 0.65–0.96 of the default speed |
-| compilation errors | all anchors of a schema resource are compiled when compilation enters it, so an error in an anchor that validation never reaches fails `compile()`; the same `$anchor` or `$dynamicAnchor` in the root and in a subschema of one resource is an error |
+|                                                                              | cost                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| validation of schemas without dynamic keywords, also in their `$ref` targets | none: the same code, except that `$ref`s to other schema resources, and to schemas whose only keyword is `$ref`, call separate functions; no slowdown measured                                                                                        |
+| validation of schemas with dynamic anchors, such as recursive trees          | 0.63–0.95 of the default speed                                                                                                                                                                                                                        |
+| `compile()`                                                                  | 0.65–0.96 of the default speed                                                                                                                                                                                                                        |
+| compilation errors                                                           | all anchors of a schema resource are compiled when compilation enters it, so an error in an anchor that validation never reaches fails `compile()`; the same `$anchor` or `$dynamicAnchor` in the root and in a subschema of one resource is an error |
 
 ## $data reference
 
