@@ -4,6 +4,6 @@ The regression matrix reuses `dynamicRef.json` and `recursiveRef.json` from the 
 
 `recursiveRef-extra.json` adds cases for `$recursiveAnchor` in subschemas, which the suite does not have.
 
-The OpenAPI document and schema-base fixtures are the published 3.1 schemas dated 2025-11-23; their dialect and vocabulary schemas are dated 2024-11-10. See <https://spec.openapis.org/oas/>. The OpenAPI license is included as `LICENSE-openapi`.
+The OpenAPI 3.1 schemas are read from the submodule `spec/spec.openapis.org` (<https://github.com/OAI/spec.openapis.org>): the document and schema-base schemas dated 2026-11-05, and the dialect and meta schemas dated 2024-11-10 that they reference.
 
 The focused tests inline the minimal reproduction of <https://github.com/ajv-validator/ajv/issues/1745>, a generic template, and an OpenAPI document. Both valid and invalid instances are tested to avoid mistaking permissive validation for correct reference resolution.

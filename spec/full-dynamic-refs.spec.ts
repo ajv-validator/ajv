@@ -12,6 +12,8 @@ import type {
 import standalone from "../dist/standalone"
 import * as fromString from "require-from-string"
 import * as assert from "assert"
+import * as fs from "fs"
+import * as path from "path"
 import {SchemaEnv, compileSchema} from "../dist/compile"
 
 interface TestGroup {
@@ -30,6 +32,7 @@ const remotes = {
   "http://localhost:1234/draft2020-12/extendible-dynamic-ref.json": require("./JSON-Schema-Test-Suite/remotes/draft2020-12/extendible-dynamic-ref.json"),
   "http://localhost:1234/draft2020-12/detached-dynamicref.json": require("./JSON-Schema-Test-Suite/remotes/draft2020-12/detached-dynamicref.json"),
 }
+const OPENAPI_DIR = path.join(__dirname, "spec.openapis.org/oas/3.1")
 const isBrowser = typeof window === "object"
 const itStandalone = isBrowser ? it.skip : it
 const minimal = {
@@ -56,6 +59,10 @@ const options: Options = {
   strict: false,
   validateFormats: false,
   code: {source: true},
+}
+
+function openapiSchema(file: string): AnySchema {
+  return JSON.parse(fs.readFileSync(path.join(OPENAPI_DIR, file), "utf8")) as AnySchema
 }
 
 function validators(ajv: AjvCore, schema: AnySchema): ValidateFunction[] {
@@ -902,11 +909,11 @@ describe('dynamicRef: "full"', () => {
   })
 
   it("validates OpenAPI documents and Schema Objects separately", () => {
-    const document = require("./fixtures/full-dynamic-refs/openapi-schema-current.json")
-    const base = require("./fixtures/full-dynamic-refs/openapi-schema-base-current.json")
+    const document = openapiSchema("schema/2026-11-05")
+    const base = openapiSchema("schema-base/2026-11-05")
     const ajv = new Ajv2020(options)
-    ajv.addSchema(require("./fixtures/full-dynamic-refs/oas-vocabulary-current.json"))
-    ajv.addSchema(require("./fixtures/full-dynamic-refs/oas-dialect-current.json"))
+    ajv.addSchema(openapiSchema("meta/2024-11-10"))
+    ajv.addSchema(openapiSchema("dialect/2024-11-10"))
     ajv.addSchema(document)
     const valid = {
       openapi: "3.1.0",
