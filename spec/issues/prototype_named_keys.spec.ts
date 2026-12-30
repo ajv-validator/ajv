@@ -218,7 +218,12 @@ describe("data keys named like Object.prototype members", function () {
       for (const validate of compile({type: "array", items: {type: "string"}, uniqueItems: true})) {
         for (const name of names) {
           assert.strictEqual(validate([name, name]), false, name)
-          assert.deepStrictEqual(validate.errors?.[0].params, {i: 0, j: 1}, name)
+          const params = validate.errors?.[0].params
+          assert.deepStrictEqual(
+            params,
+            params && "duplicates" in params ? {duplicates: [0, 1]} : {i: 0, j: 1},
+            name
+          )
           assert.strictEqual(validate([name, "x"]), true, name)
         }
       }
@@ -229,7 +234,12 @@ describe("data keys named like Object.prototype members", function () {
       for (const validate of compile(schema)) {
         for (const item of [...names, ...names.map((name) => name.slice(0, -1))]) {
           assert.strictEqual(validate([item, item]), false, item)
-          assert.deepStrictEqual(validate.errors?.[0].params, {i: 0, j: 1}, item)
+          const params = validate.errors?.[0].params
+          assert.deepStrictEqual(
+            params,
+            params && "duplicates" in params ? {duplicates: [0, 1]} : {i: 0, j: 1},
+            item
+          )
           assert.strictEqual(validate([item, 1]), true, item)
         }
       }

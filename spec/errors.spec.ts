@@ -978,8 +978,10 @@ describe("Validation errors", () => {
           "uniqueItems",
           "#/uniqueItems",
           "",
-          "must NOT have duplicate items (items ## 2 and 1 are identical)",
-          {i: 1, j: 2}
+          _ajv.opts.allErrors
+            ? "must NOT have duplicate items"
+            : "must NOT have duplicate items (items ## 2 and 1 are identical)",
+          _ajv.opts.allErrors ? {duplicates: [1, 2]} : {i: 1, j: 2}
         )
 
         const expectedErrors = _ajv.opts.allErrors ? 2 : 1
