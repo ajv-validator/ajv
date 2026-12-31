@@ -261,6 +261,9 @@ uriResolvers.forEach((resolver) => {
             expectedMissingRef: "http:other.json",
             expectedMissingSchema: "http:other.json",
           })
+        })
+
+        it("should percent-encode missingRef and missingSchema of a reference with a trailing space", () => {
           testMissingSchemaError({
             baseId: "http://example.com/1.json",
             ref: "int.json ",
