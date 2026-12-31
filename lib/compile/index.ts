@@ -12,8 +12,15 @@ import type {InstanceOptions} from "../core"
 import {CodeGen, _, nil, stringify, Name, Code, ValueScopeName} from "./codegen"
 import ValidationError from "../runtime/validation_error"
 import N from "./names"
-import {LocalRefs, getFullPath, _getFullPath, inlineRef, normalizeId, resolveUrl} from "./resolve"
-import {resolveRefUrl} from "./resolve"
+import {
+  LocalRefs,
+  getFullPath,
+  _getFullPath,
+  inlineRef,
+  normalizeId,
+  resolveUrl,
+  resolveRefUrl,
+} from "./resolve"
 import {schemaHasRulesButRef, unescapeFragment, emptyObj, nullPrototype} from "./util"
 import {validateFunctionCode} from "./validate"
 import type {URIComponent} from "fast-uri"
