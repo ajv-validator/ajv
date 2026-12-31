@@ -89,6 +89,18 @@ export function resolveUrl(resolver: UriResolver, baseId: string, id: string): s
   return resolver.resolve(baseId, id)
 }
 
+export function resolveRefUrl(
+  resolver: UriResolver,
+  baseId: string,
+  ref: string
+): string | undefined {
+  try {
+    return resolveUrl(resolver, baseId, ref)
+  } catch {
+    return undefined
+  }
+}
+
 const ANCHOR = /^[a-z_][-a-z0-9._]*$/i
 
 export function getSchemaRefs(

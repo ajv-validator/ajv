@@ -13,6 +13,7 @@ import {CodeGen, _, nil, stringify, Name, Code, ValueScopeName} from "./codegen"
 import ValidationError from "../runtime/validation_error"
 import N from "./names"
 import {LocalRefs, getFullPath, _getFullPath, inlineRef, normalizeId, resolveUrl} from "./resolve"
+import {resolveRefUrl} from "./resolve"
 import {schemaHasRulesButRef, unescapeFragment, emptyObj, nullPrototype} from "./util"
 import {validateFunctionCode} from "./validate"
 import type {URIComponent} from "fast-uri"
@@ -235,7 +236,9 @@ export function resolveRef(
   ref: string,
   forceCompile = false
 ): AnySchema | SchemaEnv | undefined {
-  ref = resolveUrl(this.opts.uriResolver, baseId, ref)
+  const refUrl = resolveRefUrl(this.opts.uriResolver, baseId, ref)
+  if (refUrl === undefined) return
+  ref = refUrl
   const full = this.opts.dynamicRef === "full"
   if (full) baseId = normalizeId(baseId)
   const key = full ? JSON.stringify([baseId, ref]) : ref
@@ -361,8 +364,8 @@ function getJsonPointer(
     schema.$ref &&
     !schemaHasRulesButRef(schema, this.RULES)
   ) {
-    const $ref = resolveUrl(this.opts.uriResolver, baseId, schema.$ref)
-    env = resolveSchema.call(this, root, $ref)
+    const $ref = resolveRefUrl(this.opts.uriResolver, baseId, schema.$ref)
+    if ($ref !== undefined) env = resolveSchema.call(this, root, $ref)
   }
   // even though resolution failed we need to return SchemaEnv to throw exception
   // so that compileAsync loads missing schema.

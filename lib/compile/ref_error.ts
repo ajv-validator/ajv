@@ -1,4 +1,4 @@
-import {resolveUrl, normalizeId, getFullPath} from "./resolve"
+import {resolveRefUrl, normalizeId, getFullPath} from "./resolve"
 import type {UriResolver} from "../types"
 
 export default class MissingRefError extends Error {
@@ -7,7 +7,7 @@ export default class MissingRefError extends Error {
 
   constructor(resolver: UriResolver, baseId: string, ref: string, msg?: string) {
     super(msg || `can't resolve reference ${ref} from id ${baseId}`)
-    this.missingRef = resolveUrl(resolver, baseId, ref)
+    this.missingRef = resolveRefUrl(resolver, baseId, ref) ?? normalizeId(ref)
     this.missingSchema = normalizeId(getFullPath(resolver, this.missingRef))
   }
 }

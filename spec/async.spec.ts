@@ -332,6 +332,34 @@ describe("compileAsync method", () => {
       return shouldReject(ajv.compileAsync(schema), /is loaded but/)
     })
 
+    it("if the schema of a reference the URI resolver cannot resolve is not loaded", () => {
+      const schemas = [
+        {$ref: "http:other.json"},
+        {definitions: {other: {$ref: "http:other.json"}}, $ref: "#/definitions/other"},
+      ]
+      return Promise.all(
+        schemas.map((schema) => {
+          const loaded: string[] = []
+          const _ajv = new _Ajv({
+            loadSchema: (uri: string) => {
+              loaded.push(uri)
+              return Promise.reject(new Error("404"))
+            },
+          })
+          return shouldReject(_ajv.compileAsync(schema), /404/).then(() => {
+            loaded.should.eql(["http:other.json"])
+          })
+        })
+      )
+    })
+
+    it("if a local reference the URI resolver cannot resolve is not found", () => {
+      const schema = {definitions: {b: {type: "string"}}, $ref: "#/definitions/b "}
+      return shouldReject(ajv.compileAsync(schema), /is loaded but/).then(() => {
+        should.equal(loadCallCount, 0)
+      })
+    })
+
     it("if loadSchema returned error", () => {
       const schema = {
         $id: "http://example.com/parent.json",

@@ -254,6 +254,15 @@ uriResolvers.forEach((resolver) => {
           })
         })
 
+        it("should contain missingRef and missingSchema of a reference the URI resolver cannot resolve", () => {
+          testMissingSchemaError({
+            baseId: "http://example.com/1.json",
+            ref: "http:other.json",
+            expectedMissingRef: "http:other.json",
+            expectedMissingSchema: "http:other.json",
+          })
+        })
+
         it("should throw missing schema error if same path exist in the current schema but id is different (issue #220)", () => {
           testMissingSchemaError({
             baseId: "http://example.com/parent.json",
