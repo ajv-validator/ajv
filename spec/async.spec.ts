@@ -333,12 +333,16 @@ describe("compileAsync method", () => {
     })
 
     it("if the schema of a reference the URI resolver cannot resolve is not loaded", () => {
-      const schemas = [
-        {$ref: "http:other.json"},
-        {definitions: {other: {$ref: "http:other.json"}}, $ref: "#/definitions/other"},
+      const tests = [
+        {schema: {$ref: "http:other.json"}, loads: "http:other.json"},
+        {
+          schema: {definitions: {other: {$ref: "http:other.json"}}, $ref: "#/definitions/other"},
+          loads: "http:other.json",
+        },
+        {schema: {$ref: "my_defs:a.json"}, loads: "my_defs:a.json"},
       ]
       return Promise.all(
-        schemas.map((schema) => {
+        tests.map(({schema, loads}) => {
           const loaded: string[] = []
           const _ajv = new _Ajv({
             loadSchema: (uri: string) => {
@@ -347,7 +351,7 @@ describe("compileAsync method", () => {
             },
           })
           return shouldReject(_ajv.compileAsync(schema), /404/).then(() => {
-            loaded.should.eql(["http:other.json"])
+            loaded.should.eql([loads])
           })
         })
       )
