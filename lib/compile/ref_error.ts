@@ -7,7 +7,10 @@ export default class MissingRefError extends Error {
 
   constructor(resolver: UriResolver, baseId: string, ref: string, msg?: string) {
     super(msg || `can't resolve reference ${ref} from id ${baseId}`)
-    this.missingRef = resolveRefUrl(resolver, baseId, ref) ?? normalizeId(ref)
+    this.missingRef =
+      resolveRefUrl(resolver, baseId, ref) ??
+      resolveRefUrl(resolver, baseId, resolver.serialize(resolver.parse(ref))) ??
+      normalizeId(ref)
     this.missingSchema = normalizeId(getFullPath(resolver, this.missingRef))
   }
 }

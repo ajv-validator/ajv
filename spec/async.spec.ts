@@ -354,7 +354,11 @@ describe("compileAsync method", () => {
     })
 
     it("if a local reference the URI resolver cannot resolve is not found", () => {
-      const schema = {definitions: {b: {type: "string"}}, $ref: "#/definitions/b "}
+      const schema = {
+        $id: "http://example.com/parent.json",
+        definitions: {b: {type: "string"}},
+        $ref: "#/definitions/b ",
+      }
       return shouldReject(ajv.compileAsync(schema), /is loaded but/).then(() => {
         should.equal(loadCallCount, 0)
       })

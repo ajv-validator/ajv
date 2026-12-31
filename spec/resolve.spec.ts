@@ -261,6 +261,12 @@ uriResolvers.forEach((resolver) => {
             expectedMissingRef: "http:other.json",
             expectedMissingSchema: "http:other.json",
           })
+          testMissingSchemaError({
+            baseId: "http://example.com/1.json",
+            ref: "int.json ",
+            expectedMissingRef: "http://example.com/int.json%20",
+            expectedMissingSchema: "http://example.com/int.json%20",
+          })
         })
 
         it("should throw missing schema error if same path exist in the current schema but id is different (issue #220)", () => {
