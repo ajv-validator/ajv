@@ -71,11 +71,14 @@ function countKeys(schema: AnySchemaObject): number {
 export function getFullPath(resolver: UriResolver, id = "", normalize?: boolean): string {
   if (normalize !== false) id = normalizeId(id)
   const p = resolver.parse(id)
-  return _getFullPath(resolver, p)
+  return _getFullPath(resolver, p, id)
 }
 
-export function _getFullPath(resolver: UriResolver, p: URIComponent): string {
-  const serialized = resolver.serialize(p)
+export function _getFullPath(resolver: UriResolver, p: URIComponent, id?: string): string {
+  const serialized =
+    id !== undefined && p.scheme?.toLowerCase() === "urn" && p.nid === undefined
+      ? id
+      : resolver.serialize(p)
   return serialized.split("#")[0] + "#"
 }
 

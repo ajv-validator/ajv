@@ -303,7 +303,7 @@ export function resolveSchema(
   ref: string // reference to resolve
 ): SchemaEnv | undefined {
   const p = this.opts.uriResolver.parse(ref)
-  const refPath = _getFullPath(this.opts.uriResolver, p)
+  const refPath = _getFullPath(this.opts.uriResolver, p, ref)
   let baseId = getFullPath(this.opts.uriResolver, root.baseId, undefined)
   // TODO `Object.keys(root.schema).length > 0` should not be needed - but removing breaks 2 tests
   if (Object.keys(root.schema).length > 0 && refPath === baseId) {
