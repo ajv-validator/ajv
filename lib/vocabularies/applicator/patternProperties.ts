@@ -76,7 +76,9 @@ const def: CodeKeywordDefinition = {
           }
 
           if (props instanceof Name) {
-            gen.assign(_`${props}[${key}]`, true)
+            // `props` may be defined only when a branch of a composite
+            // keyword (anyOf/oneOf/if) has passed, so guard the assignment.
+            gen.if(props, () => gen.assign(_`${props}[${key}]`, true))
           } else if (!alwaysValid && !it.allErrors) {
             // can short-circuit if `unevaluatedProperties` is not supported (opts.next === false)
             // or if all properties were evaluated (props === true)
