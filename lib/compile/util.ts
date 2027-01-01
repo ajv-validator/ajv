@@ -123,6 +123,8 @@ interface MergeEvaluated {
   items: MergeEvaluatedFunc<EvaluatedItems>
 }
 
+export class SharedPropsName extends Name {}
+
 export const mergeEvaluated: MergeEvaluated = {
   props: makeMergeEvaluated({
     mergeNames: (gen, from, to) =>
@@ -130,7 +132,7 @@ export const mergeEvaluated: MergeEvaluated = {
         gen.if(
           _`${from} === true`,
           () => gen.assign(to, true),
-          () => gen.assign(to, _`${to} || ${emptyObj(gen)}`).code(_`Object.assign(${to}, ${from})`)
+          () => gen.assign(to, writableProps(gen, to)).code(_`Object.assign(${to}, ${from})`)
         )
       }),
     mergeToName: (gen, from, to) =>
@@ -138,7 +140,7 @@ export const mergeEvaluated: MergeEvaluated = {
         if (from === true) {
           gen.assign(to, true)
         } else {
-          gen.assign(to, _`${to} || ${emptyObj(gen)}`)
+          gen.assign(to, writableProps(gen, to))
           setEvaluated(gen, to, from)
         }
       }),
@@ -164,10 +166,17 @@ export function evaluatedPropsToName(
   ps?: EvaluatedProperties | Name,
   name: Name | string = "props"
 ): Name {
+  if (ps instanceof SharedPropsName) return new SharedPropsName(gen.var(name, ps).str)
   if (ps === true || ps instanceof Name) return gen.var(name, ps)
   const props = gen.var(name, emptyObj(gen))
   if (ps !== undefined) setEvaluated(gen, props, ps)
   return props
+}
+
+export function writableProps(gen: CodeGen, props: Name): Code {
+  const obj = emptyObj(gen)
+  if (props instanceof SharedPropsName) return _`Object.assign(${obj}, ${props})`
+  return _`${props} || ${obj}`
 }
 
 export function setEvaluated(gen: CodeGen, props: Name, ps: {[K in string]?: true}): void {
