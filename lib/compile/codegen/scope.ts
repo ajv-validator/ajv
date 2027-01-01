@@ -1,4 +1,4 @@
-import {_, nil, Code, Name} from "./code"
+import {_, nil, _Code, Code, CodeItem, Name, addCodeArg} from "./code"
 
 interface NameGroup {
   prefix: string
@@ -190,7 +190,7 @@ export class ValueScope extends Scope {
     usedValues: UsedScopeValues = {},
     getCode?: (n: ValueScopeName) => Code | undefined
   ): Code {
-    let code: Code = nil
+    const code: CodeItem[] = [""]
     for (const prefix in values) {
       const vs = values[prefix]
       if (!vs) continue
@@ -201,15 +201,15 @@ export class ValueScope extends Scope {
         let c = valueCode(name)
         if (c) {
           const def = this.opts.es5 ? varKinds.var : varKinds.const
-          code = _`${code}${def} ${name} = ${c};${this.opts._n}`
+          addCodeArg(code, _`${def} ${name} = ${c};${this.opts._n}`)
         } else if ((c = getCode?.(name))) {
-          code = _`${code}${c}${this.opts._n}`
+          addCodeArg(code, _`${c}${this.opts._n}`)
         } else {
           throw new ValueError(name)
         }
         nameSet.set(name, UsedValueState.Completed)
       })
     }
-    return code
+    return new _Code(code)
   }
 }
