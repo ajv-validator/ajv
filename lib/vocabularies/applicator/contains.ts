@@ -44,10 +44,12 @@ const def: CodeKeywordDefinition = {
     }
     const len = gen.const("len", _`${data}.length`)
     cxt.setParams({min, max})
+    const priorItems = it.items
+    const recordItems = it.opts.unevaluated && it.itemsRead && priorItems !== true
     if (max === undefined && min === 0) {
       checkStrictMode(it, `"minContains" == 0 without "maxContains": "contains" keyword ignored`)
-      if (it.opts.unevaluated && it.itemsRead && it.items !== true) {
-        evaluateItems(it.items)
+      if (recordItems) {
+        evaluateItems(priorItems)
         cxt.reset()
       }
       return
@@ -62,8 +64,8 @@ const def: CodeKeywordDefinition = {
       it.items = true
       return
     }
-    if (it.opts.unevaluated && it.itemsRead && it.items !== true) {
-      const count = evaluateItems(it.items)
+    if (recordItems) {
+      const count = evaluateItems(priorItems)
       cxt.result(inLimits(count), () => cxt.reset())
       return
     }
@@ -87,7 +89,7 @@ const def: CodeKeywordDefinition = {
       validateItems(schValid, () => gen.if(schValid, () => checkLimits(count)))
     }
 
-    function evaluateItems(priorItems: Name | number | undefined): Name {
+    function evaluateItems(prior: Name | number | undefined): Name {
       const items = new ItemIndicesName(gen.name("items").str)
       gen.let(items, _`{}`)
       const count = gen.let("count", 0)
@@ -95,7 +97,7 @@ const def: CodeKeywordDefinition = {
       validateItems(schValid, (i) =>
         gen.if(schValid, () => gen.assign(_`${items}[${i}]`, true).code(_`${count}++`))
       )
-      it.items = mergeEvaluated.items(gen, items, priorItems)
+      it.items = mergeEvaluated.items(gen, items, prior)
       return count
     }
 
