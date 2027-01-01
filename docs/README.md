@@ -60,11 +60,12 @@ Use JSON Type Definition or JSON Schema
 
 </Sponsors>
 
-<Sponsors level="bronze">
+<Sponsors level="copper">
 
 [![Stoplight](/img/stoplight.svg)](https://stoplight.io)
 [![Indy](/img/indy.svg)](https://www.indy.fr)
 [![LLM Pulse](/img/llmpulse.svg)](https://llmpulse.ai)
+[![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
 [![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
 
 </Sponsors>
