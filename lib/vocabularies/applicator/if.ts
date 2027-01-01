@@ -28,12 +28,20 @@ const def: CodeKeywordDefinition = {
     }
     const hasThen = hasSchema(it, "then")
     const hasElse = hasSchema(it, "else")
-    if (!hasThen && !hasElse) return
+    if (!hasThen && !hasElse) {
+      if (it.opts.unevaluated && (it.props !== true || it.items !== true)) {
+        const evaluated = cxt.declareEvaluated()
+        validateIf(gen.name("_valid"))
+        cxt.reset()
+        cxt.mergeEvaluated(evaluated)
+      }
+      return
+    }
 
     const valid = gen.let("valid", true)
     const schValid = gen.name("_valid")
     const evaluated = cxt.declareEvaluated()
-    validateIf()
+    validateIf(schValid)
     cxt.reset()
 
     if (hasThen && hasElse) {
@@ -49,7 +57,7 @@ const def: CodeKeywordDefinition = {
 
     cxt.pass(valid, () => cxt.error(true))
 
-    function validateIf(): void {
+    function validateIf(ifValid: Name): void {
       const schCxt = cxt.subschema(
         {
           keyword: "if",
@@ -57,9 +65,9 @@ const def: CodeKeywordDefinition = {
           createErrors: false,
           allErrors: false,
         },
-        schValid
+        ifValid
       )
-      cxt.mergeValidEvaluated(schCxt, schValid)
+      cxt.mergeValidEvaluated(schCxt, ifValid)
     }
 
     function validateClause(keyword: string, ifClause?: Name): () => void {

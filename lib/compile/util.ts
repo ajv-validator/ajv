@@ -3,6 +3,7 @@ import type {SchemaCxt, SchemaObjCxt} from "."
 import {_, getProperty, Code, Name, CodeGen} from "./codegen"
 import {_Code} from "./codegen/code"
 import type {Rule, ValidationRules} from "./rules"
+import mergeEvaluatedItems from "../runtime/evaluatedItems"
 
 // TODO refactor to use Set
 export function toHash<T extends string = string>(arr: T[]): {[K in T]?: true} {
@@ -83,6 +84,8 @@ export function eachItem<T>(xs: T | T[], f: (x: T) => void): void {
 
 type SomeEvaluated = EvaluatedProperties | EvaluatedItems
 
+export class ItemIndicesName extends Name {}
+
 type MergeEvaluatedFunc<T extends SomeEvaluated> = (
   gen: CodeGen,
   from: Name | T,
@@ -95,6 +98,7 @@ interface MakeMergeFuncArgs<T extends SomeEvaluated> {
   mergeToName: (gen: CodeGen, from: T, to: Name) => void
   mergeValues: (from: T, to: Exclude<T, true>) => T
   resultToName: (gen: CodeGen, res?: T | Name, name?: Name) => Name
+  mergeIndices?: MergeEvaluatedFunc<T>
 }
 
 function makeMergeEvaluated<T extends SomeEvaluated>({
@@ -102,8 +106,12 @@ function makeMergeEvaluated<T extends SomeEvaluated>({
   mergeToName,
   mergeValues,
   resultToName,
+  mergeIndices,
 }: MakeMergeFuncArgs<T>): MergeEvaluatedFunc<T> {
   return (gen, from, to, toName) => {
+    if (mergeIndices && (from instanceof ItemIndicesName || to instanceof ItemIndicesName)) {
+      return mergeIndices(gen, from, to, toName)
+    }
     const res =
       to === undefined
         ? from
@@ -157,7 +165,28 @@ export const mergeEvaluated: MergeEvaluated = {
       ),
     mergeValues: (from, to) => (from === true ? true : Math.max(from, to)),
     resultToName: (gen, items, name) => gen.var(name ?? "items", items),
+    mergeIndices: mergeItemIndices,
   }),
+}
+
+function mergeItemIndices(
+  gen: CodeGen,
+  from: Name | EvaluatedItems,
+  to: Name | number | undefined,
+  toName?: typeof Name | Name
+): Name {
+  const merge = useFunc(gen, mergeEvaluatedItems)
+  if (to instanceof Name) {
+    gen.if(_`${to} !== true`, () => gen.assign(to, _`${merge}(${to}, ${from})`))
+    return new ItemIndicesName(to.str)
+  }
+  /* istanbul ignore if */
+  if (!(from instanceof Name)) throw new Error("ajv implementation error")
+  if (to !== undefined) {
+    gen.if(_`${from} !== true`, () => gen.assign(from, _`${merge}(${from}, ${to})`))
+  }
+  if (toName instanceof Name) return new ItemIndicesName(gen.var(toName, from).str)
+  return from
 }
 
 export function evaluatedPropsToName(

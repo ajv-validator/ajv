@@ -5,8 +5,9 @@ import type {
   AnySchema,
 } from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
-import {_, str, Name} from "../../compile/codegen"
+import {_, str, Name, Code} from "../../compile/codegen"
 import {alwaysValidSchema, checkStrictMode, Type} from "../../compile/util"
+import {mergeEvaluated, ItemIndicesName} from "../../compile/util"
 
 export type ContainsError = ErrorObject<
   "contains",
@@ -45,6 +46,10 @@ const def: CodeKeywordDefinition = {
     cxt.setParams({min, max})
     if (max === undefined && min === 0) {
       checkStrictMode(it, `"minContains" == 0 without "maxContains": "contains" keyword ignored`)
+      if (it.opts.unevaluated && it.itemsRead && it.items !== true) {
+        evaluateItems()
+        cxt.reset()
+      }
       return
     }
     if (max !== undefined && min > max) {
@@ -53,9 +58,13 @@ const def: CodeKeywordDefinition = {
       return
     }
     if (alwaysValidSchema(it, schema)) {
-      let cond = _`${len} >= ${min}`
-      if (max !== undefined) cond = _`${cond} && ${len} <= ${max}`
-      cxt.pass(cond)
+      cxt.pass(inLimits(len))
+      it.items = true
+      return
+    }
+    if (it.opts.unevaluated && it.itemsRead && it.items !== true) {
+      const count = evaluateItems()
+      cxt.result(inLimits(count), () => cxt.reset())
       return
     }
 
@@ -78,7 +87,19 @@ const def: CodeKeywordDefinition = {
       validateItems(schValid, () => gen.if(schValid, () => checkLimits(count)))
     }
 
-    function validateItems(_valid: Name, block: () => void): void {
+    function evaluateItems(): Name {
+      const items = new ItemIndicesName(gen.name("items").str)
+      gen.let(items, _`{}`)
+      const count = gen.let("count", 0)
+      const schValid = gen.name("_valid")
+      validateItems(schValid, (i) =>
+        gen.if(schValid, () => gen.assign(_`${items}[${i}]`, true).code(_`${count}++`))
+      )
+      it.items = mergeEvaluated.items(gen, items, it.items)
+      return count
+    }
+
+    function validateItems(_valid: Name, block: (i: Name) => void): void {
       gen.forRange("i", 0, len, (i) => {
         cxt.subschema(
           {
@@ -89,8 +110,13 @@ const def: CodeKeywordDefinition = {
           },
           _valid
         )
-        block()
+        block(i)
       })
+    }
+
+    function inLimits(n: Name): Code {
+      const cond = _`${n} >= ${min}`
+      return max === undefined ? cond : _`${cond} && ${n} <= ${max}`
     }
 
     function checkLimits(count: Name): void {

@@ -5,8 +5,8 @@ import type {
   AnySchema,
 } from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
-import {_, str, not, Name} from "../../compile/codegen"
-import {alwaysValidSchema, Type} from "../../compile/util"
+import {_, str, not, Name, Code} from "../../compile/codegen"
+import {alwaysValidSchema, ItemIndicesName, Type} from "../../compile/util"
 
 export type UnevaluatedItemsError = ErrorObject<"unevaluatedItems", {limit: number}, AnySchema>
 
@@ -24,6 +24,11 @@ const def: CodeKeywordDefinition = {
     const {gen, schema, data, it} = cxt
     if (it.items === true) return
     const len = gen.const("len", _`${data}.length`)
+    if (it.items instanceof ItemIndicesName) {
+      if (!alwaysValidSchema(it, schema)) validateItemIndices(it.items)
+      it.items = true
+      return
+    }
     let items: Name | number = it.items || 0
     if (items instanceof Name) {
       items = gen.const("items", _`${items} === true ? ${len} : ${items} || 0`)
@@ -43,6 +48,30 @@ const def: CodeKeywordDefinition = {
         cxt.subschema({keyword: "unevaluatedItems", dataProp: i, dataPropType: Type.Num}, valid)
         if (!it.allErrors) gen.if(not(valid), () => gen.break())
       })
+    }
+
+    function validateItemIndices(indices: Name): void {
+      const valid = gen.var("valid", true)
+      const isEvaluated = (i: Name): Code =>
+        _`typeof ${indices} == "number" ? ${i} < ${indices} : ${indices} && ${indices}[${i}]`
+      gen.if(_`${indices} !== true`, () =>
+        gen.forRange("i", 0, len, (i) =>
+          gen.if(not(isEvaluated(i)), () => {
+            if (schema === false) {
+              cxt.setParams({len: i})
+              cxt.error()
+              gen.assign(valid, false)
+            } else {
+              cxt.subschema(
+                {keyword: "unevaluatedItems", dataProp: i, dataPropType: Type.Num},
+                valid
+              )
+            }
+            if (!it.allErrors) gen.if(not(valid), () => gen.break())
+          })
+        )
+      )
+      cxt.ok(valid)
     }
   },
 }
