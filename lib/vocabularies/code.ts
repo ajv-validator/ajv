@@ -21,7 +21,7 @@ export function checkMissingProp(
 ): Code {
   return or(
     ...properties.map((prop) =>
-      and(noPropertyInData(gen, data, prop, opts), _`${missing} = ${prop}`)
+      and(noPropertyInData(gen, data, prop, opts), _`(${missing} = ${prop}, true)`)
     )
   )
 }
