@@ -70,7 +70,7 @@ export default {
       width 30%
       margin-right 3%
       @media only screen and (min-width: $MQMobileNarrow)
-        width 18%
-        margin-right 2%
+        width 17.5%
+        margin-right 3%
 
 </style>
