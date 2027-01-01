@@ -39,14 +39,14 @@ Use JSON Type Definition or JSON Schema
 ## Ajv sponsors
 
 [![SimpleX](/img/simplex.svg)](https://simplex.chat)
-[![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
+[![mozilla](/img/mozilla.svg)](https://www.mozilla.org)
 
 </Sponsors>
 
 <Sponsors level="gold">
 
-[![mozilla](/img/mozilla.svg)](https://www.mozilla.org)
 [![Cybozu](/img/cybozu.svg)](https://cybozu.co.jp/)
+[![microsoft](/img/microsoft.png)](https://opensource.microsoft.com)
 [![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
 
 </Sponsors>
@@ -54,9 +54,19 @@ Use JSON Type Definition or JSON Schema
 <Sponsors level="bronze">
 
 [![ESLint](/img/eslint.svg)](https://eslint.org)
-[![microsoft](/img/microsoft.png)](https://opensource.microsoft.com)
 [![Retool](/img/retool.svg)](https://retool.com/?utm_source=sponsor&utm_campaign=ajv)
 [![Airbnb](/img/airbnb.svg)](https://www.airbnb.com)
+[![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
+
+</Sponsors>
+
+<Sponsors level="copper">
+
+[![Stoplight](/img/stoplight.svg)](https://stoplight.io)
+[![Indy](/img/indy.svg)](https://www.indy.fr)
+[![LLM Pulse](/img/llmpulse.svg)](https://llmpulse.ai)
+[![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
+[![reserved](/img/reserved.svg)](https://opencollective.com/ajv)
 
 </Sponsors>
 
