@@ -46,16 +46,13 @@ Some useful site links:
 
 ## <a name="sponsors"></a>Please [sponsor Ajv development](https://github.com/sponsors/epoberezkin)
 
-Since I asked to support Ajv development 40 people and 6 organizations contributed via GitHub and OpenCollective - this support helped receiving the MOSS grant!
+In 2015 no JSON Schema validator was both fast and correct, so I wrote Ajv. Within a month it was the fastest, with the fewest failing tests, and today it is among the 25 most downloaded npm packages, with over 2 billion downloads a month.
 
-Your continuing support is very important - the funds will be used to develop and maintain Ajv once the next major version is released.
+I started SimpleX Chat in 2021 for similar reason: no messenger was both secure and convenient. In 2026 SimpleX Chat has over 600,000 monthly active users.
 
-Please sponsor Ajv via:
+You can use your AI agent via SimpleX Chat with @simplex-chat/mcp - tell me what you think. The most recent updates of Ajv were developed via SimpleX Chat.
 
-- [GitHub sponsors page](https://github.com/sponsors/epoberezkin) (GitHub will match it)
-- [Ajv Open Collective](https://opencollective.com/ajv)
-
-Thank you.
+And you can now own a part of SimpleX Chat: [wefunder.com/simplex.chat](https://wefunder.com/simplex.chat?utm_source=ajv)
 
 #### Open Collective sponsors
 
