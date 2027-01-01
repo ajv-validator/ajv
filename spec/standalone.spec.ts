@@ -428,4 +428,20 @@ describe("standalone code generation", () => {
       assert.strictEqual(validateUser({email: "foo bar"}), false)
     })
   })
+
+  it("should not require Ajv in the code of schemas with $ref", () => {
+    for (const es5 of [false, true]) {
+      const ajv = new _Ajv({allErrors: true, code: {source: true, es5}})
+      ajv.addSchema({$id: "num", type: "object", properties: {n: {type: "number"}, a: {$ref: "#"}}})
+      const v = ajv.compile({type: "array", items: {$ref: "num"}})
+      const moduleCode = standaloneCode(ajv, v)
+      assert.strictEqual(moduleCode.includes("require("), false)
+      const validate = requireFromString(moduleCode)
+      assert.strictEqual(validate([{n: "1"}, {n: 2}, {a: {n: "3"}}]), false)
+      assert.deepStrictEqual(
+        validate.errors.map((e) => e.instancePath),
+        ["/0/n", "/2/a/n"]
+      )
+    }
+  })
 })
