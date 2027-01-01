@@ -174,18 +174,11 @@
       ]
     },
     "unevaluatedProperties": {
-      "unevaluatedProperties with if/then/else, then not defined": [
-        "when if is true and has no unevaluated properties"
-      ],
       "unevaluatedProperties can see annotations from if without then and else": [
         "valid in case if is evaluated"
       ]
     },
     "unevaluatedItems": {
-      "unevaluatedItems with nested items": [
-        "with no additional items",
-        "with invalid additional item"
-      ],
       "unevaluatedItems can see annotations from if without then and else": [
         "valid in case if is evaluated"
       ]
@@ -313,19 +306,12 @@
       ]
     },
     "unevaluatedProperties": {
-      "unevaluatedProperties with if/then/else, then not defined": [
-        "when if is true and has no unevaluated properties"
-      ],
       "unevaluatedProperties with $dynamicRef": true,
       "unevaluatedProperties can see annotations from if without then and else": [
         "valid in case if is evaluated"
       ]
     },
     "unevaluatedItems": {
-      "unevaluatedItems with nested items": [
-        "with no additional items",
-        "with invalid additional item"
-      ],
       "unevaluatedItems with $dynamicRef": true,
       "unevaluatedItems with minContains = 0": ["all items evaluated by contains"],
       "unevaluatedItems can see annotations from if without then and else": [

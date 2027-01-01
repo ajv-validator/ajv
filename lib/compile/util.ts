@@ -87,14 +87,14 @@ type MergeEvaluatedFunc<T extends SomeEvaluated> = (
   gen: CodeGen,
   from: Name | T,
   to: Name | Exclude<T, true> | undefined,
-  toName?: typeof Name
+  toName?: typeof Name | Name
 ) => Name | T
 
 interface MakeMergeFuncArgs<T extends SomeEvaluated> {
   mergeNames: (gen: CodeGen, from: Name, to: Name) => void
   mergeToName: (gen: CodeGen, from: T, to: Name) => void
   mergeValues: (from: T, to: Exclude<T, true>) => T
-  resultToName: (gen: CodeGen, res?: T) => Name
+  resultToName: (gen: CodeGen, res?: T | Name, name?: Name) => Name
 }
 
 function makeMergeEvaluated<T extends SomeEvaluated>({
@@ -112,6 +112,7 @@ function makeMergeEvaluated<T extends SomeEvaluated>({
         : from instanceof Name
         ? (mergeToName(gen, to, from), from)
         : mergeValues(from, to)
+    if (toName instanceof Name && to === undefined) return resultToName(gen, res, toName)
     return toName === Name && !(res instanceof Name) ? resultToName(gen, res) : res
   }
 }
@@ -153,13 +154,17 @@ export const mergeEvaluated: MergeEvaluated = {
         gen.assign(to, from === true ? true : _`${to} > ${from} ? ${to} : ${from}`)
       ),
     mergeValues: (from, to) => (from === true ? true : Math.max(from, to)),
-    resultToName: (gen, items) => gen.var("items", items),
+    resultToName: (gen, items, name) => gen.var(name ?? "items", items),
   }),
 }
 
-export function evaluatedPropsToName(gen: CodeGen, ps?: EvaluatedProperties): Name {
-  if (ps === true) return gen.var("props", true)
-  const props = gen.var("props", emptyObj(gen))
+export function evaluatedPropsToName(
+  gen: CodeGen,
+  ps?: EvaluatedProperties | Name,
+  name: Name | string = "props"
+): Name {
+  if (ps === true || ps instanceof Name) return gen.var(name, ps)
+  const props = gen.var(name, emptyObj(gen))
   if (ps !== undefined) setEvaluated(gen, props, ps)
   return props
 }
