@@ -176,6 +176,9 @@
     "properties": {
       "properties whose names are Javascript object property names": ["__proto__ not valid"]
     },
+    "enum": {
+      "empty enum": true
+    },
     "optional/unknownKeyword": {
       "$id inside an unknown keyword is not a real identifier": true
     },
@@ -300,6 +303,9 @@
     },
     "properties": {
       "properties whose names are Javascript object property names": ["__proto__ not valid"]
+    },
+    "enum": {
+      "empty enum": true
     },
     "dynamicRef": {
       "A $dynamicRef to a $dynamicAnchor in the same schema resource behaves like a normal $ref to an $anchor": [

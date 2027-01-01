@@ -1,7 +1,7 @@
 import type {CodeKeywordDefinition, ErrorObject, KeywordErrorDefinition} from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
 import {_, or, Name, Code} from "../../compile/codegen"
-import {useFunc, checkStrictMode} from "../../compile/util"
+import {useFunc} from "../../compile/util"
 import equal from "../../runtime/equal"
 
 export type EnumError = ErrorObject<"enum", {allowedValues: any[]}, any[] | {$data: string}>
@@ -18,11 +18,7 @@ const def: CodeKeywordDefinition = {
   error,
   code(cxt: KeywordCxt) {
     const {gen, data, $data, schema, schemaCode, it} = cxt
-    if (!$data && schema.length === 0) {
-      checkStrictMode(it, "enum must have non-empty array")
-      cxt.fail()
-      return
-    }
+    if (!$data && schema.length === 0) throw new Error("enum must have non-empty array")
     const useLoop = schema.length >= it.opts.loopEnum
     let eql: Name | undefined
     const getEql = (): Name => (eql ??= useFunc(gen, equal))

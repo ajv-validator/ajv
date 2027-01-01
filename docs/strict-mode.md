@@ -96,10 +96,6 @@ In addition to allowing such patterns by using option `strict: false` or `strict
 
 To reiterate, neither this nor other strict mode restrictions change the validation results - they only restrict which schemas are valid.
 
-#### Empty "enum"
-
-JSON Schema 2019-09 and 2020-12 allow `enum: []`, which no value matches. By default Ajv fails schema compilation in this case; with `strictSchema: false` such schema is invalid for any data.
-
 #### Defined required properties <Badge text="strictRequired option" />
 
 With option `strictRequired` set to `"log"` or `true` Ajv logs warning or throws exception if the property used in "required" keyword is not defined in "properties" keyword in the same or some parent schema relating to the same object (data instance).
