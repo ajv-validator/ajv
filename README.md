@@ -17,11 +17,13 @@ Supports JSON Schema draft-04/06/07/2019-09/2020-12 ([draft-04 support](https://
 
 ## Ajv sponsors
 
-[<img src="https://ajv.js.org/img/simplex.svg" width="45%" alt="SimpleX">](https://simplex.chat)<img src="https://ajv.js.org/img/gap.svg" width="9%">[<img src="https://ajv.js.org/img/reserved.svg" width="45%">](https://opencollective.com/ajv)
+[<img src="https://ajv.js.org/img/simplex.svg" width="45%" alt="SimpleX">](https://simplex.chat)<img src="https://ajv.js.org/img/gap.svg" width="9%">[<img src="https://ajv.js.org/img/mozilla.svg" width="45%" alt="Mozilla">](https://www.mozilla.org)
 
-[<img src="https://ajv.js.org/img/mozilla.svg" width="31%" alt="Mozilla">](https://www.mozilla.org)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/cybozu.svg" width="31%" alt="Cybozu">](https://cybozu.co.jp/)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="31%">](https://opencollective.com/ajv)
+[<img src="https://ajv.js.org/img/cybozu.svg" width="31%" alt="Cybozu">](https://cybozu.co.jp/)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/microsoft.png" width="31%" alt="Microsoft">](https://opensource.microsoft.com)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="31%">](https://opencollective.com/ajv)
 
-[<img src="https://ajv.js.org/img/eslint.svg" width="22.5%" alt="ESLint">](https://eslint.org)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/microsoft.png" width="22.5%" alt="Microsoft">](https://opensource.microsoft.com)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/retool.svg" width="22.5%" alt="Retool">](https://retool.com/?utm_source=sponsor&utm_campaign=ajv)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/airbnb.svg" width="22.5%" alt="Airbnb">](https://www.airbnb.com)
+[<img src="https://ajv.js.org/img/eslint.svg" width="22.5%" alt="ESLint">](https://eslint.org)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/retool.svg" width="22.5%" alt="Retool">](https://retool.com/?utm_source=sponsor&utm_campaign=ajv)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/airbnb.svg" width="22.5%" alt="Airbnb">](https://www.airbnb.com)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="22.5%">](https://opencollective.com/ajv)
+
+[<img src="https://ajv.js.org/img/stoplight.svg" width="22.5%" alt="Stoplight">](https://stoplight.io)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/indy.svg" width="22.5%" alt="Indy">](https://www.indy.fr)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/llmpulse.svg" width="22.5%" alt="LLM Pulse">](https://llmpulse.ai)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="22.5%">](https://opencollective.com/ajv)
 
 ## Contributing
 
@@ -101,32 +103,14 @@ Performance of different validators by [json-schema-benchmark](https://github.co
 
 ## Features
 
-- Ajv implements JSON Schema [draft-06/07/2019-09/2020-12](http://json-schema.org/) standards (draft-04 is supported in v6):
-  - all validation keywords (see [JSON Schema validation keywords](https://ajv.js.org/json-schema.html))
-  - [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/master/versions/3.0.3.md) extensions:
-    - NEW: keyword [discriminator](https://ajv.js.org/json-schema.html#discriminator).
-    - keyword [nullable](https://ajv.js.org/json-schema.html#nullable).
-  - full support of remote references (remote schemas have to be added with `addSchema` or compiled to be available)
-  - support of recursive references between schemas
-  - correct string lengths for strings with unicode pairs
-  - JSON Schema [formats](https://ajv.js.org/guide/formats.html) (with [ajv-formats](https://github.com/ajv-validator/ajv-formats) plugin).
-  - [validates schemas against meta-schema](https://ajv.js.org/api.html#api-validateschema)
-- NEW: supports [JSON Type Definition](https://datatracker.ietf.org/doc/rfc8927/):
-  - all keywords (see [JSON Type Definition schema forms](https://ajv.js.org/json-type-definition.html))
-  - meta-schema for JTD schemas
-  - "union" keyword and user-defined keywords (can be used inside "metadata" member of the schema)
-- supports [browsers](https://ajv.js.org/guide/environments.html#browsers) and Node.js 18.x - current
-- [asynchronous loading](https://ajv.js.org/guide/managing-schemas.html#asynchronous-schema-loading) of referenced schemas during compilation
-- "All errors" validation mode with [option allErrors](https://ajv.js.org/options.html#allerrors)
-- [error messages with parameters](https://ajv.js.org/api.html#validation-errors) describing error reasons to allow error message generation
-- i18n error messages support with [ajv-i18n](https://github.com/ajv-validator/ajv-i18n) package
-- [removing-additional-properties](https://ajv.js.org/guide/modifying-data.html#removing-additional-properties)
-- [assigning defaults](https://ajv.js.org/guide/modifying-data.html#assigning-defaults) to missing properties and items
-- [coercing data](https://ajv.js.org/guide/modifying-data.html#coercing-data-types) to the types specified in `type` keywords
-- [user-defined keywords](https://ajv.js.org/guide/user-keywords.html)
-- additional extension keywords with [ajv-keywords](https://github.com/ajv-validator/ajv-keywords) package
-- [\$data reference](https://ajv.js.org/guide/combining-schemas.html#data-reference) to use values from the validated data as values for the schema keywords
-- [asynchronous validation](https://ajv.js.org/guide/async-validation.html) of user-defined formats and keywords
+- [JSON Schema](https://ajv.js.org/json-schema.html) draft-06/07/2019-09/2020-12, with OpenAPI keywords [discriminator](https://ajv.js.org/json-schema.html#discriminator) and [nullable](https://ajv.js.org/json-schema.html#nullable)
+- [JSON Type Definition](https://ajv.js.org/json-type-definition.html), with compiled parsers and serializers
+- [standalone validation code](https://ajv.js.org/standalone.html) for environments without `eval`
+- [error messages](https://ajv.js.org/api.html#validation-errors) with parameters, localized with [ajv-i18n](https://github.com/ajv-validator/ajv-i18n)
+- [formats](https://ajv.js.org/guide/formats.html) with [ajv-formats](https://github.com/ajv-validator/ajv-formats), [user-defined keywords](https://ajv.js.org/guide/user-keywords.html) and [ajv-keywords](https://github.com/ajv-validator/ajv-keywords)
+- [removing additional properties, assigning defaults and coercing types](https://ajv.js.org/guide/modifying-data.html)
+- [asynchronous loading](https://ajv.js.org/guide/managing-schemas.html#asynchronous-schema-loading) of schemas and [asynchronous validation](https://ajv.js.org/guide/async-validation.html)
+- Node.js 18 and later, and [browsers](https://ajv.js.org/guide/environments.html#browsers)
 
 ## Install
 
