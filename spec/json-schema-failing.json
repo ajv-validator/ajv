@@ -173,21 +173,8 @@
         "no validation: invalid number, but it still validates"
       ]
     },
-    "unevaluatedProperties": {
-      "unevaluatedProperties can see annotations from if without then and else": [
-        "valid in case if is evaluated"
-      ]
-    },
-    "unevaluatedItems": {
-      "unevaluatedItems can see annotations from if without then and else": [
-        "valid in case if is evaluated"
-      ]
-    },
     "properties": {
       "properties whose names are Javascript object property names": ["__proto__ not valid"]
-    },
-    "enum": {
-      "empty enum": true
     },
     "optional/unknownKeyword": {
       "$id inside an unknown keyword is not a real identifier": true
@@ -306,42 +293,13 @@
       ]
     },
     "unevaluatedProperties": {
-      "unevaluatedProperties with $dynamicRef": true,
-      "unevaluatedProperties can see annotations from if without then and else": [
-        "valid in case if is evaluated"
-      ]
+      "unevaluatedProperties with $dynamicRef": true
     },
     "unevaluatedItems": {
-      "unevaluatedItems with $dynamicRef": true,
-      "unevaluatedItems with minContains = 0": ["all items evaluated by contains"],
-      "unevaluatedItems can see annotations from if without then and else": [
-        "valid in case if is evaluated"
-      ]
+      "unevaluatedItems with $dynamicRef": true
     },
     "properties": {
       "properties whose names are Javascript object property names": ["__proto__ not valid"]
-    },
-    "format": {
-      "email format": ["invalid email string is only an annotation by default"],
-      "regex format": ["invalid regex string is only an annotation by default"],
-      "ipv4 format": ["invalid ipv4 string is only an annotation by default"],
-      "ipv6 format": ["invalid ipv6 string is only an annotation by default"],
-      "hostname format": ["invalid hostname string is only an annotation by default"],
-      "date format": ["invalid date string is only an annotation by default"],
-      "date-time format": ["invalid date-time string is only an annotation by default"],
-      "time format": ["invalid time string is only an annotation by default"],
-      "json-pointer format": ["invalid json-pointer string is only an annotation by default"],
-      "relative-json-pointer format": [
-        "invalid relative-json-pointer string is only an annotation by default"
-      ],
-      "uri format": ["invalid uri string is only an annotation by default"],
-      "uri-reference format": ["invalid uri-reference string is only an annotation by default"],
-      "uri-template format": ["invalid uri-template string is only an annotation by default"],
-      "uuid format": ["invalid uuid string is only an annotation by default"],
-      "duration format": ["invalid duration string is only an annotation by default"]
-    },
-    "enum": {
-      "empty enum": true
     },
     "dynamicRef": {
       "A $dynamicRef to a $dynamicAnchor in the same schema resource behaves like a normal $ref to an $anchor": [
