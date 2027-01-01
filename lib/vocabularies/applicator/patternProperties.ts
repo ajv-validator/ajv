@@ -2,6 +2,7 @@ import type {CodeKeywordDefinition} from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
 import {allSchemaProperties, usePattern} from "../code"
 import {_, not, Name} from "../../compile/codegen"
+import {emptyObj} from "../../compile/util"
 import {alwaysValidSchema, checkStrictMode} from "../../compile/util"
 import {evaluatedPropsToName, Type} from "../../compile/util"
 import {AnySchema} from "../../types"
@@ -76,6 +77,7 @@ const def: CodeKeywordDefinition = {
           }
 
           if (props instanceof Name) {
+            gen.assign(props, _`${props} || ${emptyObj(gen)}`)
             gen.assign(_`${props}[${key}]`, true)
           } else if (!alwaysValid && !it.allErrors) {
             // can short-circuit if `unevaluatedProperties` is not supported (opts.next === false)
