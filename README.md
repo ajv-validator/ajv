@@ -103,14 +103,17 @@ Performance of different validators by [json-schema-benchmark](https://github.co
 
 ## Features
 
-- [JSON Schema](https://ajv.js.org/json-schema.html) draft-06/07/2019-09/2020-12, with OpenAPI keywords [discriminator](https://ajv.js.org/json-schema.html#discriminator) and [nullable](https://ajv.js.org/json-schema.html#nullable)
-- [JSON Type Definition](https://ajv.js.org/json-type-definition.html), with compiled parsers and serializers
-- [standalone validation code](https://ajv.js.org/standalone.html) for environments without `eval`
-- [error messages](https://ajv.js.org/api.html#validation-errors) with parameters, localized with [ajv-i18n](https://github.com/ajv-validator/ajv-i18n)
-- [formats](https://ajv.js.org/guide/formats.html) with [ajv-formats](https://github.com/ajv-validator/ajv-formats), [user-defined keywords](https://ajv.js.org/guide/user-keywords.html) and [ajv-keywords](https://github.com/ajv-validator/ajv-keywords)
-- [removing additional properties, assigning defaults and coercing types](https://ajv.js.org/guide/modifying-data.html)
-- [asynchronous loading](https://ajv.js.org/guide/managing-schemas.html#asynchronous-schema-loading) of schemas and [asynchronous validation](https://ajv.js.org/guide/async-validation.html)
-- Node.js 18 and later, and [browsers](https://ajv.js.org/guide/environments.html#browsers)
+- **Multi-standard validation:**
+  - **JSON Type Definition** - [RFC8927](https://datatracker.ietf.org/doc/rfc8927/) standard, aligned with type systems, with [compiled parsers and serializers](https://ajv.js.org/json-type-definition.html)
+  - **JSON Schema** - drafts 2020-12, 2019-09, 07 and 06 ([draft-04](https://ajv.js.org/json-schema.html#draft-04) with ajv-draft-04), including OpenAPI [discriminator](https://ajv.js.org/json-schema.html#discriminator) and [nullable](https://ajv.js.org/json-schema.html#nullable)
+- **Super fast** - compiles your schemas to optimized JavaScript code
+- **Works without eval** - [standalone validation code](https://ajv.js.org/standalone.html) for environments with strict Content Security Policy
+- **Avoid mistakes** with [strict mode](https://ajv.js.org/strict-mode.html)
+- [Errors with parameters](https://ajv.js.org/api.html#validation-errors) describing what is wrong, [all errors at once](https://ajv.js.org/options.html#allerrors), [custom messages](https://github.com/ajv-validator/ajv-errors) and [translations](https://github.com/ajv-validator/ajv-i18n)
+- **Data sanitization** - [removes additional properties, assigns defaults and coerces types](https://ajv.js.org/guide/modifying-data.html) while validating
+- **Extensible** - [formats](https://ajv.js.org/guide/formats.html), [user-defined keywords](https://ajv.js.org/guide/user-keywords.html) and [ajv-keywords](https://github.com/ajv-validator/ajv-keywords)
+- **TypeScript** - validation functions as type guards, and [utility types](https://ajv.js.org/guide/typescript.html) to keep schemas and types in sync
+- supports [browsers](https://ajv.js.org/guide/environments.html#browsers) and Node.js 18.x - current
 
 ## Install
 
