@@ -99,7 +99,8 @@ export function extendSubschemaData(
     const {errorPath, dataPathArr, opts} = it
     const nextData = gen.let("data", _`${it.data}${getProperty(dataProp)}`, true)
     dataContextProps(nextData)
-    subschema.errorPath = str`${errorPath}${getErrorPath(dataProp, dpType, opts.jsPropertySyntax)}`
+    const path = getErrorPath(gen, dataProp, dpType, opts.jsPropertySyntax)
+    subschema.errorPath = str`${errorPath}${path}`
     subschema.parentDataProperty = _`${dataProp}`
     subschema.dataPathArr = [...dataPathArr, subschema.parentDataProperty]
   }

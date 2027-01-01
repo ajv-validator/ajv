@@ -397,6 +397,26 @@ describe("standalone code generation", () => {
     })
   })
 
+  it("should escape property names in instancePath without requiring Ajv", () => {
+    const names = ["a", "a/b", "a~b", "~1/~0", "//", "~~", ""]
+    const expected = ["/a", "/a~1b", "/a~0b", "/~01~1~00", "/~1~1", "/~0~0", "/"]
+    const data = Object.fromEntries(names.map((name) => [name, {[name]: "x"}]))
+    for (const es5 of [false, true]) {
+      const ajv = new _Ajv({allErrors: true, code: {source: true, es5}})
+      ajv.addSchema({$id: "map", type: "object", additionalProperties: {type: "number"}})
+      const v = ajv.compile({type: "object", patternProperties: {"^": {$ref: "map"}}})
+      const moduleCode = standaloneCode(ajv, v)
+      assert.strictEqual(moduleCode.includes("require("), false)
+      for (const validate of [v, requireFromString(moduleCode)]) {
+        assert.strictEqual(validate(data), false)
+        assert.deepStrictEqual(
+          validate.errors.map((e: {instancePath: string}) => e.instancePath),
+          expected.map((path) => path + path)
+        )
+      }
+    }
+  })
+
   describe("standalone code with RegExp format", () => {
     const schema = {
       $schema: "http://json-schema.org/draft-07/schema#",
