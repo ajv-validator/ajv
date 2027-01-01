@@ -157,6 +157,7 @@ export function validateUnion(cxt: KeywordCxt): void {
 
   const valid = gen.let("valid", false)
   const schValid = gen.name("_valid")
+  const evaluated = cxt.declareEvaluated()
 
   gen.block(() =>
     schema.forEach((_sch: AnySchema, i: number) => {
@@ -175,6 +176,7 @@ export function validateUnion(cxt: KeywordCxt): void {
       if (!merged) gen.if(not(valid))
     })
   )
+  cxt.mergeEvaluated(evaluated)
 
   cxt.result(
     valid,

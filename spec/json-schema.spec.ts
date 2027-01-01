@@ -95,11 +95,6 @@ runTest({
         "leaf node does not match: recursion uses the inner schema",
       ],
     },
-    unevaluatedProperties: {
-      "unevaluatedProperties with if/then/else, then not defined": [
-        "when if is false and has unevaluated properties",
-      ],
-    },
   }),
   remotes: getRemotes("draft2019-09"),
   skip: SKIP_DRAFT7,
@@ -137,11 +132,6 @@ runTest({
         "only a's and c's are invalid",
       ],
     },
-    unevaluatedProperties: {
-      "unevaluatedProperties with if/then/else, then not defined": [
-        "when if is false and has unevaluated properties",
-      ],
-    },
   }),
   remotes: getRemotes("draft2020-12"),
   skip: [...SKIP_DRAFT7, "optional/format-assertion"],
@@ -154,13 +144,7 @@ runTest({
     formats: toHash(SKIP_FORMATS),
   }),
   draft: 2019,
-  tests: skipTestCases(skipTestCases(require("./_json/draft2019"), FAILING.draft2019), {
-    unevaluatedProperties: {
-      "unevaluatedProperties with if/then/else, then not defined": [
-        "when if is false and has unevaluated properties",
-      ],
-    },
-  }),
+  tests: skipTestCases(require("./_json/draft2019"), FAILING.draft2019),
   remotes: getRemotes("draft2019-09"),
   skip: SKIP_DRAFT7,
 })
@@ -191,11 +175,6 @@ runTest({
         "only c's are invalid",
         "only b's and c's are invalid",
         "only a's and c's are invalid",
-      ],
-    },
-    unevaluatedProperties: {
-      "unevaluatedProperties with if/then/else, then not defined": [
-        "when if is false and has unevaluated properties",
       ],
     },
   }),

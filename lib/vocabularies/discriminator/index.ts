@@ -34,11 +34,13 @@ const def: CodeKeywordDefinition = {
     if (!oneOf) throw new Error("discriminator: requires oneOf keyword")
     const valid = gen.let("valid", false)
     const tag = gen.const("tag", _`${data}${getProperty(tagName)}`)
+    const evaluated = cxt.declareEvaluated()
     gen.if(
       _`typeof ${tag} == "string"`,
       () => validateMapping(),
       () => cxt.error(false, {discrError: DiscrError.Tag, tag, tagName})
     )
+    cxt.mergeEvaluated(evaluated)
     cxt.ok(valid)
 
     function validateMapping(): void {

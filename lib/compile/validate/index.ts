@@ -15,6 +15,7 @@ import {assignDefaults} from "./defaults"
 import {requiresOwnProperty, isOwnProperty} from "../../vocabularies/code"
 import {funcKeywordCode, macroKeywordCode, validateKeywordUsage, validSchemaType} from "./keyword"
 import {getSubschema, extendSubschemaData, SubschemaArgs, extendSubschemaMode} from "./subschema"
+import type {SubschemaContext} from "./subschema"
 import {_, nil, str, or, not, getProperty, Block, Code, Name, CodeGen} from "../codegen"
 import {_Code, safeStringify} from "../codegen/code"
 import N from "../names"
@@ -353,6 +354,8 @@ export class KeywordCxt implements KeywordErrorCxt {
   params: KeywordCxtParams // object to pass parameters to error messages from keyword code
   readonly it: SchemaObjCxt // schema compilation context (schema is guaranteed to be an object, not boolean)
   readonly def: AddedKeywordDefinition
+  private declaredProps?: Name
+  private declaredItems?: Name
 
   constructor(it: SchemaObjCxt, def: AddedKeywordDefinition, keyword: string) {
     validateKeywordUsage(it, def, keyword)
@@ -502,19 +505,43 @@ export class KeywordCxt implements KeywordErrorCxt {
     const subschema = getSubschema(this.it, appl)
     extendSubschemaData(subschema, this.it, appl)
     extendSubschemaMode(subschema, appl)
-    const nextContext = {...this.it, ...subschema, items: undefined, props: undefined}
+    const nextContext = {
+      ...this.it,
+      ...subschema,
+      items: unreadEvaluated(this.it.items, subschema, "unevaluatedItems"),
+      props: unreadEvaluated(this.it.props, subschema, "unevaluatedProperties"),
+    }
     subschemaCode(nextContext, valid)
     return nextContext
+  }
+
+  declareEvaluated(): SchemaCxt {
+    const {it, gen} = this
+    const evaluated: SchemaCxt = {...it, props: undefined, items: undefined}
+    if (!it.opts.unevaluated) return evaluated
+    if (it.props !== true && !(it.props instanceof Name)) {
+      evaluated.props = it.props
+      it.props = undefined
+      this.declaredProps = gen.var("props", _`undefined`)
+    }
+    if (it.items !== true && !(it.items instanceof Name)) {
+      evaluated.items = it.items
+      it.items = undefined
+      this.declaredItems = gen.var("items", _`undefined`)
+    }
+    return evaluated
   }
 
   mergeEvaluated(schemaCxt: SchemaCxt, toName?: typeof Name): void {
     const {it, gen} = this
     if (!it.opts.unevaluated) return
     if (it.props !== true && schemaCxt.props !== undefined) {
-      it.props = mergeEvaluated.props(gen, schemaCxt.props, it.props, toName)
+      const props = toName && (this.declaredProps ?? toName)
+      it.props = mergeEvaluated.props(gen, schemaCxt.props, it.props, props)
     }
     if (it.items !== true && schemaCxt.items !== undefined) {
-      it.items = mergeEvaluated.items(gen, schemaCxt.items, it.items, toName)
+      const items = toName && (this.declaredItems ?? toName)
+      it.items = mergeEvaluated.items(gen, schemaCxt.items, it.items, items)
     }
   }
 
@@ -525,6 +552,16 @@ export class KeywordCxt implements KeywordErrorCxt {
       return true
     }
   }
+}
+
+function unreadEvaluated(
+  evaluated: SchemaCxt["props"] | SchemaCxt["items"],
+  {schema, data}: SubschemaContext,
+  keyword: "unevaluatedProperties" | "unevaluatedItems"
+): true | undefined {
+  if (typeof schema == "object" && schema[keyword] !== undefined) return undefined
+  if (data !== undefined || evaluated === true) return true
+  return undefined
 }
 
 function keywordCode(
