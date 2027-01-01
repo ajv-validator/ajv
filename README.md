@@ -44,7 +44,7 @@ Some useful site links:
 - [Command line interface](https://ajv.js.org/packages/ajv-cli.html)
 - [Frequently Asked Questions](https://ajv.js.org/faq.html)
 
-## <a name="sponsors"></a>Please [sponsor Ajv development](https://github.com/sponsors/epoberezkin)
+## <a name="sponsors"></a>[Support Ajv development](https://github.com/sponsors/epoberezkin)
 
 In 2015 no JSON Schema validator was both fast and correct, so I wrote Ajv. Within a month it was the fastest, with the fewest failing tests, and today it is among the 25 most downloaded npm packages, with over 2 billion downloads a month.
 
