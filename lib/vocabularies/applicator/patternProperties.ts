@@ -31,7 +31,9 @@ const def: CodeKeywordDefinition = {
     const valid = gen.name("valid")
     const priorProps = it.props
     if (priorProps instanceof Name) {
-      gen.if(_`${priorProps} !== true`, () => gen.assign(priorProps, writableProps(gen, priorProps)))
+      gen.if(_`${priorProps} !== true`, () =>
+        gen.assign(priorProps, writableProps(gen, priorProps))
+      )
     } else if (it.opts.unevaluated && priorProps !== true) {
       it.props = evaluatedPropsToName(gen, priorProps)
     }
