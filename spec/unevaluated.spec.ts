@@ -47,3 +47,36 @@ describe("unevaluatedItems with contains", () => {
     })
   }
 })
+
+describe("annotations of a failing if without then and else", () => {
+  const ajvs = getAjvInstances(_Ajv2020, options, {strict: false})
+  const object = {
+    type: "object",
+    properties: {id: {type: "integer"}},
+    if: {properties: {kind: {const: "file"}, path: {type: "string"}}},
+    unevaluatedProperties: false,
+  }
+  const array = {type: "array", if: {items: {type: "number"}}, unevaluatedItems: false}
+
+  const cases: [string, object, unknown, boolean][] = [
+    ["if passes, object", object, {id: 1, kind: "file", path: "/a"}, true],
+    ["if fails, object", object, {id: 1, kind: "dir", path: "/a"}, false],
+    ["if passes, array", array, [1, 2], true],
+    ["if fails, array", array, [1, "a"], false],
+    [
+      "if fails, patternProperties",
+      {...object, patternProperties: {"^x-": {type: "string"}}},
+      {id: 1, kind: "dir", "x-a": "b"},
+      false,
+    ],
+  ]
+
+  for (const [name, schema, data, valid] of cases) {
+    it(`${name}: ${valid ? "valid" : "invalid"}`, () => {
+      for (const ajv of ajvs) {
+        const validate = ajv.compile(schema)
+        assert.strictEqual(validate(data), valid)
+      }
+    })
+  }
+})

@@ -4,10 +4,10 @@ import type {
   KeywordErrorDefinition,
   AnySchema,
 } from "../../types"
-import type {SchemaObjCxt} from "../../compile"
+import type {SchemaCxt, SchemaObjCxt} from "../../compile"
 import type {KeywordCxt} from "../../compile/validate"
 import {_, str, not, Name} from "../../compile/codegen"
-import {alwaysValidSchema, checkStrictMode} from "../../compile/util"
+import {alwaysValidSchema, checkStrictMode, evaluatedPropsToName} from "../../compile/util"
 
 export type IfKeywordError = ErrorObject<"if", {failingKeyword: string}, AnySchema>
 
@@ -34,14 +34,18 @@ const def: CodeKeywordDefinition = {
     const schValid = gen.name("_valid")
     if (!hasThen && !hasElse) {
       if (trackEvaluated) {
-        validateIf()
+        const schCxt = validateIf()
+        if (schCxt.props !== undefined && it.props !== true && !(it.props instanceof Name)) {
+          it.props = evaluatedPropsToName(gen, it.props)
+        }
+        cxt.mergeValidEvaluated(schCxt, schValid)
         cxt.reset()
       }
       return
     }
 
     const valid = gen.let("valid", true)
-    validateIf()
+    cxt.mergeEvaluated(validateIf())
     cxt.reset()
 
     if (hasThen && hasElse) {
@@ -56,8 +60,8 @@ const def: CodeKeywordDefinition = {
 
     cxt.pass(valid, () => cxt.error(true))
 
-    function validateIf(): void {
-      const schCxt = cxt.subschema(
+    function validateIf(): SchemaCxt {
+      return cxt.subschema(
         {
           keyword: "if",
           compositeRule: true,
@@ -66,7 +70,6 @@ const def: CodeKeywordDefinition = {
         },
         schValid
       )
-      cxt.mergeEvaluated(schCxt)
     }
 
     function validateClause(keyword: string, ifClause?: Name): () => void {
