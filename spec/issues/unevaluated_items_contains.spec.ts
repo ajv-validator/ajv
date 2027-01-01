@@ -42,6 +42,17 @@ describe("items evaluated by contains", function () {
     assertResults({contains: {type: "string"}, unevaluatedItems: true}, [[[1, "a"], true]])
   })
 
+  it("should apply maxContains to the items recorded for unevaluatedItems", () => {
+    assertResults(
+      {contains: {type: "string"}, maxContains: 1, unevaluatedItems: {type: "number"}},
+      [
+        [["a", 1], true],
+        [["a", "b"], false],
+        [[1], false],
+      ]
+    )
+  })
+
   it("should treat all items as evaluated by contains that every item matches", () => {
     assertResults({contains: true, unevaluatedItems: false}, [
       [[1, "a"], true],
