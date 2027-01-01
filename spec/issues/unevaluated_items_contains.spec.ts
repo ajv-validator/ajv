@@ -54,7 +54,7 @@ describe("items evaluated by contains", function () {
   })
 
   it("should treat all items as evaluated by contains that every item matches", () => {
-    assertResults({contains: true, unevaluatedItems: false}, [
+    assertResults({prefixItems: [{type: "number"}], contains: true, unevaluatedItems: false}, [
       [[1, "a"], true],
       [[], false],
     ])
