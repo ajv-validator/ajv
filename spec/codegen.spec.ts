@@ -563,6 +563,17 @@ describe("code generation", () => {
       assertEqual(valueScope.scopeCode({val: undefined}), "")
     })
 
+    it("renders references and code of many values in the order they were added", () => {
+      const valueScope = new ValueScope({scope})
+      const indexes = Array.from({length: 100}, (_x, i) => i)
+      for (const i of indexes) valueScope.value("val", {ref: i, key: `k${i}`, code: _`${i}`})
+      assertEqual(
+        valueScope.scopeRefs(new Name("scope")),
+        indexes.map((i) => `const val${i} = scope.val[${i}];`).join("")
+      )
+      assertEqual(valueScope.scopeCode(), indexes.map((i) => `const val${i} = ${i};`).join(""))
+    })
+
     it("throws exception for names without values", () => {
       const valueScope = new ValueScope({scope})
       const values = {val: new Set([valueScope.name("val")])}
