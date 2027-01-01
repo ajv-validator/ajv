@@ -525,6 +525,18 @@ describe("User-defined keywords", () => {
       })
     })
 
+    it("should not validate macro expansion with validateSchema: false", () => {
+      ajv = new _Ajv({validateSchema: false})
+      ajv.addKeyword({
+        keyword: "range",
+        type: "number",
+        macro: ([minimum, maximum]) => ({minimum, maximum}),
+      })
+      const validate = ajv.compile({type: "number", range: [1, 3]})
+      validate(2).should.equal(true)
+      validate(4).should.equal(false)
+    })
+
     it("should throw exception if macro expansion is an invalid schema", () => {
       ajv.addKeyword({keyword: "invalid", macro: macroInvalid})
       const schema = {invalid: true}
@@ -614,6 +626,31 @@ describe("User-defined keywords", () => {
           }`,
         },
       })
+    })
+
+    it("should generate object with keys from schema", () => {
+      test(new _Ajv())
+      test(new _Ajv({code: {es5: true}}))
+
+      function test(_ajv: AjvCore): void {
+        _ajv.addKeyword({
+          keyword: "x-keys",
+          type: "string",
+          schemaType: "array",
+          code(cxt) {
+            const {gen, schema, data} = cxt
+            const keys = gen.const("keys", gen.object(...schema.map((k: string) => [k, k])))
+            const hasKey = _`Object.prototype.hasOwnProperty.call(${keys}, ${data})`
+            cxt.pass(_`${hasKey} && ${keys}[${data}] === ${data}`)
+          },
+        })
+        const validate = _ajv.compile({type: "string", "x-keys": ["foo-bar", "a b", '"', "*/"]})
+        validate("foo-bar").should.equal(true)
+        validate("a b").should.equal(true)
+        validate('"').should.equal(true)
+        validate("*/").should.equal(true)
+        validate("foo").should.equal(false)
+      }
     })
   })
 
@@ -1144,6 +1181,69 @@ describe("User-defined keywords", () => {
       }, /type must be JSONType/)
     })
 
+    it("should throw if keyword is an empty array", () => {
+      should.throw(() => {
+        ajv.addKeyword({keyword: []})
+      }, /keyword must be string or non-empty array/)
+    })
+
+    it("should throw if keyword in definition is a property of Object.prototype", () => {
+      const keywords = Object.keys(ajv.RULES.keywords)
+      should.throw(() => {
+        ajv.addKeyword({keyword: "constructor", validate: () => true})
+      }, /Keyword constructor is a property of Object.prototype/)
+      should.throw(() => {
+        ajv.addKeyword({keyword: "myKeyword", implements: ["toString"], validate: () => true})
+      }, /Keyword toString is a property of Object.prototype/)
+      Object.keys(ajv.RULES.keywords).should.eql(keywords)
+    })
+
+    it("should throw if definition is passed as both parameters", () => {
+      should.throw(() => {
+        ajv.addKeyword({keyword: "myKeyword"}, {keyword: "myKeyword"})
+      }, /invalid addKeywords parameters/)
+    })
+
+    it('should apply keyword with "post" flag after other keywords', () => {
+      const order: string[] = []
+      ajv.addKeyword({keyword: "postKeyword", post: true, validate: () => !!order.push("post")})
+      ajv.addKeyword({keyword: "otherKeyword", validate: () => !!order.push("other")})
+      ajv.compile({postKeyword: true, otherKeyword: true})(1).should.equal(true)
+      order.should.eql(["other", "post"])
+    })
+
+    it('should throw if keyword with "post" flag has type', () => {
+      should.throw(() => {
+        ajv.addKeyword({keyword: "postKeyword", type: "object", post: true, validate: () => true})
+      }, /keyword with "post" flag cannot have "type"/)
+    })
+
+    it('should warn if keyword in "before" is not defined', () => {
+      const warnings: unknown[] = []
+      ajv = new _Ajv({logger: {log() {}, warn: (msg) => warnings.push(msg), error() {}}})
+      ajv.addKeyword({keyword: "beforeKeyword", before: "unknownKeyword", validate: () => true})
+      warnings.should.eql(["rule unknownKeyword is not defined"])
+      ajv.compile({beforeKeyword: true})(1).should.equal(true)
+    })
+
+    it('should throw if "compile" function returns undefined', () => {
+      ajv.addKeyword({keyword: "myKeyword", compile: () => undefined as any})
+      should.throw(() => {
+        ajv.compile({myKeyword: true})
+      }, /keyword "myKeyword" failed to compile/)
+    })
+
+    it("should log invalid keyword value with validateSchema: log", () => {
+      const errors: unknown[] = []
+      ajv = new _Ajv({
+        validateSchema: "log",
+        logger: {log() {}, warn() {}, error: (msg) => errors.push(msg)},
+      })
+      ajv.addKeyword({keyword: "myKeyword", metaSchema: {type: "string"}, validate: () => true})
+      ajv.compile({myKeyword: 1})(1).should.equal(true)
+      errors.should.eql(['keyword "myKeyword" value is invalid at path "#": data must be string'])
+    })
+
     it("should support old API addKeyword", () => {
       ajv = new _Ajv({logger: false})
       //@ts-expect-error
@@ -1281,6 +1381,23 @@ describe("User-defined keywords", () => {
 
     it("should update data with option modifying", () => {
       testModifying(true)
+    })
+
+    it('should update data with option modifying and "errors: false"', () => {
+      ajv.addKeyword({
+        keyword: "toUpperCase",
+        type: "string",
+        modifying: true,
+        errors: false,
+        validate: (_schema, data, _parentSchema, dataCxt) => {
+          if (dataCxt) dataCxt.parentData[dataCxt.parentDataProperty] = data.toUpperCase()
+          return true
+        },
+      })
+      const schema = {properties: {foo: {type: "string", toUpperCase: true}}}
+      const data = {foo: "bar"}
+      ajv.validate(schema, data).should.equal(true)
+      data.should.eql({foo: "BAR"})
     })
 
     function testModifying(withOption) {

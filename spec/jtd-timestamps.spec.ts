@@ -30,6 +30,17 @@ describe("JTD timestamps", function () {
       )
     })
 
+    it("should accept February 29 only in leap years and reject invalid days and times", () => {
+      const validate = new _AjvJTD().compile({type: "timestamp"})
+      assert.strictEqual(validate("2020-02-29T00:00:00Z"), true)
+      assert.strictEqual(validate("2000-02-29T00:00:00Z"), true)
+      assert.strictEqual(validate("2019-02-29T00:00:00Z"), false)
+      assert.strictEqual(validate("1900-02-29T00:00:00Z"), false)
+      assert.strictEqual(validate("2020-02-30T00:00:00Z"), false)
+      assert.strictEqual(validate("2021-04-31T00:00:00Z"), false)
+      assert.strictEqual(validate("2021-01-01T1:00:00Z"), false)
+    })
+
     function testTimestamp(
       opts: JTDOptions,
       valid: {Date: boolean; datetime: boolean; date: boolean}

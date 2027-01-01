@@ -35,6 +35,12 @@ describe("async schemas, formats and keywords", function () {
       }
     })
 
+    it("should return data as promise for async schema without other keywords", () => {
+      return Promise.all(
+        instances.map((_ajv) => shouldBeValid(_ajv.compile({$async: true})("abc"), "abc"))
+      )
+    })
+
     it("should fail compilation if async schema is inside sync schema", () => {
       const schema: any = {
         type: "object",
