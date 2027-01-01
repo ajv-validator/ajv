@@ -219,6 +219,20 @@ describe("evaluated properties and items of branches", function () {
       )
     })
 
+    it("should accept all items evaluated by allOf after anyOf", () => {
+      assertResults(
+        {
+          anyOf: [{prefixItems: [{type: "number"}]}, {prefixItems: [{type: "string"}]}],
+          allOf: [{items: true}],
+          unevaluatedItems: false,
+        },
+        [
+          [[1, 2, 3], true],
+          [[true], false],
+        ]
+      )
+    })
+
     it("should report items evaluated by the failed anyOf branch", () => {
       assertResults(
         {
