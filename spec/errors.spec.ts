@@ -1,5 +1,5 @@
 import type Ajv from ".."
-import type {ValidateFunction} from ".."
+import type {SchemaValidateFunction, ValidateFunction} from ".."
 import _Ajv from "./ajv"
 import chai from "./chai"
 const should = chai.should()
@@ -511,6 +511,47 @@ describe("Validation errors", () => {
   function requiredMsg(prop: string) {
     return `must have required property '${prop}'`
   }
+
+  describe("errors of called functions", () => {
+    it("should collect errors of referenced schemas in the order of items", () => {
+      ajv = new _Ajv({allErrors: true})
+      ajv.addSchema({
+        $id: "item",
+        type: "object",
+        properties: {id: {type: "integer"}, child: {$ref: "#"}},
+        required: ["id"],
+      })
+      const validate = ajv.compile({type: "array", items: {$ref: "item"}})
+      const invalid = [{id: "1"}, {id: 2, child: {child: {id: "2"}}}, {id: 3}, {}]
+      for (let i = 0; i < 2; i++) {
+        validate(invalid).should.equal(false)
+        const errors = validate.errors?.map((e) => `${e.instancePath} ${e.keyword}`)
+        errors?.should.eql([
+          "/0/id type",
+          "/1/child required",
+          "/1/child/child/id type",
+          "/3 required",
+        ])
+      }
+    })
+
+    it("should not change errors array of user-defined keyword", () => {
+      const keywordErrors = [{keyword: "fails", message: "always fails", params: {}}]
+      const fails: SchemaValidateFunction = () => {
+        fails.errors = keywordErrors
+        return false
+      }
+      ajv = new _Ajv({allErrors: true})
+      ajv.addKeyword({keyword: "fails", validate: fails})
+      ajv.addSchema({$id: "item", fails: true, type: "string"})
+      const validate = ajv.compile({type: "array", items: {$ref: "item"}})
+      for (let i = 0; i < 2; i++) {
+        validate([1, 2]).should.equal(false)
+        validate.errors?.should.have.length(4)
+        keywordErrors.should.have.length(1)
+      }
+    })
+  })
 
   it('"items" errors should include item index without quotes in instancePath (#48)', () => {
     const schema1 = {

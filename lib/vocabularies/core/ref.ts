@@ -5,7 +5,8 @@ import {callValidateCode} from "../code"
 import {_, nil, stringify, Code, Name} from "../../compile/codegen"
 import N from "../../compile/names"
 import {SchemaEnv, resolveRef} from "../../compile"
-import {mergeEvaluated} from "../../compile/util"
+import {mergeEvaluated, useFunc} from "../../compile/util"
+import appendErrors from "../../runtime/appendErrors"
 
 const def: CodeKeywordDefinition = {
   keyword: "$ref",
@@ -95,7 +96,8 @@ export function callRef(cxt: KeywordCxt, v: Code, sch?: SchemaEnv, $async?: bool
 
   function addErrorsFrom(source: Code): void {
     const errs = _`${source}.errors`
-    gen.assign(N.vErrors, _`${N.vErrors} === null ? ${errs} : ${N.vErrors}.concat(${errs})`) // TODO tagged
+    const append = useFunc(gen, appendErrors)
+    gen.assign(N.vErrors, _`${N.vErrors} === null ? ${errs} : ${append}(${N.vErrors}, ${errs})`) // TODO tagged
     gen.assign(N.errors, _`${N.vErrors}.length`)
   }
 

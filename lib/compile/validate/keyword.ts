@@ -13,6 +13,8 @@ import N from "../names"
 import type {JSONType} from "../rules"
 import {callValidateCode} from "../../vocabularies/code"
 import {extendErrors} from "../errors"
+import {useFunc} from "../util"
+import appendErrors from "../../runtime/appendErrors"
 
 type KeywordCompilationResult = AnySchema | SchemaValidateFunction | AnyValidateFunction
 
@@ -104,8 +106,10 @@ function addErrs(cxt: KeywordCxt, errs: Code): void {
   gen.if(
     _`Array.isArray(${errs})`,
     () => {
+      const append = useFunc(gen, appendErrors)
+      // errors array of the keyword is copied, because it can be reused by the keyword
       gen
-        .assign(N.vErrors, _`${N.vErrors} === null ? ${errs} : ${N.vErrors}.concat(${errs})`)
+        .assign(N.vErrors, _`${append}(${N.vErrors} || [], ${errs})`)
         .assign(N.errors, _`${N.vErrors}.length`)
       extendErrors(cxt)
     },
