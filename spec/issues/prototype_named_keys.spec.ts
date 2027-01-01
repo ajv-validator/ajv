@@ -173,8 +173,8 @@ describe("data keys named like Object.prototype members", function () {
       )
     })
 
-    it("should treat them as evaluated by properties, apart from ignored __proto__, also after $ref", () => {
-      for (const name of names.filter((n) => n !== "__proto__")) {
+    it("should treat them as evaluated by properties, also after $ref", () => {
+      for (const name of names) {
         const cases: [AnySchemaObject, object][] = [
           [{type: "object", properties: {[name]: true}, unevaluatedProperties: false}, {[name]: 1}],
           [
@@ -274,13 +274,23 @@ describe("data keys named like Object.prototype members", function () {
       }
     })
 
-    it("should apply properties to them only when own, apart from ignored __proto__", () => {
-      for (const name of names.filter((n) => n !== "__proto__")) {
+    it("should apply properties to them only when own", () => {
+      for (const name of names) {
         const schema = {type: "object", properties: {[name]: {type: "number"}}}
         for (const validate of compileKeywords(schema)) {
           assert.strictEqual(validate({}), true, name)
           assert.strictEqual(validate(own(name, "x")), false, name)
           assert.strictEqual(validate(own(name, 1)), true, name)
+        }
+      }
+    })
+
+    it("should not report them as additional when defined in properties", () => {
+      for (const name of names) {
+        const schema = {type: "object", properties: {[name]: {}}, additionalProperties: false}
+        for (const validate of compileKeywords(schema)) {
+          assert.strictEqual(validate(own(name, 1)), true, name)
+          assert.strictEqual(validate({a: 1}), false, name)
         }
       }
     })
@@ -317,6 +327,8 @@ describe("data keys named like Object.prototype members", function () {
         const plain = {}
         assert.strictEqual(validate(plain), true)
         assert.strictEqual(Object.getPrototypeOf(plain), Object.prototype)
+        assert.strictEqual(validate(own("__proto__", 1)), false)
+        assert.strictEqual(validate(own("__proto__", {})), true)
       }
     })
 
@@ -334,13 +346,13 @@ describe("data keys named like Object.prototype members", function () {
       }
     })
 
-    it("should report them as not defined with strictRequired, apart from ignored __proto__", () => {
+    it("should report them as not defined with strictRequired", () => {
       const ajv = new _Ajv2020({strictRequired: true})
       for (const name of names) {
         const schema = {type: "object", properties: {a: {}}, required: [name]}
         assert.throws(() => ajv.compile(schema), /is not defined/, name)
       }
-      for (const name of names.filter((n) => n !== "__proto__")) {
+      for (const name of names) {
         ajv.compile({type: "object", properties: {[name]: {}}, required: [name]})
       }
     })

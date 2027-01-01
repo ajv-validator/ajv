@@ -7,7 +7,6 @@ import {
   propertyInData,
   noPropertyInData,
   protoNames,
-  allSchemaProperties,
 } from "../code"
 import {_, str, nil, not, stringify, Name, Code} from "../../compile/codegen"
 import {checkStrictMode} from "../../compile/util"
@@ -50,7 +49,7 @@ const def: CodeKeywordDefinition = {
     else exitOnErrorMode()
 
     if (opts.strictRequired) {
-      const props = new Set(allSchemaProperties(cxt.parentSchema.properties))
+      const props = new Set(Object.keys(cxt.parentSchema.properties ?? {}))
       const {definedProperties} = cxt.it
       for (const requiredKey of schema) {
         if (!props.has(requiredKey) && !definedProperties.has(requiredKey)) {

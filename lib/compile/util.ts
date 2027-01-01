@@ -7,7 +7,7 @@ import mergeEvaluatedItems from "../runtime/evaluatedItems"
 
 // TODO refactor to use Set
 export function toHash<T extends string = string>(arr: T[]): {[K in T]?: true} {
-  const hash: {[K in T]?: true} = {}
+  const hash: {[K in T]?: true} = Object.create(null)
   for (const item of arr) hash[item] = true
   return hash
 }
