@@ -1,6 +1,6 @@
 import type {CodeKeywordDefinition} from "../../types"
 import {KeywordCxt} from "../../compile/validate"
-import {propertyInData} from "../code"
+import {propertyInData, allSchemaProperties} from "../code"
 import {alwaysValidSchema, toHash, mergeEvaluated} from "../../compile/util"
 import apDef from "./additionalProperties"
 
@@ -13,7 +13,7 @@ const def: CodeKeywordDefinition = {
     if (it.opts.removeAdditional === "all" && parentSchema.additionalProperties === undefined) {
       apDef.code(new KeywordCxt(it, apDef, "additionalProperties"))
     }
-    const allProps = Object.keys(schema)
+    const allProps = allSchemaProperties(schema)
     for (const prop of allProps) {
       it.definedProperties.add(prop)
     }
@@ -25,7 +25,7 @@ const def: CodeKeywordDefinition = {
     const valid = gen.name("valid")
 
     for (const prop of properties) {
-      if (prop !== "__proto__" && hasDefault(prop)) {
+      if (hasDefault(prop)) {
         applyPropertySchema(prop)
       } else {
         gen.if(propertyInData(gen, data, prop, it.opts))

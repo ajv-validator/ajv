@@ -1,5 +1,8 @@
 {
   "draft6": {
+    "properties": {
+      "properties whose names are Javascript object property names": ["__proto__ not valid"]
+    },
     "optional/unknownKeyword": {
       "$id inside an unknown keyword is not a real identifier": true
     },
@@ -61,6 +64,9 @@
     }
   },
   "draft7": {
+    "properties": {
+      "properties whose names are Javascript object property names": ["__proto__ not valid"]
+    },
     "optional/unknownKeyword": {
       "$id inside an unknown keyword is not a real identifier": true
     },
@@ -166,6 +172,9 @@
       "schema that uses custom metaschema with with no validation vocabulary": [
         "no validation: invalid number, but it still validates"
       ]
+    },
+    "properties": {
+      "properties whose names are Javascript object property names": ["__proto__ not valid"]
     },
     "enum": {
       "empty enum": true
@@ -291,6 +300,9 @@
     },
     "unevaluatedItems": {
       "unevaluatedItems with $dynamicRef": true
+    },
+    "properties": {
+      "properties whose names are Javascript object property names": ["__proto__ not valid"]
     },
     "enum": {
       "empty enum": true

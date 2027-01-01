@@ -36,7 +36,7 @@ const def: CodeKeywordDefinition & AddedKeywordDefinition = {
     const {allErrors, opts} = it
     it.props = true
     if (opts.removeAdditional !== "all" && alwaysValidSchema(it, schema)) return
-    const props = Object.keys(parentSchema.properties ?? {})
+    const props = allSchemaProperties(parentSchema.properties)
     const patProps = allSchemaProperties(parentSchema.patternProperties)
     checkAdditionalProperties()
     cxt.ok(_`${errsCount} === ${N.errors}`)
