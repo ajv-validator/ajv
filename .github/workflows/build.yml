@@ -25,6 +25,7 @@ jobs:
       - run: npm run build
       - run: npm run test-ci
       - name: coveralls
+        if: matrix.node-version == '22.x'
         uses: coverallsapp/github-action@v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
