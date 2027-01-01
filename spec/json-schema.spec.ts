@@ -123,11 +123,17 @@ runTest({
   skip: [...SKIP_DRAFT7, "optional/format-assertion", "format"],
 })
 
-runTest({
-  instances: getAjvInstances(_Ajv2020, options, {strict: false, validateFormats: false}),
-  draft: 2020,
-  tests: require("./_json/draft2020").filter(({name}: TestSuite) => name === "format"),
-})
+for (const dynamicRef of [true, "full"] as const) {
+  runTest({
+    instances: getAjvInstances(_Ajv2020, options, {
+      dynamicRef,
+      strict: false,
+      validateFormats: false,
+    }),
+    draft: 2020,
+    tests: require("./_json/draft2020").filter(({name}: TestSuite) => name === "format"),
+  })
+}
 
 runTest({
   instances: getAjvInstances(_Ajv2019, options, {
