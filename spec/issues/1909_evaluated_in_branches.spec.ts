@@ -1,6 +1,7 @@
 import type AjvCore from "../../dist/core"
 import type AjvPack from "../../dist/standalone/instance"
-import type {AnySchemaObject} from "../../dist/core"
+import type {AnySchemaObject, CodeKeywordDefinition} from "../../dist/core"
+import {Name} from "../../dist/compile/codegen"
 import _Ajv2020 from "../ajv2020"
 import getAjvInstances from "../ajv_instances"
 import {withStandalone} from "../ajv_standalone"
@@ -9,13 +10,25 @@ import * as assert from "assert"
 describe("evaluated properties and items of branches", function () {
   let ajvs: (AjvCore | AjvPack)[]
   let discriminatorAjvs: (AjvCore | AjvPack)[]
+  let keywordAjvs: (AjvCore | AjvPack)[]
 
   this.timeout(10000)
 
   before(() => {
     const options = {allErrors: true, inlineRefs: false, code: {es5: true}}
+    const merged: CodeKeywordDefinition = {
+      keyword: "merged",
+      schemaType: "object",
+      code(cxt) {
+        const valid = cxt.gen.name("valid")
+        const schCxt = cxt.subschema({keyword: "merged"}, valid)
+        cxt.mergeEvaluated(schCxt, Name)
+        cxt.ok(valid)
+      },
+    }
     ajvs = withStandalone(getAjvInstances(_Ajv2020, options))
     discriminatorAjvs = withStandalone(getAjvInstances(_Ajv2020, options, {discriminator: true}))
+    keywordAjvs = withStandalone(getAjvInstances(_Ajv2020, options, {keywords: [merged]}))
   })
 
   describe("patternProperties after branches", () => {
@@ -187,6 +200,21 @@ describe("evaluated properties and items of branches", function () {
           [[1, 2], true],
           [[1, 2, 3], false],
           [[2, 3], false],
+        ]
+      )
+    })
+
+    it("should add items of oneOf to items of anyOf", () => {
+      assertResults(
+        {
+          anyOf: [{prefixItems: [true]}],
+          oneOf: [{prefixItems: [true, true], minItems: 2}, {maxItems: 1}],
+          unevaluatedItems: false,
+        },
+        [
+          [[1], true],
+          [[1, 2], true],
+          [[1, 2, 3], false],
         ]
       )
     })
@@ -385,6 +413,27 @@ describe("evaluated properties and items of branches", function () {
           [{p: 1, k: 1, "x-1": 1}, true],
           [{p: 1, k: 1, c: 1}, false],
         ]
+      )
+    })
+  })
+
+  describe("user-defined keywords", () => {
+    it("should merge properties and items of a subschema into a new variable", () => {
+      assertResults(
+        {merged: {properties: {a: true}}, unevaluatedProperties: false},
+        [
+          [{a: 1}, true],
+          [{a: 1, b: 1}, false],
+        ],
+        keywordAjvs
+      )
+      assertResults(
+        {merged: {prefixItems: [true]}, unevaluatedItems: false},
+        [
+          [[1], true],
+          [[1, 2], false],
+        ],
+        keywordAjvs
       )
     })
   })
