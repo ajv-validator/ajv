@@ -43,10 +43,7 @@ describe("items evaluated by contains", function () {
   })
 
   it("should treat all items as evaluated by contains that every item matches", () => {
-    assertResults({prefixItems: [{type: "number"}], contains: true, unevaluatedItems: false}, [
-      [[1, "a"], true],
-      [[], false],
-    ])
+    assertResults({contains: true, unevaluatedItems: false}, [[[1, "a"], true], [[], false]])
   })
 
   it("should merge records of evaluated items", () => {
@@ -56,8 +53,9 @@ describe("items evaluated by contains", function () {
     assert.strictEqual(mergeEvaluatedItems(undefined, 2), 2)
     assert.strictEqual(mergeEvaluatedItems(1, 3), 3)
     assert.strictEqual(mergeEvaluatedItems(3, 1), 3)
-    assert.deepStrictEqual(mergeEvaluatedItems(2, {3: true}), {0: true, 1: true, 3: true})
-    assert.deepStrictEqual(mergeEvaluatedItems({3: true}, {1: true}), {1: true, 3: true})
+    assert.deepStrictEqual(mergeEvaluatedItems(2, [false, false, true]), [true, true, true])
+    assert.deepStrictEqual(mergeEvaluatedItems([false, true], 3), [true, true, true])
+    assert.deepStrictEqual(mergeEvaluatedItems([true], [false, false, true]), [true, false, true])
   })
 
   function assertResults(schema: AnySchemaObject, cases: [unknown, boolean][]): void {

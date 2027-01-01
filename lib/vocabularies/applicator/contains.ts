@@ -91,12 +91,13 @@ const def: CodeKeywordDefinition = {
 
     function evaluateItems(prior: Name | number | undefined): Name {
       const items = new ItemIndicesName(gen.name("items").str)
-      gen.let(items, _`{}`)
+      gen.var(items, _`[]`)
       const count = gen.let("count", 0)
       const schValid = gen.name("_valid")
-      validateItems(schValid, (i) =>
-        gen.if(schValid, () => gen.assign(_`${items}[${i}]`, true).code(_`${count}++`))
-      )
+      validateItems(schValid, (i) => {
+        gen.assign(_`${items}[${i}]`, schValid)
+        gen.if(schValid, () => gen.code(_`${count}++`))
+      })
       it.items = mergeEvaluated.items(gen, items, prior)
       return count
     }
