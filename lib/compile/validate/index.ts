@@ -15,6 +15,7 @@ import {assignDefaults} from "./defaults"
 import {requiresOwnProperty, isOwnProperty} from "../../vocabularies/code"
 import {funcKeywordCode, macroKeywordCode, validateKeywordUsage, validSchemaType} from "./keyword"
 import {getSubschema, extendSubschemaData, SubschemaArgs, extendSubschemaMode} from "./subschema"
+import type {SubschemaContext} from "./subschema"
 import {_, nil, str, or, not, getProperty, Block, Code, Name, CodeGen} from "../codegen"
 import {_Code, safeStringify} from "../codegen/code"
 import N from "../names"
@@ -504,7 +505,12 @@ export class KeywordCxt implements KeywordErrorCxt {
     const subschema = getSubschema(this.it, appl)
     extendSubschemaData(subschema, this.it, appl)
     extendSubschemaMode(subschema, appl)
-    const nextContext = {...this.it, ...subschema, items: undefined, props: undefined}
+    const nextContext = {
+      ...this.it,
+      ...subschema,
+      items: unreadEvaluated(this.it.items, subschema, "unevaluatedItems"),
+      props: unreadEvaluated(this.it.props, subschema, "unevaluatedProperties"),
+    }
     subschemaCode(nextContext, valid)
     return nextContext
   }
@@ -546,6 +552,16 @@ export class KeywordCxt implements KeywordErrorCxt {
       return true
     }
   }
+}
+
+function unreadEvaluated(
+  evaluated: SchemaCxt["props"] | SchemaCxt["items"],
+  {schema, data}: SubschemaContext,
+  keyword: "unevaluatedProperties" | "unevaluatedItems"
+): true | undefined {
+  if (typeof schema == "object" && schema[keyword] !== undefined) return undefined
+  if (data !== undefined || evaluated === true) return true
+  return undefined
 }
 
 function keywordCode(
