@@ -1,4 +1,5 @@
 const rxParseJson = /position\s(\d+)(?: \(line \d+ column \d+\))?$/
+const rxUnexpectedToken = /^Unexpected token '/
 
 export function parseJson(s: string, pos: number): unknown {
   let endPos: number | undefined
@@ -10,11 +11,15 @@ export function parseJson(s: string, pos: number): unknown {
     return JSON.parse(s)
   } catch (e) {
     matches = rxParseJson.exec((e as Error).message)
-    if (!matches) {
+    if (matches) {
+      endPos = +matches[1]
+    } else if (rxUnexpectedToken.test((e as Error).message)) {
+      endPos = unexpectedTokenPosition(s)
+    }
+    if (endPos === undefined || endPos >= s.length) {
       parseJson.message = "unexpected end"
       return undefined
     }
-    endPos = +matches[1]
     const c = s[endPos]
     s = s.slice(0, endPos)
     parseJson.position = pos + endPos
@@ -25,6 +30,24 @@ export function parseJson(s: string, pos: number): unknown {
       return undefined
     }
   }
+}
+
+// Newer V8 versions do not include the position in some "Unexpected token" errors,
+// so it is found as the shortest prefix of s that fails with such error
+function unexpectedTokenPosition(s: string): number {
+  let lo = 1
+  let hi = s.length
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    try {
+      JSON.parse(s.slice(0, mid))
+      lo = mid + 1
+    } catch (e) {
+      if (rxUnexpectedToken.test((e as Error).message)) hi = mid
+      else lo = mid + 1
+    }
+  }
+  return lo - 1
 }
 
 parseJson.message = undefined as string | undefined
