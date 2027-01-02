@@ -1366,6 +1366,39 @@ describe("User-defined keywords", () => {
       validate(2).should.equal(true)
     })
 
+    it("should remove and allow redefining post keyword", () => {
+      ajv = new _Ajv({strict: false})
+
+      ajv.addKeyword({
+        keyword: "postPositive",
+        post: true,
+        validate: (_schema, data) => data > 0,
+      })
+
+      const schema = {type: "number", postPositive: true}
+
+      let validate = ajv.compile(schema)
+      validate(0).should.equal(false)
+      validate(1).should.equal(true)
+
+      ajv.removeKeyword("postPositive")
+      ajv.removeSchema(schema)
+      validate = ajv.compile(schema)
+      validate(-1).should.equal(true)
+      ajv.removeSchema(schema)
+
+      ajv.addKeyword({
+        keyword: "postPositive",
+        post: true,
+        validate: (_schema, data) => data >= 0,
+      })
+
+      validate = ajv.compile(schema)
+      validate(-1).should.equal(false)
+      validate(0).should.equal(true)
+      validate(1).should.equal(true)
+    })
+
     it("should return instance of itself", () => {
       const res = ajv.addKeyword("any").removeKeyword("any")
       res.should.equal(ajv)

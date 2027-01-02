@@ -642,11 +642,14 @@ export default class Ajv {
     const {RULES} = this
     delete RULES.keywords[keyword]
     delete RULES.all[keyword]
-    for (const group of RULES.rules) {
+    for (const group of RULES.rules) removeRule(group)
+    removeRule(RULES.post)
+    return this
+
+    function removeRule(group: RuleGroup): void {
       const i = group.rules.findIndex((rule) => rule.keyword === keyword)
       if (i >= 0) group.rules.splice(i, 1)
     }
-    return this
   }
 
   // Add format
