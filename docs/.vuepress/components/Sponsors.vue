@@ -29,7 +29,7 @@ export default {
   p
     font-size 24px
 
-  &.platinum, &.gold, &.bronze
+  &.platinum, &.gold, &.bronze, &.copper
     img
       width 100%
     a
@@ -63,6 +63,14 @@ export default {
       margin-right 4%
       @media only screen and (min-width: $MQMobileNarrow)
         width 22%
+        margin-right 3%
+
+  &.copper
+    a
+      width 30%
+      margin-right 3%
+      @media only screen and (min-width: $MQMobileNarrow)
+        width 17.4%
         margin-right 3%
 
 </style>

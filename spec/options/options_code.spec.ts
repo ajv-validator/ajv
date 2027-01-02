@@ -46,6 +46,21 @@ describe("code generation options", () => {
     })
   })
 
+  describe("sourceURL comment", () => {
+    it("should contain the whole schema id", () => {
+      test(new _Ajv({code: {source: true}}))
+      test(new _Ajv({code: {source: true, es5: true}}))
+      test(new _Ajv({code: {process: (code) => code}}))
+
+      function test(ajv: Ajv): void {
+        const validate = ajv.compile({$id: "https://example.com/*/x/*", type: "number"})
+        validate.toString().should.include('/*# sourceURL="https://example.com/*\\/x/*" */')
+        validate(1).should.equal(true)
+        validate("1").should.equal(false)
+      }
+    })
+  })
+
   describe("passContext option", () => {
     let ajv: Ajv, contexts: any[]
 

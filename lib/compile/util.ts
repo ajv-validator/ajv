@@ -94,14 +94,14 @@ type MergeEvaluatedFunc<T extends SomeEvaluated> = (
   gen: CodeGen,
   from: Name | T,
   to: Name | Exclude<T, true> | undefined,
-  toName?: typeof Name
+  toName?: typeof Name | Name
 ) => Name | T
 
 interface MakeMergeFuncArgs<T extends SomeEvaluated> {
   mergeNames: (gen: CodeGen, from: Name, to: Name) => void
   mergeToName: (gen: CodeGen, from: T, to: Name) => void
   mergeValues: (from: T, to: Exclude<T, true>) => T
-  resultToName: (gen: CodeGen, res?: T) => Name
+  resultToName: (gen: CodeGen, res?: T | Name, name?: Name) => Name
 }
 
 function makeMergeEvaluated<T extends SomeEvaluated>({
@@ -119,6 +119,7 @@ function makeMergeEvaluated<T extends SomeEvaluated>({
         : from instanceof Name
         ? (mergeToName(gen, to, from), from)
         : mergeValues(from, to)
+    if (toName instanceof Name && to === undefined) return resultToName(gen, res, toName)
     return toName === Name && !(res instanceof Name) ? resultToName(gen, res) : res
   }
 }
@@ -128,6 +129,8 @@ interface MergeEvaluated {
   items: MergeEvaluatedFunc<EvaluatedItems>
 }
 
+export class SharedPropsName extends Name {}
+
 export const mergeEvaluated: MergeEvaluated = {
   props: makeMergeEvaluated({
     mergeNames: (gen, from, to) =>
@@ -135,7 +138,7 @@ export const mergeEvaluated: MergeEvaluated = {
         gen.if(
           _`${from} === true`,
           () => gen.assign(to, true),
-          () => gen.assign(to, _`${to} || {}`).code(_`Object.assign(${to}, ${from})`)
+          () => gen.assign(to, writableProps(gen, to)).code(_`Object.assign(${to}, ${from})`)
         )
       }),
     mergeToName: (gen, from, to) =>
@@ -143,7 +146,7 @@ export const mergeEvaluated: MergeEvaluated = {
         if (from === true) {
           gen.assign(to, true)
         } else {
-          gen.assign(to, _`${to} || {}`)
+          gen.assign(to, writableProps(gen, to))
           setEvaluated(gen, to, from)
         }
       }),
@@ -160,19 +163,37 @@ export const mergeEvaluated: MergeEvaluated = {
         gen.assign(to, from === true ? true : _`${to} > ${from} ? ${to} : ${from}`)
       ),
     mergeValues: (from, to) => (from === true ? true : Math.max(from, to)),
-    resultToName: (gen, items) => gen.var("items", items),
+    resultToName: (gen, items, name) => gen.var(name ?? "items", items),
   }),
 }
 
-export function evaluatedPropsToName(gen: CodeGen, ps?: EvaluatedProperties): Name {
-  if (ps === true) return gen.var("props", true)
-  const props = gen.var("props", _`{}`)
+export function evaluatedPropsToName(
+  gen: CodeGen,
+  ps?: EvaluatedProperties | Name,
+  name: Name | string = "props"
+): Name {
+  if (ps instanceof SharedPropsName) return new SharedPropsName(gen.var(name, ps).str)
+  if (ps === true || ps instanceof Name) return gen.var(name, ps)
+  const props = gen.var(name, emptyObj(gen))
   if (ps !== undefined) setEvaluated(gen, props, ps)
   return props
 }
 
+export function writableProps(gen: CodeGen, props: Name): Code {
+  const obj = emptyObj(gen)
+  if (props instanceof SharedPropsName) return _`Object.assign(${obj}, ${props})`
+  return _`${props} || ${obj}`
+}
+
 export function setEvaluated(gen: CodeGen, props: Name, ps: {[K in string]?: true}): void {
   Object.keys(ps).forEach((p) => gen.assign(_`${props}${getProperty(p)}`, true))
+}
+
+export const nullPrototype: object = Object.create(null)
+
+export function emptyObj(gen: CodeGen): Code {
+  const proto = gen.scopeValue("emptyObj", {ref: nullPrototype, code: _`Object.create(null)`})
+  return _`Object.create(${proto})`
 }
 
 const snippets: {[S in string]?: _Code} = {}
