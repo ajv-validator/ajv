@@ -8,10 +8,7 @@ describe("issue #2798, patternProperties with anyOf", () => {
     const validate = ajv.compile({
       type: "object",
       patternProperties: {"^x-": {type: "string"}},
-      anyOf: [
-        {properties: {email: {type: "string"}}, required: ["email"]},
-        {required: ["phone"]},
-      ],
+      anyOf: [{properties: {email: {type: "string"}}, required: ["email"]}, {required: ["phone"]}],
     })
     validate({phone: "555", "x-id": "1"}).should.equal(true)
   })
