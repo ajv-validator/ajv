@@ -426,9 +426,22 @@ export default class Ajv {
       _schema: AnySchemaObject,
       _meta?: boolean
     ): Promise<AnyValidateFunction> {
-      await loadMetaSchema.call(this, _schema.$schema)
+      // A meta-schema describes itself: its $schema is its own id, so there is
+      // no separate meta-schema to load (it is registered by _addSchema below).
+      if (!isSelfMetaSchema.call(this, _schema)) {
+        await loadMetaSchema.call(this, _schema.$schema)
+      }
       const sch = this._addSchema(_schema, _meta)
       return sch.validate || _compileAsync.call(this, sch)
+    }
+
+    function isSelfMetaSchema(this: Ajv, _schema: AnySchemaObject, ref?: string): boolean {
+      const {$schema} = _schema
+      if (!$schema) return false
+      const normalized = normalizeId($schema)
+      return (
+        normalized === normalizeId(ref) || normalized === normalizeId(_schema[this.opts.schemaId])
+      )
     }
 
     async function loadMetaSchema(this: Ajv, $ref?: string): Promise<void> {
@@ -456,8 +469,22 @@ export default class Ajv {
 
     async function loadMissingSchema(this: Ajv, ref: string): Promise<void> {
       const _schema = await _loadSchema.call(this, ref)
-      if (!this.refs[ref]) await loadMetaSchema.call(this, _schema.$schema)
-      if (!this.refs[ref]) this.addSchema(_schema, ref, meta)
+      // If the loaded schema is a meta-schema describing itself, its $schema
+      // points back to ref and it is not registered yet, so loading the
+      // meta-schema would recurse forever (#1821). It is registered below,
+      // before validateSchema runs, so it can validate itself.
+      if (!getSchEnv.call(this, ref) && !isSelfMetaSchema.call(this, _schema, ref)) {
+        await loadMetaSchema.call(this, _schema.$schema)
+      }
+      if (!getSchEnv.call(this, ref)) {
+        // The schema may already be registered under its own id (e.g. it was
+        // loaded as a meta-schema first); alias ref to it instead of adding
+        // it again, which would throw "already exists".
+        const id = _schema[this.opts.schemaId]
+        const sch = id && getSchEnv.call(this, id)
+        if (typeof sch == "object") this.refs[normalizeId(ref)] = sch
+        else this.addSchema(_schema, ref, meta)
+      }
     }
 
     async function _loadSchema(this: Ajv, ref: string): Promise<AnySchemaObject> {
