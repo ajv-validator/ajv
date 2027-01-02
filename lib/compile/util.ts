@@ -3,6 +3,7 @@ import type {SchemaCxt, SchemaObjCxt} from "."
 import {_, getProperty, Code, Name, CodeGen} from "./codegen"
 import {_Code} from "./codegen/code"
 import type {Rule, ValidationRules} from "./rules"
+import escapeKey from "../runtime/escapeKey"
 
 // TODO refactor to use Set
 export function toHash<T extends string = string>(arr: T[]): {[K in T]?: true} {
@@ -204,6 +205,7 @@ export enum Type {
 }
 
 export function getErrorPath(
+  gen: CodeGen,
   dataProp: Name | string | number,
   dataPropType?: Type,
   jsPropertySyntax?: boolean
@@ -217,7 +219,7 @@ export function getErrorPath(
         : _`"['" + ${dataProp} + "']"`
       : isNumber
       ? _`"/" + ${dataProp}`
-      : _`"/" + ${dataProp}.replace(/~/g, "~0").replace(/\\//g, "~1")` // TODO maybe use global escapePointer
+      : _`"/" + ${useFunc(gen, escapeKey)}(${dataProp})`
   }
   return jsPropertySyntax ? getProperty(dataProp).toString() : "/" + escapeJsonPointer(dataProp)
 }
