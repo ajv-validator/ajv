@@ -12,6 +12,7 @@ import {
   Code,
   Name,
 } from "../dist/compile/codegen"
+import {_Code} from "../dist/compile/codegen/code"
 import * as assert from "assert"
 
 describe("code generation", () => {
@@ -275,6 +276,289 @@ describe("code generation", () => {
         })
         gen.optimize()
         assertEqual(gen, nestedIfCode)
+      })
+
+      describe("block with many nested if statements", () => {
+        const COUNT = 900
+
+        it("renders labeled block instead of nested statements", () => {
+          gen.block()
+          for (let i = 0; i < COUNT; i++) gen.if(_`${x} > ${i}`).code(_`${x}--`)
+          gen.endBlock()
+          const code = gen.toString()
+          assert(
+            code.startsWith(
+              "_block0:{if(!(x > 0)){break _block0;}x--;if(!(x > 1)){break _block0;}x--;"
+            )
+          )
+          assert(code.endsWith(`if(!(x > ${COUNT - 1})){break _block0;}x--;}`))
+        })
+
+        it("renders labeled block only above the limit", () => {
+          const render = (count: number): string => {
+            const g = getGen()
+            g.block()
+            for (let i = 0; i < count; i++) g.if(_`${x} > ${i}`).code(_`${x}--`)
+            return g.endBlock().toString()
+          }
+          assert(render(800).startsWith("if(x > 0){x--;if(x > 1){"))
+          assert(render(801).startsWith("_block0:{"))
+        })
+
+        // the same statements with and without block, all branches change `x`
+        const build: Record<string, (g: CodeGen, i: number) => unknown> = {
+          if: (g, i) => g.if(_`${x} % 7 !== ${i % 9}`).code(_`${x} += 3`),
+          else: (g, i) =>
+            g
+              .if(_`${x} % 5 === ${i % 5}`)
+              .code(_`${x} *= 2`)
+              .else()
+              .code(_`${x}++`),
+          elseIf: (g, i) => {
+            g.if(_`${x} % 5 === 0`).code(_`${x} += 2`)
+            g.elseIf(_`${x} % 5 === 1`).code(_`${x} += 4`)
+            // a longer chain in all statements would be too deep for the nested code
+            if (i % 50 === 0) g.elseIf(_`${x} % 5 === 2`).code(_`${x} += 7`)
+            g.elseIf(_`${x} % 11 !== ${i % 11}`).code(_`${x} += 5`)
+          },
+        }
+
+        for (const name in build) {
+          it(`does not change the result with open "${name}" branch`, () => {
+            const nested = getGen()
+            const flat = getGen()
+            flat.block()
+            for (let i = 0; i < COUNT; i++) {
+              build[name](nested, i)
+              build[name](flat, i)
+            }
+            for (let i = 0; i < COUNT; i++) nested.endIf()
+            flat.endBlock()
+            assert(!nested.toString().includes("_block0"))
+            assert(flat.toString().includes("_block0"))
+            const [f1, f2] = [nested, flat].map((g) => new Function("x", `${g.toString()}return x`))
+            for (let i = 0; i < 500; i++) assert.strictEqual(f2(i), f1(i))
+          })
+        }
+
+        it("does not change negated condition replaced by optimizer", () => {
+          gen.block()
+          for (let i = 0; i < COUNT; i++) gen.if(_`${x} !== null`)
+          const ok = gen.const("ok", _`${x} === 1`, true)
+          gen.if(ok).code(_`return true`)
+          gen.endBlock()
+          gen.optimize()
+          assert(gen.toString().includes("if(!(x === 1))"))
+        })
+
+        it("removes empty trailing statements", () => {
+          const y = gen.const("y", _`hit()`)
+          gen.block()
+          gen.if(_`${x} > 0`).code(_`${x}--`)
+          for (let i = 0; i < COUNT; i++) gen.if(_`${x} > ${i}`)
+          gen.if(_`${x} === 1`).elseIf(y)
+          gen.endBlock()
+          gen.optimize()
+          assertEqual(gen, "_block0:{if(!(x > 0)){break _block0;}x--;}")
+        })
+
+        it("removes unused trailing branches", () => {
+          const unused = gen.let("unused")
+          gen.block()
+          for (let i = 0; i < COUNT; i++) gen.if(_`${x} > ${i}`)
+          gen
+            .if(_`${x} === 1`)
+            .code(_`${x}--`)
+            .elseIf(_`hit()`)
+            .assign(unused, 1)
+            .else()
+            .assign(unused, 2)
+          gen.endBlock()
+          gen.optimize()
+          const code = gen.toString()
+          assert(code.endsWith("if(x === 1){x--;}}"))
+          assert(!code.includes("hit"))
+        })
+
+        it("removes code that is never executed", () => {
+          const y = gen.const("y", _`hit()`)
+          gen.block()
+          gen.code(_`${x}--`).if(false)
+          for (let i = 0; i < COUNT; i++) gen.if(_`${y} > ${i}`).code(_`${x}++`)
+          gen.endBlock()
+          gen.optimize()
+          assertEqual(gen, "x--;")
+        })
+
+        it("removes code after the branches that are never completed", () => {
+          const y = gen.const("y", _`hit()`)
+          gen.block()
+          gen
+            .if(_`${x} > 0`)
+            .code(_`${x}--`)
+            .elseIf(_`${x} < 0`)
+            .code(_`${x}++`)
+            .elseIf(false)
+          for (let i = 0; i < COUNT; i++) gen.if(_`${y} > ${i}`).code(_`${x}++`)
+          gen.endBlock()
+          gen.optimize()
+          assertEqual(gen, "_block0:{if(x > 0){x--;}else if(x < 0){x++;}}")
+        })
+
+        it("removes names used only in removed statements", () => {
+          const y = gen.const("y", _`hit()`)
+          const unused = gen.let("unused")
+          gen.block()
+          for (let i = 0; i < COUNT; i++) gen.if(_`${x} > ${i}`).code(_`${x}--`)
+          gen.if(_`${y} > 0`).assign(unused, 1)
+          gen.endBlock()
+          gen.optimize()
+          const code = gen.toString()
+          assert(code.startsWith("_block0:{"))
+          assert(!code.includes("hit"))
+        })
+
+        it("removes names used only in removed `else if` branches", () => {
+          const y = gen.const("y", _`hit()`)
+          gen.block()
+          gen
+            .if(_`${x} > 0`)
+            .code(_`${x}--`)
+            .elseIf(y)
+            .elseIf(false)
+          for (let i = 0; i < COUNT; i++) gen.if(_`${x} > ${i}`).code(_`${x}++`)
+          gen.endBlock()
+          gen.optimize()
+          assertEqual(gen, "_block0:{if(x > 0){x--;}}")
+        })
+
+        it("removes block without used statements", () => {
+          const unused = gen.let("unused")
+          gen.block()
+          for (let i = 0; i < COUNT; i++) gen.if(_`${x} > ${i}`).assign(unused, i)
+          gen.endBlock()
+          gen.optimize()
+          assertEqual(gen, "")
+        })
+
+        it("keeps break of the outer loop", () => {
+          gen.for(_`;;`, () => {
+            gen.block()
+            for (let i = 0; i < COUNT; i++) gen.if(_`${x} > ${i}`).code(_`${x}++`)
+            gen.break()
+            gen.endBlock()
+            gen.code(_`${x}++`)
+          })
+          gen.optimize()
+          assert(gen.toString().endsWith("x++;break;}x++;}"))
+          assert.strictEqual(new Function("x", `${gen.toString()}return x`)(-5), COUNT + 1)
+        })
+
+        const customCode = (code: Code): string => {
+          const g = getGen()
+          g.block()
+          for (let i = 0; i < COUNT; i++) g.if(_`${x} >= ${i}`).code(code)
+          return g.endBlock().toString()
+        }
+
+        const notDeclarations: Code[] = [
+          _`log(${'the "class" using const'}, ${x}.class)`,
+          _`log(${"/let/function"})`,
+          _`const$ = $let + const_`,
+        ]
+
+        for (const code of notDeclarations) {
+          it(`renders labeled block with code that is not a declaration: ${code}`, () => {
+            assert(customCode(code).startsWith("_block0:"))
+          })
+        }
+
+        const declarations: Code[] = [
+          _`const y = 1`,
+          _`let y = 1`,
+          _`class y {}`,
+          _`function y() {}`,
+          _`log(${'"'}); let y = ${'"'}`,
+          _`log('"'); const y = '"'`,
+          _`log(\`"\`); const y = \`"\``,
+          _`/"/.test(${x}); const y = /"/`,
+          _`/* " */ const y = 1 /* " */`,
+          _`<!-- "\nconst y = 1\n<!-- "\n`,
+          new _Code('log("\\\n"); const y = "a"'),
+        ]
+
+        for (const code of declarations) {
+          it(`keeps nested statements with declaration: ${code}`, () => {
+            const nested = customCode(code)
+            assert(!nested.includes("_block0"))
+            assert.doesNotThrow(() => new Function("x", nested))
+          })
+        }
+
+        it("keeps nested statements with block-scoped declarations that are not unique", () => {
+          const y = new Name("y")
+          const declareFns: ((g: CodeGen) => unknown)[] = [
+            (g) => g.const(y, 1),
+            (g) => g.let(y, 1),
+            (g) => g.func(y, nil, false, () => g.code(_`return 1`)),
+          ]
+          for (const declare of declareFns) {
+            const g = getGen()
+            g.block()
+            for (let i = 0; i < COUNT; i++) {
+              g.if(_`${x} >= ${i}`)
+              declare(g)
+            }
+            g.endBlock()
+            assert(!g.toString().includes("_block0"))
+            assert.doesNotThrow(() => new Function("x", g.toString()))
+          }
+        })
+
+        it("keeps nested statements with the same name from different prefixes", () => {
+          gen.block()
+          for (let i = 0; i <= 10; i++) {
+            gen.if(_`${x} >= ${i}`)
+            gen.const("a", i)
+          }
+          for (let i = 0; i < COUNT; i++) gen.if(_`${x} >= ${i}`)
+          gen.const("a1", 1)
+          gen.endBlock()
+          const code = gen.toString()
+          assert.strictEqual(code.split("const a10 = ").length, 3)
+          assert(!code.includes("_block0"))
+          assert.doesNotThrow(() => new Function("x", code))
+        })
+
+        it("preserves the scope of resource declarations", () => {
+          for (const declaration of [_`using res = null`, _`await using res = null`]) {
+            const g = getGen()
+            g.block()
+            for (let i = 0; i < COUNT; i++) g.if(_`${x} >= ${i}`).code(declaration)
+            g.endBlock()
+            assert(!g.toString().includes("_block0"))
+          }
+        })
+
+        it("keeps nested statements with labels", () => {
+          const outer = new Name("outer")
+          gen.block()
+          gen.if(_`${x} > 0`).label(outer)
+          for (let i = 0; i < COUNT; i++) gen.if(_`${x} > ${i}`)
+          gen.break(outer)
+          gen.endBlock()
+          assert(!gen.toString().includes("_block0"))
+          assert.doesNotThrow(() => new Function("x", gen.toString()))
+        })
+
+        it("keeps other nested statements", () => {
+          gen.block()
+          for (let i = 0; i < COUNT; i++) gen.if(_`${x} > ${i}`)
+          gen.for(_`;;`)
+          gen.code(_`${x}--`)
+          gen.endBlock()
+          assert(!gen.toString().includes("_block0"))
+        })
       })
 
       function log(comparison: string): void {

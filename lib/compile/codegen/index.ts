@@ -46,9 +46,11 @@ abstract class Node {
 
 class Def extends Node {
   constructor(
-    private readonly varKind: Name,
-    private readonly name: Name,
-    private rhs?: SafeExpr
+    readonly varKind: Name,
+    readonly name: Name,
+    private rhs?: SafeExpr,
+    // `const` or `let` with the name chosen by the caller, it is not known to be unique in the function
+    readonly blockScoped?: boolean
   ) {
     super()
   }
@@ -156,6 +158,17 @@ class AnyCode extends Node {
     return `${this.code};` + _n
   }
 
+  // True if the code may include block-scoped declarations, strings and property names are ignored.
+  // Strings are not removed from the code with other quotes, comments or regular expressions,
+  // as `"` inside them does not start a string.
+  get blockScoped(): boolean {
+    const code = `${this.code}`
+    const noStrings = code.replace(/"(?:[^"\\]|\\[^])*"/g, " ")
+    return /(^|[^.\w$])(const|let|class|function|using)(?![\w$])/.test(
+      /['`/]|<!--|-->/.test(noStrings) ? code : noStrings
+    )
+  }
+
   optimizeNodes(): this | undefined {
     return `${this.code}` ? this : undefined
   }
@@ -234,7 +247,7 @@ class If extends BlockNode {
   static readonly kind = "if"
   else?: If | Else
   constructor(
-    private condition: Code | boolean,
+    public condition: Code | boolean,
     nodes?: ChildNode[]
   ) {
     super(nodes)
@@ -265,7 +278,9 @@ class If extends BlockNode {
   }
 
   optimizeNames(names: UsedNames, constants: Constants): this | undefined {
-    this.else = this.else?.optimizeNames(names, constants)
+    const e = this.else
+    this.else = e?.optimizeNames(names, constants)
+    if (e && !this.else) subtractNames(names, e.names)
     if (!(super.optimizeNames(names, constants) || this.else)) return
     this.condition = optimizeExpr(this.condition, names, constants)
     return this
@@ -281,6 +296,68 @@ class If extends BlockNode {
   // get count(): number {
   //   return super.count + (this.else?.count || 0)
   // }
+}
+
+class LabeledBlock extends BlockNode {
+  constructor(readonly label: Name) {
+    super()
+  }
+
+  render(opts: CGOptions): string {
+    return `${this.label}:` + super.render(opts)
+  }
+
+  optimizeNodes(): this | undefined {
+    const {nodes} = this
+    let i = nodes.length
+    while (i--) {
+      this._removeExits(i)
+      const n = nodes[i].optimizeNodes()
+      const ns = Array.isArray(n) ? n : n ? [n] : []
+      const exit = ns.findIndex((node) => this._alwaysExits(node))
+      if (exit < 0) {
+        nodes.splice(i, 1, ...ns)
+      } else {
+        // the code after exit is never executed
+        nodes.splice(i, nodes.length, ...ns.slice(0, exit + 1))
+        if (this._isExit(ns[exit])) nodes.pop()
+      }
+    }
+    return nodes.length > 0 ? this : undefined
+  }
+
+  optimizeNames(names: UsedNames, constants: Constants): this | undefined {
+    const {nodes} = this
+    let i = nodes.length
+    while (i--) {
+      this._removeExits(i)
+      const n = nodes[i]
+      if (n.optimizeNames(names, constants)) continue
+      subtractNames(names, n.names)
+      nodes.splice(i, 1)
+    }
+    return nodes.length > 0 ? this : undefined
+  }
+
+  // `break label;` in the end of the branches of the last `if` is not needed
+  private _removeExits(i: number): void {
+    const {nodes} = this
+    if (i < nodes.length - 1) return
+    let branch: ChildNode | undefined = nodes[i]
+    while (branch instanceof If || branch instanceof Else) {
+      if (this._isExit(branch.nodes[branch.nodes.length - 1])) branch.nodes.pop()
+      branch = branch instanceof If ? branch.else : undefined
+    }
+  }
+
+  private _alwaysExits(n?: ChildNode): boolean {
+    while (n instanceof If && this._isExit(n.nodes[n.nodes.length - 1])) n = n.else
+    return this._isExit(n instanceof Else ? n.nodes[n.nodes.length - 1] : n)
+  }
+
+  private _isExit(n?: ChildNode): boolean {
+    return n instanceof Break && n.label === this.label
+  }
 }
 
 abstract class For extends BlockNode {
@@ -433,7 +510,7 @@ class Finally extends BlockNode {
   }
 }
 
-type StartBlockNode = If | For | Func | Return | Try
+type StartBlockNode = If | For | Func | Return | Try | LabeledBlock
 
 type LeafNode = Def | Assign | Label | Break | Throw | AnyCode
 
@@ -459,6 +536,10 @@ export interface CodeGenOptions {
 interface CGOptions extends CodeGenOptions {
   _n: "\n" | ""
 }
+
+// The number of `if`s that can be left open in one block before it is rendered as a flat labeled block.
+// Flat code is a bit longer, so with a lower limit V8 would stop optimizing some of the functions.
+const MAX_BLOCK_DEPTH = 800
 
 export class CodeGen {
   readonly _scope: Scope
@@ -520,7 +601,8 @@ export class CodeGen {
   ): Name {
     const name = this._scope.toName(nameOrPrefix)
     if (rhs !== undefined && constant) this._constants[name.str] = rhs
-    this._leafNode(new Def(varKind, name, rhs))
+    const blockScoped = nameOrPrefix instanceof Name && varKind !== varKinds.var
+    this._leafNode(new Def(varKind, name, rhs, blockScoped))
     return name
   }
 
@@ -725,8 +807,38 @@ export class CodeGen {
     if (toClose < 0 || (nodeCount !== undefined && toClose !== nodeCount)) {
       throw new Error(`CodeGen: wrong number of nodes: ${toClose} vs ${nodeCount} expected`)
     }
+    if (toClose > MAX_BLOCK_DEPTH) this._flattenBlock(len)
     this._nodes.length = len
     return this
+  }
+
+  // Replaces the `if`s left open in the block with one labeled block:
+  // `if(a){x;if(b){y;}}` => `block:{if(!(a)){break block;}x;if(!(b)){break block;}y;}`
+  // JS engines are slow to parse deeply nested code, and run out of the call stack at some depth.
+  private _flattenBlock(start: number): void {
+    const open = this._nodes.slice(start)
+    if (!open.every(canFlatten) || hasSameNames(open)) return
+    const label = this.name("_block")
+    const flat = new LabeledBlock(label)
+    const outer = this._nodes[start - 1].nodes
+    let statement = outer.pop() as If
+    outer.push(flat)
+    for (const node of open) {
+      const exit =
+        node instanceof If ? new If(negate(node.condition), [new Break(label)]) : undefined
+      if (node === statement) {
+        flat.nodes.push(exit as If)
+      } else {
+        // `node` is the last branch, the branches before it have to skip the rest of the block
+        flat.nodes.push(statement)
+        let branch = statement
+        for (; branch.else !== node; branch = branch.else as If) branch.nodes.push(new Break(label))
+        branch.nodes.push(new Break(label))
+        branch.else = exit
+      }
+      if (node !== this._currNode) statement = node.nodes.pop() as If
+      for (const n of node.nodes) flat.nodes.push(n)
+    }
   }
 
   // `function` heading (or definition if funcBody is passed)
@@ -793,6 +905,36 @@ export class CodeGen {
   // get nodeCount(): number {
   //   return this._root.count
   // }
+}
+
+// `if` or `else` branch can be merged with the branches open inside it, unless it has
+// block-scoped declarations that may conflict with the names used in the other branches,
+// or a label of the statement that is replaced
+function canFlatten(node: ParentNode, i: number, open: ParentNode[]): node is If | Else {
+  if (!(node instanceof If || node instanceof Else)) return false
+  const {nodes} = node
+  if (i < open.length - 1 && nodes[nodes.length - 2] instanceof Label) return false
+  return !nodes.some(
+    (n) => n instanceof Func || ((n instanceof Def || n instanceof AnyCode) && n.blockScoped)
+  )
+}
+
+// different prefixes can result in the same name, e.g. `a10` for both "a" and "a1"
+function hasSameNames(open: ParentNode[]): boolean {
+  const names = new Set<string>()
+  for (const {nodes} of open) {
+    for (const n of nodes) {
+      if (!(n instanceof Def) || n.varKind === varKinds.var) continue
+      if (names.has(n.name.str)) return true
+      names.add(n.name.str)
+    }
+  }
+  return false
+}
+
+// unlike `not`, it adds parentheses to names too - they can be replaced with expressions by optimizer
+function negate(x: Code | boolean): Code | boolean {
+  return typeof x == "boolean" ? !x : _`!(${x})`
 }
 
 function addNames(names: UsedNames, from: UsedNames): UsedNames {
