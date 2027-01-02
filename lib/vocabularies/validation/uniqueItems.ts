@@ -27,7 +27,9 @@ const def: CodeKeywordDefinition = {
     const {gen, data, $data, schema, parentSchema, schemaCode, it} = cxt
     if (!$data && !schema) return
     const valid = gen.let("valid")
-    const itemTypes = parentSchema.items ? getSchemaTypes(parentSchema.items) : []
+    // with prefixItems, "items" only applies to the items after the prefix
+    const itemTypes =
+      parentSchema.items && !parentSchema.prefixItems ? getSchemaTypes(parentSchema.items) : []
     cxt.block$data(valid, validateUniqueItems, _`${schemaCode} === false`)
     cxt.ok(valid)
 
