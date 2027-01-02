@@ -118,24 +118,22 @@ runTest({
         "correct extended schema",
       ],
     },
-    unevaluatedItems: {
-      "unevaluatedItems depends on adjacent contains": [
-        "contains passes, second item is not evaluated",
-      ],
-      "unevaluatedItems depends on multiple nested contains": [
-        "7 not evaluated, fails unevaluatedItems",
-      ],
-      "unevaluatedItems and contains interact to control item dependency relationship": [
-        "only b's are invalid",
-        "only c's are invalid",
-        "only b's and c's are invalid",
-        "only a's and c's are invalid",
-      ],
-    },
   }),
   remotes: getRemotes("draft2020-12"),
-  skip: [...SKIP_DRAFT7, "optional/format-assertion"],
+  skip: [...SKIP_DRAFT7, "optional/format-assertion", "format"],
 })
+
+for (const dynamicRef of [true, "full"] as const) {
+  runTest({
+    instances: getAjvInstances(_Ajv2020, options, {
+      dynamicRef,
+      strict: false,
+      validateFormats: false,
+    }),
+    draft: 2020,
+    tests: require("./_json/draft2020").filter(({name}: TestSuite) => name === "format"),
+  })
+}
 
 runTest({
   instances: getAjvInstances(_Ajv2019, options, {
@@ -162,24 +160,9 @@ runTest({
     formats: toHash(SKIP_FORMATS),
   }),
   draft: 2020,
-  tests: skipTestCases(skipTestCases(require("./_json/draft2020"), FAILING_FULL_DYNAMIC_REFS), {
-    unevaluatedItems: {
-      "unevaluatedItems depends on adjacent contains": [
-        "contains passes, second item is not evaluated",
-      ],
-      "unevaluatedItems depends on multiple nested contains": [
-        "7 not evaluated, fails unevaluatedItems",
-      ],
-      "unevaluatedItems and contains interact to control item dependency relationship": [
-        "only b's are invalid",
-        "only c's are invalid",
-        "only b's and c's are invalid",
-        "only a's and c's are invalid",
-      ],
-    },
-  }),
+  tests: skipTestCases(require("./_json/draft2020"), FAILING_FULL_DYNAMIC_REFS),
   remotes: getRemotes("draft2020-12"),
-  skip: [...SKIP_DRAFT7, "optional/format-assertion"],
+  skip: [...SKIP_DRAFT7, "optional/format-assertion", "format"],
 })
 
 interface TestSuite {
