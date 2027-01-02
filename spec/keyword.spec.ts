@@ -583,6 +583,15 @@ describe("User-defined keywords", () => {
       })
     })
 
+    it('should validate "code" keyword with constant Name in cxt.pass', () => {
+      testEvenKeyword({
+        keyword: "x-even",
+        type: "number",
+        code: (cxt) =>
+          cxt.pass(cxt.gen.const("ok", _`${cxt.data} % 2 ${cxt.schema ? _`===` : _`!==`} 0`, true)),
+      })
+    })
+
     it('should pass parent schema to "inline" keyword', () => {
       testRangeKeyword({
         keyword: "x-range",
