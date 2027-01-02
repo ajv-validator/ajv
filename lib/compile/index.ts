@@ -48,6 +48,7 @@ export interface SchemaCxt {
   baseId: string // the current schema base URI that should be used as the base for resolving URIs in references (\$ref)
   readonly schemaPath: Code // the run-time expression that evaluates to the property name of the current schema
   readonly errSchemaPath: string // this is actual string, should not be changed to Code
+  readonly strictTypesPath?: string
   readonly errorPath: Code
   readonly propertyName?: Name
   readonly compositeRule?: boolean // true indicates that the current schema is inside the compound keyword,
@@ -73,6 +74,7 @@ interface SchemaEnvArgs {
   readonly root?: SchemaEnv
   readonly baseId?: string
   readonly schemaPath?: string
+  readonly strictTypesPath?: string
   readonly localRefs?: LocalRefs
   readonly meta?: boolean
 }
@@ -84,6 +86,7 @@ export class SchemaEnv implements SchemaEnvArgs {
   readonly root: SchemaEnv
   baseId: string // TODO possibly, it should be readonly
   schemaPath?: string
+  strictTypesPath?: string
   localRefs?: LocalRefs
   readonly meta?: boolean
   readonly $async?: boolean // true if the current schema is asynchronous.
@@ -105,6 +108,7 @@ export class SchemaEnv implements SchemaEnvArgs {
     this.root = env.root || this
     this.baseId = env.baseId ?? normalizeId(schema?.[env.schemaId || "$id"])
     this.schemaPath = env.schemaPath
+    this.strictTypesPath = env.strictTypesPath
     this.localRefs = env.localRefs
     if (env.resources) this.resources = env.resources
     this.meta = env.meta
@@ -167,6 +171,7 @@ export function compileSchema(this: Ajv, sch: SchemaEnv): SchemaEnv {
     baseId: sch.baseId || rootId,
     schemaPath: nil,
     errSchemaPath: sch.schemaPath || (this.opts.jtd ? "" : "#"),
+    strictTypesPath: sch.strictTypesPath,
     errorPath: _`""`,
     opts: this.opts,
     self: this,
@@ -346,6 +351,7 @@ function getJsonPointer(
   {baseId, schema, root}: SchemaEnv
 ): SchemaEnv | undefined {
   if (parsedRef.fragment?.[0] !== "/") return
+  let strictTypesPath = `#${parsedRef.fragment}`
   for (const part of parsedRef.fragment.slice(1).split("/")) {
     if (typeof schema === "boolean") return
     const partSchema = schema[unescapeFragment(part)]
@@ -355,6 +361,7 @@ function getJsonPointer(
     const schId = typeof schema === "object" && schema[this.opts.schemaId]
     if (!PREVENT_SCOPE_CHANGE.has(part) && schId) {
       baseId = resolveUrl(this.opts.uriResolver, baseId, schId)
+      strictTypesPath = ""
     }
   }
   let env: SchemaEnv | undefined
@@ -370,7 +377,7 @@ function getJsonPointer(
   // even though resolution failed we need to return SchemaEnv to throw exception
   // so that compileAsync loads missing schema.
   const {schemaId} = this.opts
-  env = env || new SchemaEnv({schema, schemaId, root, baseId})
+  env = env || new SchemaEnv({schema, schemaId, root, baseId, strictTypesPath})
   if (env.schema !== env.root.schema) return env
   return undefined
 }
