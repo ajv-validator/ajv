@@ -4,6 +4,7 @@ import * as ajv2020 from "../dist/2020"
 import * as ajvJTD from "../dist/jtd"
 import * as core from "../dist/core"
 import * as codegen from "../dist/compile/codegen"
+import {getErrorPath} from "../dist/compile/util"
 import * as assert from "assert"
 
 describe("CodeGen exports", () => {
@@ -19,5 +20,10 @@ describe("CodeGen exports", () => {
   it("should build boolean expressions", () => {
     const [a, b, c] = ["a", "b", "c"].map((n) => new ajv.Name(n))
     assert.strictEqual(ajv.and(a, ajv.or(b, ajv.not(c))).toString(), "a && (b || (!c))")
+  })
+
+  it("should escape property names in the code from getErrorPath", () => {
+    const path = getErrorPath(new ajv.Name("key"))
+    assert.strictEqual(new Function("key", `return ${path}`)("a~/b"), "/a~0~1b")
   })
 })

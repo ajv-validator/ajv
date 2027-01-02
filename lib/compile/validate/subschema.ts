@@ -1,7 +1,7 @@
 import type {AnySchema} from "../../types"
 import type {SchemaObjCxt} from ".."
 import {_, str, getProperty, Code, Name} from "../codegen"
-import {escapeFragment, getErrorPath, Type} from "../util"
+import {escapeFragment, getScopedErrorPath, Type} from "../util"
 import type {JSONType} from "../rules"
 
 export interface SubschemaContext {
@@ -99,7 +99,7 @@ export function extendSubschemaData(
     const {errorPath, dataPathArr, opts} = it
     const nextData = gen.let("data", _`${it.data}${getProperty(dataProp)}`, true)
     dataContextProps(nextData)
-    const path = getErrorPath(gen, dataProp, dpType, opts.jsPropertySyntax)
+    const path = getScopedErrorPath(gen, dataProp, dpType, opts.jsPropertySyntax)
     subschema.errorPath = str`${errorPath}${path}`
     subschema.parentDataProperty = _`${dataProp}`
     subschema.dataPathArr = [...dataPathArr, subschema.parentDataProperty]

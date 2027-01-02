@@ -205,7 +205,6 @@ export enum Type {
 }
 
 export function getErrorPath(
-  gen: CodeGen,
   dataProp: Name | string | number,
   dataPropType?: Type,
   jsPropertySyntax?: boolean
@@ -219,9 +218,22 @@ export function getErrorPath(
         : _`"['" + ${dataProp} + "']"`
       : isNumber
       ? _`"/" + ${dataProp}`
-      : _`"/" + ${useFunc(gen, escapeKey)}(${dataProp})`
+      : _`"/" + ${dataProp}.replace(/~/g, "~0").replace(/\\//g, "~1")` // TODO maybe use global escapePointer
   }
   return jsPropertySyntax ? getProperty(dataProp).toString() : "/" + escapeJsonPointer(dataProp)
+}
+
+export function getScopedErrorPath(
+  gen: CodeGen,
+  dataProp: Name | string | number,
+  dataPropType?: Type,
+  jsPropertySyntax?: boolean
+): Code | string {
+  if (dataProp instanceof Name && dataPropType !== Type.Num && !jsPropertySyntax) {
+    const func = useFunc(gen, escapeKey)
+    return _`"/" + ${func}(${dataProp})`
+  }
+  return getErrorPath(dataProp, dataPropType, jsPropertySyntax)
 }
 
 export function checkStrictMode(

@@ -2,7 +2,7 @@ import type {KeywordErrorCxt, KeywordErrorDefinition} from "../types"
 import type {SchemaCxt} from "./index"
 import {CodeGen, _, str, strConcat, Code, Name} from "./codegen"
 import {SafeExpr} from "./codegen/code"
-import {getErrorPath, Type} from "./util"
+import {getErrorPath, getScopedErrorPath, Type} from "./util"
 import N from "./names"
 
 export const keywordError: KeywordErrorDefinition = {
@@ -142,19 +142,18 @@ function errorObject(
 }
 
 function errorInstancePath({gen, errorPath}: SchemaCxt, {instancePath}: ErrorPaths): [Name, Code] {
-  const instPath = instancePath
-    ? str`${errorPath}${getErrorPath(gen, instancePath, Type.Str)}`
-    : errorPath
+  let instPath = errorPath
+  if (instancePath) instPath = str`${errorPath}${getScopedErrorPath(gen, instancePath, Type.Str)}`
   return [N.instancePath, strConcat(N.instancePath, instPath)]
 }
 
 function errorSchemaPath(
-  {gen, keyword, it: {errSchemaPath}}: KeywordErrorCxt,
+  {keyword, it: {errSchemaPath}}: KeywordErrorCxt,
   {schemaPath, parentSchema}: ErrorPaths
 ): [Name, string | Code] {
   let schPath = parentSchema ? errSchemaPath : str`${errSchemaPath}/${keyword}`
   if (schemaPath) {
-    schPath = str`${schPath}${getErrorPath(gen, schemaPath, Type.Str)}`
+    schPath = str`${schPath}${getErrorPath(schemaPath, Type.Str)}`
   }
   return [E.schemaPath, schPath]
 }
