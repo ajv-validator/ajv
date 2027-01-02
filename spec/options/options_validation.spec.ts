@@ -1,7 +1,8 @@
 import type Ajv from "../.."
 import _Ajv from "../ajv"
+import _Ajv2020 from "../ajv2020"
 import chai from "../chai"
-chai.should()
+const should = chai.should()
 
 const DATE_FORMAT = /^\d\d\d\d-[0-1]\d-[0-3]\d$/
 
@@ -37,6 +38,12 @@ describe("validation options", () => {
       validate("foo bar").should.equal(false)
       validate("123").should.equal(false)
       validate(123).should.equal(true)
+    })
+
+    it("should not add formats with undefined value from options", () => {
+      const ajv = new _Ajv({formats: {identifier: undefined}})
+      should.not.exist(ajv.formats.identifier)
+      should.throw(() => ajv.compile({format: "identifier"}), /unknown format "identifier"/)
     })
   })
 
@@ -77,6 +84,24 @@ describe("validation options", () => {
       testKeyword(ajv)
     })
 
+    it("should support old keywords option as map with keyword in definition", () => {
+      const ajv = new _Ajv({
+        allowUnionTypes: true,
+        keywords: {
+          //@ts-expect-error
+          identifier: {
+            keyword: "identifier",
+            type: "string",
+            schema: false,
+            validate: (data: string) => /^[a-z_$][a-z0-9_$]*$/i.test(data),
+          },
+        },
+        logger: false,
+      })
+
+      testKeyword(ajv)
+    })
+
     function testKeyword(ajv: Ajv) {
       const validate = ajv.compile({
         type: ["string", "number"],
@@ -109,6 +134,40 @@ describe("validation options", () => {
         validateWithUnicode("😀").should.equal(true)
         validate("😀").should.equal(false)
       }
+    })
+
+    it("should count a high surrogate without a low surrogate as one character", () => {
+      const ajv = new _Ajv()
+      ajv.compile({type: "string", maxLength: 1})("\uD800a").should.equal(false)
+      ajv.compile({type: "string", maxLength: 2})("\uD800a").should.equal(true)
+    })
+  })
+
+  describe("$data", () => {
+    it("should support $data references in Ajv2020", () => {
+      const validate = new _Ajv2020({$data: true}).compile({
+        properties: {a: {type: "number"}, b: {maximum: {$data: "1/a"}}},
+      })
+      validate({a: 2, b: 1}).should.equal(true)
+      validate({a: 1, b: 2}).should.equal(false)
+    })
+
+    it("should throw on invalid $data pointers with validateSchema: false", () => {
+      const ajv = new _Ajv({$data: true, validateSchema: false})
+      should.throw(() => ajv.compile({const: {$data: "/a~2"}}), /Invalid JSON-pointer: \/a~2/)
+      should.throw(() => ajv.compile({const: {$data: "x"}}), /Invalid JSON-pointer: x/)
+    })
+
+    it("should throw on $data pointers above the root", () => {
+      const ajv = new _Ajv({$data: true})
+      should.throw(
+        () => ajv.compile({const: {$data: "1#"}}),
+        /Cannot access property\/index 1 levels up, current level is 0/
+      )
+      should.throw(
+        () => ajv.compile({properties: {b: {const: {$data: "2/a"}}}}),
+        /Cannot access data 2 levels up, current level is 1/
+      )
     })
   })
 

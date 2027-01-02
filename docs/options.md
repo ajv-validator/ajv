@@ -55,11 +55,13 @@ const defaultOptions = {
   meta: true,
   validateSchema: true,
   addUsedSchema: true,
+  dynamicRef: undefined, // *
   inlineRefs: true,
   passContext: false,
   loopRequired: 200, // *
   loopEnum: 200, // NEW
   ownProperties: false,
+  protoProperties: undefined,
   multipleOfPrecision: undefined, // *
   messages: true, // false with JTD
   uriResolver: undefined,
@@ -321,6 +323,17 @@ Option values:
 
 By default methods `compile` and `validate` add schemas to the instance if they have `$id` (or `id`) property that doesn't start with "#". If `$id` is present and it is not unique the exception will be thrown. Set this option to `false` to skip adding schemas to the instance and the `$id` uniqueness check when these methods are used. This option does not affect `addSchema` method.
 
+### dynamicRef
+
+Resolution of `$dynamicRef` (`Ajv2020`) and `$recursiveRef` (`Ajv2019`):
+
+- not set (default) - `$dynamicAnchor` and `$recursiveAnchor` apply only in the schema root, and `$dynamicRef` and `$recursiveRef` can only be hash fragments.
+- `"full"` - resolution as the JSON Schema specifications define; see what works and what it costs in [Combining schemas](./guide/combining-schemas.md#dynamicref-full).
+
+```javascript
+const ajv = new Ajv2020({dynamicRef: "full"})
+```
+
 ### inlineRefs
 
 Affects compilation of referenced schemas.
@@ -345,7 +358,32 @@ By default `enum` keyword is compiled into a single expression with up to 200 al
 
 ### ownProperties
 
-By default Ajv iterates over all enumerable object properties; when this option is `true` only own enumerable object properties (i.e. found directly on the object rather than on its prototype) are iterated. Contributed by @mbroadst.
+By default Ajv iterates over all enumerable object properties; when this option is `true` only own enumerable object properties (i.e. found directly on the object rather than on its prototype) are iterated. Validation of objects is slower with this option. Contributed by @mbroadst.
+
+### protoProperties
+
+By default, when a property name in the schema is in `Object.prototype` at compilation, such as `constructor` or `toString`, Ajv treats the data property as present only when it is own. This applies to `required`, `properties`, `dependencies`, `dependentRequired`, `dependentSchemas`, defaults, `$data` references, and JTD `properties`, `optionalProperties` and `discriminator`.
+
+Pass an array of names to check exactly these names, for example when standalone code compiled in Node.js is used in a browser, where `Object.prototype` can differ. The standard names are:
+
+```javascript
+protoProperties: [
+  "constructor",
+  "toString",
+  "toLocaleString",
+  "valueOf",
+  "hasOwnProperty",
+  "isPrototypeOf",
+  "propertyIsEnumerable",
+  "__proto__",
+  "__defineGetter__",
+  "__defineSetter__",
+  "__lookupGetter__",
+  "__lookupSetter__",
+]
+```
+
+`[]` disables these checks. With `ownProperties: true` all properties are checked as own and this option has no effect; use `ownProperties` when any inherited property can be present in the environment that runs the code.
 
 ### multipleOfPrecision
 

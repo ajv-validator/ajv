@@ -32,6 +32,7 @@ const def: CodeKeywordDefinition = {
 
     const valid = gen.let("valid", true)
     const schValid = gen.name("_valid")
+    const evaluated = cxt.declareEvaluated()
     validateIf()
     cxt.reset()
 
@@ -44,6 +45,7 @@ const def: CodeKeywordDefinition = {
     } else {
       gen.if(not(schValid), validateClause("else"))
     }
+    cxt.mergeEvaluated(evaluated)
 
     cxt.pass(valid, () => cxt.error(true))
 
@@ -57,7 +59,7 @@ const def: CodeKeywordDefinition = {
         },
         schValid
       )
-      cxt.mergeEvaluated(schCxt)
+      cxt.mergeValidEvaluated(schCxt, schValid)
     }
 
     function validateClause(keyword: string, ifClause?: Name): () => void {
