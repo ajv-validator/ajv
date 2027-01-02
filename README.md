@@ -113,7 +113,7 @@ Performance of different validators by [json-schema-benchmark](https://github.co
 - **Data sanitization** - [removes additional properties, assigns defaults and coerces types](https://ajv.js.org/guide/modifying-data.html) while validating
 - **Extensible** - [formats](https://ajv.js.org/guide/formats.html), [user-defined keywords](https://ajv.js.org/guide/user-keywords.html) and [ajv-keywords](https://github.com/ajv-validator/ajv-keywords)
 - **TypeScript** - validation functions as type guards, and [utility types](https://ajv.js.org/guide/typescript.html) to keep schemas and types in sync
-- supports [browsers](https://ajv.js.org/guide/environments.html#browsers) and Node.js 18.x - current
+- supports [browsers](https://ajv.js.org/guide/environments.html#browsers) and Node.js 22.x - current
 
 ## Install
 
