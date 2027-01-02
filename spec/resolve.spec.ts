@@ -407,6 +407,32 @@ uriResolvers.forEach((resolver) => {
       })
 
       describe("JSON pointers, identifiers and anchors", () => {
+        it("should honor the $id of a definition named properties", () => {
+          const schema = {
+            $id: "https://example.org/root",
+            $defs: {
+              properties: {$id: "sub/list", type: "array", items: {$ref: "item"}},
+              text: {$id: "sub/item", type: "string"},
+              number: {$id: "item", type: "integer"},
+            },
+            $ref: "sub/list",
+          }
+          instances.forEach((ajv) => {
+            const validate = ajv.compile(schema)
+            validate(["a"]).should.equal(true)
+            validate([1]).should.equal(false)
+          })
+        })
+
+        it("should allow a definition named $id", () => {
+          const schema = {$defs: {$id: {type: "string"}}, $ref: "#/$defs/$id"}
+          instances.forEach((ajv) => {
+            const validate = ajv.compile(schema)
+            validate("a").should.equal(true)
+            validate(1).should.equal(false)
+          })
+        })
+
         it("should throw if JSON pointer leads into a boolean schema", () => {
           const schema = {definitions: {a: true}, $ref: "#/definitions/a/b"}
           instances.forEach((ajv) =>
