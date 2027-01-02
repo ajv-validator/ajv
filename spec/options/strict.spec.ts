@@ -4,6 +4,13 @@ import chai from "../chai"
 const should = chai.should()
 
 describe("strict mode", () => {
+  describe("strictSchema option", () => {
+    it("should ignore unknown keywords with strictSchema: false", () => {
+      const ajv = new _Ajv({strictSchema: false})
+      ajv.compile({type: "number", unknownKeyword: 1})(1).should.equal(true)
+    })
+  })
+
   describe(
     '"additionalItems" without "items"',
     testStrictMode({type: "array", additionalItems: false}, /additionalItems/)
@@ -277,6 +284,12 @@ describe("strict mode", () => {
 
       it("should NOT prohibit when strictRequired is not set", () => {
         should.not.throw(() => new _Ajv().compile(schema))
+      })
+
+      it("should allow required properties defined in properties", () => {
+        const validate = ajv.compile({...schema, properties: {test: {type: "string"}}})
+        validate({test: "a"}).should.equal(true)
+        validate({}).should.equal(false)
       })
     })
 

@@ -406,6 +406,35 @@ uriResolvers.forEach((resolver) => {
         }
       })
 
+      describe("JSON pointers, identifiers and anchors", () => {
+        it("should throw if JSON pointer leads into a boolean schema", () => {
+          const schema = {definitions: {a: true}, $ref: "#/definitions/a/b"}
+          instances.forEach((ajv) =>
+            should.throw(() => ajv.compile(schema), /can't resolve reference/)
+          )
+        })
+
+        it("should resolve $id equal to the JSON pointer of its schema", () => {
+          const schema = {
+            $id: "http://example.com/pointer-id.json",
+            definitions: {
+              x: {$id: "http://example.com/pointer-id.json#/definitions/x", type: "string"},
+            },
+            $ref: "#/definitions/x",
+          }
+          instances.forEach((ajv) => {
+            const validate = ajv.compile(schema)
+            validate("a").should.equal(true)
+            validate(1).should.equal(false)
+          })
+        })
+
+        it("should throw on invalid anchor", () => {
+          const schema = {definitions: {a: {$anchor: "-a"}}}
+          instances.forEach((ajv) => should.throw(() => ajv.compile(schema), /invalid anchor "-a"/))
+        })
+      })
+
       describe("duplicate internal $id", () => {
         it("should throw error with duplicate IDs in definitions", () => {
           const schema = {

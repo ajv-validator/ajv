@@ -22,9 +22,12 @@ const def: CodeKeywordDefinition = {
   error,
   code(cxt: KeywordCxt) {
     const {gen, schema, data, it} = cxt
-    const items = it.items || 0
-    if (items === true) return
+    if (it.items === true) return
     const len = gen.const("len", _`${data}.length`)
+    let items: Name | number = it.items || 0
+    if (items instanceof Name) {
+      items = gen.const("items", _`${items} === true ? ${len} : ${items} || 0`)
+    }
     if (schema === false) {
       cxt.setParams({len: items})
       cxt.fail(_`${len} > ${items}`)

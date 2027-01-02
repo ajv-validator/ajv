@@ -1,5 +1,6 @@
 spec/JSON-Schema-Test-Suite
 spec/json-typedef-spec
+spec/spec.openapis.org
 .browser
 coverage
 dist

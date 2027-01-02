@@ -34,10 +34,12 @@ const def: CodeKeywordDefinition = {
     const valid = gen.let("valid", false)
     const passing = gen.let("passing", null)
     const schValid = gen.name("_valid")
+    const evaluated = cxt.declareEvaluated()
     cxt.setParams({passing})
     // TODO possibly fail straight away (with warning or exception) if there are two empty always valid schemas
 
     gen.block(validateOneOf)
+    cxt.mergeEvaluated(evaluated)
 
     cxt.result(
       valid,

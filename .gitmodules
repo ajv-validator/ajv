@@ -4,3 +4,6 @@
 [submodule "spec/json-typedef-spec"]
 	path = spec/json-typedef-spec
 	url = https://github.com/jsontypedef/json-typedef-spec.git
+[submodule "spec/spec.openapis.org"]
+	path = spec/spec.openapis.org
+	url = https://github.com/OAI/spec.openapis.org.git

@@ -141,20 +141,20 @@ function errorObject(
   return gen.object(...keyValues)
 }
 
-function errorInstancePath({errorPath}: SchemaCxt, {instancePath}: ErrorPaths): [Name, Code] {
+function errorInstancePath({gen, errorPath}: SchemaCxt, {instancePath}: ErrorPaths): [Name, Code] {
   const instPath = instancePath
-    ? str`${errorPath}${getErrorPath(instancePath, Type.Str)}`
+    ? str`${errorPath}${getErrorPath(gen, instancePath, Type.Str)}`
     : errorPath
   return [N.instancePath, strConcat(N.instancePath, instPath)]
 }
 
 function errorSchemaPath(
-  {keyword, it: {errSchemaPath}}: KeywordErrorCxt,
+  {gen, keyword, it: {errSchemaPath}}: KeywordErrorCxt,
   {schemaPath, parentSchema}: ErrorPaths
 ): [Name, string | Code] {
   let schPath = parentSchema ? errSchemaPath : str`${errSchemaPath}/${keyword}`
   if (schemaPath) {
-    schPath = str`${schPath}${getErrorPath(schemaPath, Type.Str)}`
+    schPath = str`${schPath}${getErrorPath(gen, schemaPath, Type.Str)}`
   }
   return [E.schemaPath, schPath]
 }

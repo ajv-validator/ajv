@@ -321,6 +321,50 @@ describe("standalone code generation", () => {
     }
   })
 
+  it("should generate module code with the whole schema id in sourceURL comment", () => {
+    const ajv = new _Ajv({code: {source: true}})
+    const v = ajv.compile({$id: "https://example.com/*/x/*", type: "number"})
+    const moduleCode = standaloneCode(ajv, v)
+    assert(moduleCode.includes('/*# sourceURL="https://example.com/*\\/x/*" */'))
+    const validate = requireFromString(moduleCode)
+    assert.strictEqual(validate(1), true)
+    assert.strictEqual(validate("1"), false)
+  })
+
+  describe("errors", () => {
+    it("should throw without code.source option", () => {
+      assert.throws(
+        () => standaloneCode(new _Ajv(), {}),
+        /moduleCode: ajv instance must have code.source option/
+      )
+    })
+
+    it("should throw with an unknown schema id", () => {
+      assert.throws(
+        () => standaloneCode(new _Ajv({code: {source: true}}), {validate: "missing"}),
+        /moduleCode: no schema with id missing/
+      )
+    })
+
+    it("should throw for a function without source code", () => {
+      const validate = new _Ajv().compile({type: "number"})
+      assert.throws(
+        () => standaloneCode(new _Ajv({code: {source: true}}), validate),
+        /moduleCode: function does not have "source" property/
+      )
+    })
+
+    it('should throw for a keyword with "validate" function', () => {
+      const ajv = new _Ajv({code: {source: true}})
+      ajv.addKeyword({keyword: "even", type: "number", validate: (_s, data) => data % 2 === 0})
+      const validate = ajv.compile({type: "number", even: true})
+      assert.throws(
+        () => standaloneCode(ajv, validate),
+        /CodeGen: "code" for keyword\d+ not defined/
+      )
+    })
+  })
+
   describe("standalone code with ajv-formats", () => {
     const schema = {
       $schema: "http://json-schema.org/draft-07/schema#",
@@ -351,6 +395,26 @@ describe("standalone code generation", () => {
       assert.strictEqual(validateUser({email: "foo"}), false)
       assert.strictEqual(validateUser({email: "foo@bar.com"}), true)
     })
+  })
+
+  it("should escape property names in instancePath without requiring Ajv", () => {
+    const names = ["a", "a/b", "a~b", "~1/~0", "//", "~~", ""]
+    const expected = ["/a", "/a~1b", "/a~0b", "/~01~1~00", "/~1~1", "/~0~0", "/"]
+    const data = Object.fromEntries(names.map((name) => [name, {[name]: "x"}]))
+    for (const es5 of [false, true]) {
+      const ajv = new _Ajv({allErrors: true, code: {source: true, es5}})
+      ajv.addSchema({$id: "map", type: "object", additionalProperties: {type: "number"}})
+      const v = ajv.compile({type: "object", patternProperties: {"^": {$ref: "map"}}})
+      const moduleCode = standaloneCode(ajv, v)
+      assert.strictEqual(moduleCode.includes("require("), false)
+      for (const validate of [v, requireFromString(moduleCode)]) {
+        assert.strictEqual(validate(data), false)
+        assert.deepStrictEqual(
+          validate.errors.map((e: {instancePath: string}) => e.instancePath),
+          expected.map((path) => path + path)
+        )
+      }
+    }
   })
 
   describe("standalone code with RegExp format", () => {

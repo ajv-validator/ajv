@@ -5,6 +5,7 @@ import getAjvInstances from "./ajv_instances"
 import {withStandalone} from "./ajv_standalone"
 import * as jtdValidationTests from "./json-typedef-spec/tests/validation.json"
 import * as jtdInvalidSchemasTests from "./json-typedef-spec/tests/invalid_schemas.json"
+import * as jtdEmptySchemaTests from "./jtd_empty_schema_tests.json"
 // tests from https://github.com/nst/JSONTestSuite
 import * as jsonParseTests from "./json_parse_tests.json"
 import * as assert from "assert"
@@ -54,6 +55,8 @@ interface JTDError {
 
 const ONLY: RegExp[] = []
 
+const validationTests = {...jtdValidationTests, ...jtdEmptySchemaTests}
+
 describe("JSON Type Definition", () => {
   describe("validation", function () {
     this.timeout(10000)
@@ -68,8 +71,8 @@ describe("JSON Type Definition", () => {
       ajvs.forEach((ajv) => (ajv.opts.code.source = true))
     })
 
-    for (const testName in jtdValidationTests) {
-      const {schema, instance, errors} = jtdValidationTests[testName] as TestCase
+    for (const testName in validationTests) {
+      const {schema, instance, errors} = validationTests[testName] as TestCase
       const valid = errors.length === 0
       describeOnly(testName, () =>
         it(`should be ${valid ? "valid" : "invalid"}`, () =>
@@ -132,8 +135,8 @@ describe("JSON Type Definition", () => {
   describe("serialize", () => {
     const ajv = new _AjvJTD()
 
-    for (const testName in jtdValidationTests) {
-      const {schema, instance, errors} = jtdValidationTests[testName] as TestCase
+    for (const testName in validationTests) {
+      const {schema, instance, errors} = validationTests[testName] as TestCase
       const valid = errors.length === 0
       if (!valid) continue
       describe(testName, () =>
@@ -193,12 +196,88 @@ describe("JSON Type Definition", () => {
     })
   })
 
+  describe("validation options and schema errors", () => {
+    it("should validate enum in a loop with loopEnum option", () => {
+      const validate = new _AjvJTD({loopEnum: 2}).compile({enum: ["a", "b"]})
+      assert.strictEqual(validate("b"), true)
+      assert.strictEqual(validate("c"), false)
+    })
+
+    it("should remove additional properties with removeAdditional option", () => {
+      const ajv = new _AjvJTD({removeAdditional: true})
+      const validate = ajv.compile({properties: {a: {type: "string"}}})
+      const data = {a: "x", b: 1}
+      assert.strictEqual(validate(data), true)
+      assert.deepStrictEqual(data, {a: "x"})
+    })
+
+    it("should reject additional properties in discriminator mapping with many properties", () => {
+      const properties: Record<string, SchemaObject> = {}
+      const data: Record<string, unknown> = {tag: "x"}
+      for (let i = 0; i < 9; i++) {
+        properties[`p${i}`] = {type: "string"}
+        data[`p${i}`] = "a"
+      }
+      const validate = new _AjvJTD().compile({discriminator: "tag", mapping: {x: {properties}}})
+      assert.strictEqual(validate(data), true)
+      assert.strictEqual(validate({...data, q: 1}), false)
+    })
+
+    it("should validate inlined definition without code.source option", () => {
+      const validate = new _AjvJTD().compile({definitions: {a: {type: "string"}}, ref: "a"})
+      assert.strictEqual(validate("x"), true)
+      assert.strictEqual(validate(1), false)
+    })
+
+    it("should throw if form keyword is used in metadata", () => {
+      assert.throws(
+        () => new _AjvJTD().compile({metadata: {type: "string"}}),
+        /JTD: "type" cannot be used in this schema location/
+      )
+    })
+  })
+
+  describe("serializer and parser compilation", () => {
+    const ajv = new _AjvJTD()
+
+    it("should throw on a missing definition", () => {
+      assert.throws(() => ajv.compileSerializer({ref: "missing"}), /No definition missing/)
+      assert.throws(() => ajv.compileParser({ref: "missing"}), /No definition missing/)
+    })
+
+    it("should throw if properties and optionalProperties overlap", () => {
+      const schema = {properties: {a: {type: "string"}}, optionalProperties: {a: {type: "string"}}}
+      assert.throws(() => ajv.compileSerializer(schema), /overlap/)
+    })
+
+    it("should serialize additional properties without declared properties", () => {
+      const serialize = ajv.compileSerializer({properties: {}, additionalProperties: true})
+      const data = {a: 1, b: "x"}
+      assert.deepStrictEqual(JSON.parse(serialize(data)), data)
+    })
+
+    it("should escape characters in serialized strings", () => {
+      const serialize = ajv.compileSerializer({type: "string"})
+      const str = 'a"\\\n\u0001'
+      assert.strictEqual(serialize(str), JSON.stringify(str))
+    })
+
+    it("should fail parsing on unexpected end of a number or a string", () => {
+      const parseNumber = ajv.compileParser({type: "float64"})
+      assert.strictEqual(parseNumber("-"), undefined)
+      assert.strictEqual(parseNumber.message, "unexpected end")
+      const parseString = ajv.compileParser({type: "string"})
+      assert.strictEqual(parseString('"\\u12'), undefined)
+      assert.strictEqual(parseString.message, "unexpected end")
+    })
+  })
+
   describe("parse", () => {
     let ajv: AjvJTD
     before(() => (ajv = new _AjvJTD()))
 
-    for (const testName in jtdValidationTests) {
-      const {schema, instance, errors} = jtdValidationTests[testName] as TestCase
+    for (const testName in validationTests) {
+      const {schema, instance, errors} = validationTests[testName] as TestCase
       const valid = errors.length === 0
       describeOnly(testName, () => {
         if (valid) {

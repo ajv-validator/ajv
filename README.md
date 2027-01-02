@@ -12,17 +12,18 @@ Supports JSON Schema draft-04/06/07/2019-09/2020-12 ([draft-04 support](https://
 [![npm](https://img.shields.io/npm/v/ajv.svg)](https://www.npmjs.com/package/ajv)
 [![npm downloads](https://img.shields.io/npm/dm/ajv.svg)](https://www.npmjs.com/package/ajv)
 [![Coverage Status](https://coveralls.io/repos/github/ajv-validator/ajv/badge.svg?branch=master)](https://coveralls.io/github/ajv-validator/ajv?branch=master)
-[![SimpleX](https://img.shields.io/badge/chat-on%20SimpleX-70F0F9)](https://simplex.chat/contact#/?v=1-2&smp=smp%3A%2F%2Fu2dS9sG8nMNURyZwqASV4yROM28Er0luVTx5X1CsMrU%3D%40smp4.simplex.im%2F8KvvURM6J38Gdq9dCuPswMOkMny0xCOJ%23%2F%3Fv%3D1-2%26dh%3DMCowBQYDK2VuAyEAr8rPVRuMOXv6kwF2yUAap-eoVg-9ssOFCi1fIrxTUw0%253D%26srv%3Do5vmywmrnaxalvz6wi3zicyftgio6psuvyniis6gco6bp6ekl4cqj4id.onion&data=%7B%22type%22%3A%22group%22%2C%22groupLinkId%22%3A%224pwLRgWHU9tlroMWHz0uOg%3D%3D%22%7D)
-[![Gitter](https://img.shields.io/gitter/room/ajv-validator/ajv.svg)](https://gitter.im/ajv-validator/ajv)
+[![SimpleX](https://img.shields.io/badge/chat-on%20SimpleX-03A7FF)](https://smp12.simplex.im/g#HXqVThZIcJhTvEsnDHDBFn9e5eW1aw_YGlq0u4kSGlI)
 [![GitHub Sponsors](https://img.shields.io/badge/$-sponsors-brightgreen)](https://github.com/sponsors/epoberezkin)
 
 ## Ajv sponsors
 
-[<img src="https://ajv.js.org/img/mozilla.svg" width="45%" alt="Mozilla">](https://www.mozilla.org)<img src="https://ajv.js.org/img/gap.svg" width="9%">[<img src="https://ajv.js.org/img/reserved.svg" width="45%">](https://opencollective.com/ajv)
+[<img src="https://ajv.js.org/img/simplex.svg" width="45%" alt="SimpleX">](https://simplex.chat)<img src="https://ajv.js.org/img/gap.svg" width="9%">[<img src="https://ajv.js.org/img/mozilla.svg" width="45%" alt="Mozilla">](https://www.mozilla.org)
 
-[<img src="https://ajv.js.org/img/microsoft.png" width="31%" alt="Microsoft">](https://opensource.microsoft.com)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="31%">](https://opencollective.com/ajv)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="31%">](https://opencollective.com/ajv)
+[<img src="https://ajv.js.org/img/cybozu.svg" width="31%" alt="Cybozu">](https://cybozu.co.jp/)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/microsoft.png" width="31%" alt="Microsoft">](https://opensource.microsoft.com)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="31%">](https://opencollective.com/ajv)
 
-[<img src="https://ajv.js.org/img/retool.svg" width="22.5%" alt="Retool">](https://retool.com/?utm_source=sponsor&utm_campaign=ajv)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/tidelift.svg" width="22.5%" alt="Tidelift">](https://tidelift.com/subscription/pkg/npm-ajv?utm_source=npm-ajv&utm_medium=referral&utm_campaign=enterprise)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/simplex.svg" width="22.5%" alt="SimpleX">](https://github.com/simplex-chat/simplex-chat)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="22.5%">](https://opencollective.com/ajv)
+[<img src="https://ajv.js.org/img/eslint.svg" width="22.5%" alt="ESLint">](https://eslint.org)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/retool.svg" width="22.5%" alt="Retool">](https://retool.com/?utm_source=sponsor&utm_campaign=ajv)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/airbnb.svg" width="22.5%" alt="Airbnb">](https://www.airbnb.com)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="22.5%">](https://opencollective.com/ajv)
+
+[<img src="https://ajv.js.org/img/stoplight.svg" width="17.4%" alt="Stoplight">](https://stoplight.io)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/indy.svg" width="17.4%" alt="Indy">](https://www.indy.fr)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/llmpulse.svg" width="17.4%" alt="LLM Pulse">](https://llmpulse.ai)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="17.4%">](https://opencollective.com/ajv)<img src="https://ajv.js.org/img/gap.svg" width="3%">[<img src="https://ajv.js.org/img/reserved.svg" width="17.4%">](https://opencollective.com/ajv)
 
 ## Contributing
 
@@ -45,18 +46,15 @@ Some useful site links:
 - [Command line interface](https://ajv.js.org/packages/ajv-cli.html)
 - [Frequently Asked Questions](https://ajv.js.org/faq.html)
 
-## <a name="sponsors"></a>Please [sponsor Ajv development](https://github.com/sponsors/epoberezkin)
+## <a name="sponsors"></a>[Support Ajv development](https://github.com/sponsors/epoberezkin)
 
-Since I asked to support Ajv development 40 people and 6 organizations contributed via GitHub and OpenCollective - this support helped receiving the MOSS grant!
+In 2015 no JSON Schema validator was both fast and correct, so I wrote Ajv. Within a month it was the fastest, with the fewest failing tests, and today it is among the 25 most downloaded npm packages, with over 2 billion downloads a month.
 
-Your continuing support is very important - the funds will be used to develop and maintain Ajv once the next major version is released.
+I started SimpleX Chat in 2021 for similar reason: no messenger was both secure and convenient. In 2026 SimpleX Chat has over 600,000 monthly active users.
 
-Please sponsor Ajv via:
+You can use your AI agent via SimpleX Chat with @simplex-chat/mcp - tell me what you think. The most recent updates of Ajv were developed via SimpleX Chat.
 
-- [GitHub sponsors page](https://github.com/sponsors/epoberezkin) (GitHub will match it)
-- [Ajv Open Collective](https://opencollective.com/ajv)
-
-Thank you.
+And you can now own a part of SimpleX Chat: [wefunder.com/simplex.chat](https://wefunder.com/simplex.chat?utm_source=ajv)
 
 #### Open Collective sponsors
 
@@ -105,32 +103,17 @@ Performance of different validators by [json-schema-benchmark](https://github.co
 
 ## Features
 
-- Ajv implements JSON Schema [draft-06/07/2019-09/2020-12](http://json-schema.org/) standards (draft-04 is supported in v6):
-  - all validation keywords (see [JSON Schema validation keywords](https://ajv.js.org/json-schema.html))
-  - [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/master/versions/3.0.3.md) extensions:
-    - NEW: keyword [discriminator](https://ajv.js.org/json-schema.html#discriminator).
-    - keyword [nullable](https://ajv.js.org/json-schema.html#nullable).
-  - full support of remote references (remote schemas have to be added with `addSchema` or compiled to be available)
-  - support of recursive references between schemas
-  - correct string lengths for strings with unicode pairs
-  - JSON Schema [formats](https://ajv.js.org/guide/formats.html) (with [ajv-formats](https://github.com/ajv-validator/ajv-formats) plugin).
-  - [validates schemas against meta-schema](https://ajv.js.org/api.html#api-validateschema)
-- NEW: supports [JSON Type Definition](https://datatracker.ietf.org/doc/rfc8927/):
-  - all keywords (see [JSON Type Definition schema forms](https://ajv.js.org/json-type-definition.html))
-  - meta-schema for JTD schemas
-  - "union" keyword and user-defined keywords (can be used inside "metadata" member of the schema)
+- **Multi-standard validation:**
+  - **JSON Type Definition** - [RFC8927](https://datatracker.ietf.org/doc/rfc8927/) standard, aligned with type systems, with [compiled parsers and serializers](https://ajv.js.org/json-type-definition.html)
+  - **JSON Schema** - drafts 2020-12, 2019-09, 07 and 06 ([draft-04](https://ajv.js.org/json-schema.html#draft-04) with ajv-draft-04), including OpenAPI [discriminator](https://ajv.js.org/json-schema.html#discriminator) and [nullable](https://ajv.js.org/json-schema.html#nullable)
+- **Super fast** - compiles your schemas to optimized JavaScript code
+- **Works without eval** - [standalone validation code](https://ajv.js.org/standalone.html) for environments with strict Content Security Policy
+- **Avoid mistakes** with [strict mode](https://ajv.js.org/strict-mode.html)
+- [Errors with parameters](https://ajv.js.org/api.html#validation-errors) describing what is wrong, [all errors at once](https://ajv.js.org/options.html#allerrors), [custom messages](https://github.com/ajv-validator/ajv-errors) and [translations](https://github.com/ajv-validator/ajv-i18n)
+- **Data sanitization** - [removes additional properties, assigns defaults and coerces types](https://ajv.js.org/guide/modifying-data.html) while validating
+- **Extensible** - [formats](https://ajv.js.org/guide/formats.html), [user-defined keywords](https://ajv.js.org/guide/user-keywords.html) and [ajv-keywords](https://github.com/ajv-validator/ajv-keywords)
+- **TypeScript** - validation functions as type guards, and [utility types](https://ajv.js.org/guide/typescript.html) to keep schemas and types in sync
 - supports [browsers](https://ajv.js.org/guide/environments.html#browsers) and Node.js 18.x - current
-- [asynchronous loading](https://ajv.js.org/guide/managing-schemas.html#asynchronous-schema-loading) of referenced schemas during compilation
-- "All errors" validation mode with [option allErrors](https://ajv.js.org/options.html#allerrors)
-- [error messages with parameters](https://ajv.js.org/api.html#validation-errors) describing error reasons to allow error message generation
-- i18n error messages support with [ajv-i18n](https://github.com/ajv-validator/ajv-i18n) package
-- [removing-additional-properties](https://ajv.js.org/guide/modifying-data.html#removing-additional-properties)
-- [assigning defaults](https://ajv.js.org/guide/modifying-data.html#assigning-defaults) to missing properties and items
-- [coercing data](https://ajv.js.org/guide/modifying-data.html#coercing-data-types) to the types specified in `type` keywords
-- [user-defined keywords](https://ajv.js.org/guide/user-keywords.html)
-- additional extension keywords with [ajv-keywords](https://github.com/ajv-validator/ajv-keywords) package
-- [\$data reference](https://ajv.js.org/guide/combining-schemas.html#data-reference) to use values from the validated data as values for the schema keywords
-- [asynchronous validation](https://ajv.js.org/guide/async-validation.html) of user-defined formats and keywords
 
 ## Install
 
@@ -194,13 +177,7 @@ Please report any unacceptable behaviour to ajv.validator@gmail.com - it will be
 
 ## Security contact
 
-To report a security vulnerability, please use the
-[Tidelift security contact](https://tidelift.com/security).
-Tidelift will coordinate the fix and disclosure. Please do NOT report security vulnerabilities via GitHub issues.
-
-## Open-source software support
-
-Ajv is a part of [Tidelift subscription](https://tidelift.com/subscription/pkg/npm-ajv?utm_source=npm-ajv&utm_medium=referral&utm_campaign=readme) - it provides a centralised support to open-source software users, in addition to the support provided by software maintainers.
+To report a security vulnerability, please use GitHub's ["Report a vulnerability"](https://github.com/ajv-validator/ajv/security/advisories/new) button on the Security tab of this repository. Please do NOT report security vulnerabilities via GitHub issues.
 
 ## License
 

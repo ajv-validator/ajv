@@ -14,7 +14,7 @@ export class Ajv2019 extends AjvCore {
   constructor(opts: Options = {}) {
     super({
       ...opts,
-      dynamicRef: true,
+      dynamicRef: opts.dynamicRef === "full" ? "full" : true,
       next: true,
       unevaluated: true,
     })
@@ -26,7 +26,9 @@ export class Ajv2019 extends AjvCore {
     draft7Vocabularies.forEach((v) => this.addVocabulary(v))
     this.addVocabulary(nextVocabulary)
     this.addVocabulary(unevaluatedVocabulary)
-    if (this.opts.discriminator) this.addKeyword(discriminator)
+    if (this.opts.discriminator) {
+      this.addKeyword({...discriminator, before: "unevaluatedProperties"})
+    }
   }
 
   _addDefaultMetaSchema(): void {
@@ -77,5 +79,6 @@ export {DefinedError} from "./vocabularies/errors"
 export {JSONType} from "./compile/rules"
 export {JSONSchemaType} from "./types/json-schema"
 export {_, str, stringify, nil, Name, Code, CodeGen, CodeGenOptions} from "./compile/codegen"
+export {ValueScope, and, or, not} from "./compile/codegen"
 export {default as ValidationError} from "./runtime/validation_error"
 export {default as MissingRefError} from "./compile/ref_error"

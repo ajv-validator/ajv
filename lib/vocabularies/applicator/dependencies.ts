@@ -72,7 +72,7 @@ export function validatePropertyDeps(
   for (const prop in propertyDeps) {
     const deps = propertyDeps[prop] as string[]
     if (deps.length === 0) continue
-    const hasProperty = propertyInData(gen, data, prop, it.opts.ownProperties)
+    const hasProperty = propertyInData(gen, data, prop, it.opts)
     cxt.setParams({
       property: prop,
       depsCount: deps.length,
@@ -95,10 +95,11 @@ export function validatePropertyDeps(
 export function validateSchemaDeps(cxt: KeywordCxt, schemaDeps: SchemaMap = cxt.schema): void {
   const {gen, data, keyword, it} = cxt
   const valid = gen.name("valid")
+  const evaluated = cxt.declareEvaluated()
   for (const prop in schemaDeps) {
     if (alwaysValidSchema(it, schemaDeps[prop] as AnySchema)) continue
     gen.if(
-      propertyInData(gen, data, prop, it.opts.ownProperties),
+      propertyInData(gen, data, prop, it.opts),
       () => {
         const schCxt = cxt.subschema({keyword, schemaProp: prop}, valid)
         cxt.mergeValidEvaluated(schCxt, valid)
@@ -107,6 +108,7 @@ export function validateSchemaDeps(cxt: KeywordCxt, schemaDeps: SchemaMap = cxt.
     )
     cxt.ok(valid)
   }
+  cxt.mergeEvaluated(evaluated)
 }
 
 export default def
