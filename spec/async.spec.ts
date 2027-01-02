@@ -234,6 +234,65 @@ describe("compileAsync method", () => {
     }
   })
 
+  describe("loading self-referencing metaschemas (#1821)", () => {
+    // A meta-schema describes itself: its $schema points to its own $id
+    const metaSchema = {
+      $id: "http://example.com/meta.json",
+      $schema: "http://example.com/meta.json",
+      type: "object",
+      properties: {
+        type: {type: "string"},
+      },
+    }
+
+    function ajvWithLoader() {
+      let calls = 0
+      const _ajv = new _Ajv({
+        loadSchema: () => {
+          calls++
+          // return a fresh copy, as fetching the schema would
+          return Promise.resolve(JSON.parse(JSON.stringify(metaSchema)))
+        },
+      })
+      return {_ajv, calls: () => calls}
+    }
+
+    it("should load a self-referencing metaschema only once", () => {
+      const {_ajv, calls} = ajvWithLoader()
+      const schema = {
+        $ref: "http://example.com/meta.json#",
+        $schema: "http://example.com/meta.json#",
+      }
+      return _ajv.compileAsync(schema).then((validate) => {
+        should.equal(calls(), 1)
+        validate({type: "string"}).should.equal(true)
+        validate({type: 1}).should.equal(false)
+      })
+    })
+
+    it("should not load the metaschema when compiling it directly", () => {
+      const {_ajv, calls} = ajvWithLoader()
+      return _ajv.compileAsync({...metaSchema}, true).then((validate) => {
+        should.equal(calls(), 0)
+        validate({type: "string"}).should.equal(true)
+        validate({type: 1}).should.equal(false)
+      })
+    })
+
+    it("should not throw if the loaded schema is already registered under its $id", () => {
+      const {_ajv, calls} = ajvWithLoader()
+      const schema = {
+        $ref: "http://example.com/other.json",
+        $schema: "http://example.com/meta.json",
+      }
+      return _ajv.compileAsync(schema).then((validate) => {
+        should.equal(calls(), 2)
+        validate({type: "string"}).should.equal(true)
+        validate({type: 1}).should.equal(false)
+      })
+    })
+  })
+
   it("should return compiled schema on the next tick if there are no references (#51)", () => {
     const schema = {
       $id: "http://example.com/int2plus.json",
