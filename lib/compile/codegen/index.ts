@@ -804,15 +804,28 @@ function addExprNames(names: UsedNames, from: SafeExpr): UsedNames {
   return from instanceof _CodeOrName ? addNames(names, from.names) : names
 }
 
+const SIMPLE_EXPR =
+  /^[a-z$_][a-z$_0-9]*(?:\.[a-z$_][a-z$_0-9]*|\[(?:[a-z$_][a-z$_0-9]*|\d+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\])*$/i
+
 function optimizeExpr<T extends SafeExpr | Code>(expr: T, names: UsedNames, constants: Constants): T
 function optimizeExpr(expr: SafeExpr, names: UsedNames, constants: Constants): SafeExpr {
   if (expr instanceof Name) return replaceName(expr)
   if (!canOptimize(expr)) return expr
   return new _Code(
-    expr._items.reduce((items: CodeItem[], c: SafeExpr | string) => {
-      if (c instanceof Name) c = replaceName(c)
-      if (c instanceof _Code) items.push(...c._items)
-      else items.push(c)
+    expr._items.reduce((items: CodeItem[], c: CodeItem) => {
+      if (c instanceof Name) {
+        const replaced = replaceName(c)
+        if (replaced instanceof _Code) {
+          if (SIMPLE_EXPR.test(replaced.str)) items.push(...replaced._items)
+          else items.push("(", ...replaced._items, ")")
+        } else if (typeof replaced == "number" && replaced < 0) {
+          items.push("(", replaced, ")")
+        } else {
+          items.push(replaced)
+        }
+      } else {
+        items.push(c)
+      }
       return items
     }, [])
   )
