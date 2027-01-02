@@ -1,6 +1,7 @@
 import type AjvCore from "../dist/core"
 import getAjvInstances from "./ajv_instances"
 import _Ajv from "./ajv"
+import _Ajv2020 from "./ajv2020"
 import type {AnyValidateFunction} from "../dist/types"
 import type MissingRefError from "../dist/compile/ref_error"
 import chai from "./chai"
@@ -8,6 +9,30 @@ import * as uriJs from "uri-js"
 const should = chai.should()
 
 const uriResolvers = [undefined, uriJs]
+
+describe("Ajv2020 URN schema ids", () => {
+  it("should resolve a schema with a URN id containing path segments", () => {
+    const id = "urn:pyramidsolutions.com/schemas/iw/rule/column/adorner"
+    const ajv = new _Ajv2020()
+
+    ajv.addSchema({$id: id, type: "string"})
+    const validate = ajv.compile({$ref: id})
+
+    validate("adorner").should.equal(true)
+    validate(1).should.equal(false)
+  })
+
+  it("should resolve a schema with a standard URN id", () => {
+    const id = "urn:example:animal:ferret:nose"
+    const ajv = new _Ajv2020()
+
+    ajv.addSchema({$id: id, type: "string"})
+    const validate = ajv.compile({$ref: id})
+
+    validate("nose").should.equal(true)
+    validate(1).should.equal(false)
+  })
+})
 
 uriResolvers.forEach((resolver) => {
   let describeTitle: string
