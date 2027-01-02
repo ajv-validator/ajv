@@ -344,7 +344,7 @@ _invalid_: `[1, 2, 3, 4]`
 
 ### `uniqueItems`
 
-The value of the keyword should be a boolean. If the keyword value is `true`, the data array to be valid should have unique items.
+The value of the keyword should be a boolean. If the keyword value is `true`, the data array to be valid should have unique items. With the `allErrors` option enabled, Ajv reports one error for each group of duplicate items. The error `params.duplicates` contains the indices of every item in that group. Without `allErrors`, Ajv reports only the first duplicate group.
 
 **Example**
 
