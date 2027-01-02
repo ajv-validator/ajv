@@ -40,7 +40,11 @@ const def: CodeKeywordDefinition = {
     }
 
     function canOptimize(): boolean {
-      return itemTypes.length > 0 && !itemTypes.some((t) => t === "object" || t === "array")
+      return (
+        itemTypes.length > 0 &&
+        !itemTypes.some((t) => t === "object" || t === "array") &&
+        !(parentSchema.prefixItems && parentSchema.prefixItems.length)
+      )
     }
 
     function loopN(i: Name, j: Name): void {
