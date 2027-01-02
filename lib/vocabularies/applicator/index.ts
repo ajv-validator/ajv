@@ -9,6 +9,7 @@ import propertyNames, {PropertyNamesError} from "./propertyNames"
 import additionalProperties, {AdditionalPropertiesError} from "./additionalProperties"
 import properties from "./properties"
 import patternProperties from "./patternProperties"
+import limitProperties, {LimitPropertiesError} from "./limitProperties"
 import notKeyword, {NotKeywordError} from "./not"
 import anyOf, {AnyOfError} from "./anyOf"
 import oneOf, {OneOfError} from "./oneOf"
@@ -31,6 +32,9 @@ export default function getApplicator(draft2020 = false): Vocabulary {
     dependencies,
     properties,
     patternProperties,
+    // after properties/patternProperties, so that properties removed by
+    // removeAdditional and added by useDefaults are taken into account
+    limitProperties,
   ]
   // array
   if (draft2020) applicator.push(prefixItems, items2020)
@@ -51,3 +55,4 @@ export type ApplicatorKeywordError =
   | OneOfError
   | NotKeywordError
   | PropertyNamesError
+  | LimitPropertiesError

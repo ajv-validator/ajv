@@ -1,4 +1,4 @@
-import type {CodeKeywordDefinition, KeywordErrorDefinition} from "../../types"
+import type {CodeKeywordDefinition, ErrorObject, KeywordErrorDefinition} from "../../types"
 import type {KeywordCxt} from "../../compile/validate"
 import {_, str, operators} from "../../compile/codegen"
 
@@ -24,3 +24,9 @@ const def: CodeKeywordDefinition = {
 }
 
 export default def
+
+export type LimitPropertiesError = ErrorObject<
+  "minProperties" | "maxProperties",
+  {limit: number},
+  number | {$data: string}
+>
