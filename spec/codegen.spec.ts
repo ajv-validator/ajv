@@ -554,6 +554,42 @@ describe("code generation", () => {
         gen.optimize()
         assertEqual(gen, 'if(((valid || 0) && (!valid["a-b"][0])) && (valid === -(-1))){log();}')
       })
+
+      it("should inline `nil` constants without empty parentheses", () => {
+        const x = gen.const("x", nil, true)
+        gen.code(_`f(${x})`)
+        gen.optimize()
+        assertEqual(gen, "f();")
+
+        const gen2 = getGen()
+        const y = gen2.const("y", nil, true)
+        gen2.code(_`${y}`)
+        gen2.optimize(2)
+        assertEqual(gen2, "")
+      })
+
+      it("should not parenthesize inlined constants in delimited slots", () => {
+        const data = new Name("data")
+        const schema = new Name("schema")
+        const args1 = gen.const("args", _`${data}, ${schema}`, true)
+        const args2 = gen.const("args", _`${data}, ${schema}`, true)
+        const n = gen.const("n", -1, true)
+        gen.code(_`f(${args1})`)
+        gen.code(_`f(1, ${args2})`)
+        gen.code(_`f(${n})`)
+        gen.optimize()
+        assertEqual(gen, "f(data, schema);f(1, data, schema);f(-1);")
+      })
+
+      it("should parenthesize negated compound expressions containing commas", () => {
+        const data = new Name("data")
+        const schema = new Name("schema")
+        const rx = gen.const("rx", _`/a,b/.test(${data}) || ${valid}`, true)
+        const call = gen.const("call", _`f(${data}, ${schema})`, true)
+        gen.if(not(rx), _`log()`).if(not(call), _`log()`)
+        gen.optimize()
+        assertEqual(gen, "if(!(/a,b/.test(data) || valid)){log();}if(!(f(data, schema))){log();}")
+      })
     })
   })
 

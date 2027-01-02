@@ -812,13 +812,21 @@ function optimizeExpr(expr: SafeExpr, names: UsedNames, constants: Constants): S
   if (expr instanceof Name) return replaceName(expr)
   if (!canOptimize(expr)) return expr
   return new _Code(
-    expr._items.reduce((items: CodeItem[], c: CodeItem) => {
+    expr._items.reduce((items: CodeItem[], c: CodeItem, i: number) => {
       if (c instanceof Name) {
         const replaced = replaceName(c)
         if (replaced instanceof _Code) {
-          if (SIMPLE_EXPR.test(replaced.str)) items.push(...replaced._items)
-          else items.push("(", ...replaced._items, ")")
-        } else if (typeof replaced == "number" && replaced < 0) {
+          if (!replaced.str.trim()) return items
+          if (SIMPLE_EXPR.test(replaced.str) || isDelimited(items, expr._items, i + 1)) {
+            items.push(...replaced._items)
+          } else {
+            items.push("(", ...replaced._items, ")")
+          }
+        } else if (
+          typeof replaced == "number" &&
+          replaced < 0 &&
+          !isDelimited(items, expr._items, i + 1)
+        ) {
           items.push("(", replaced, ")")
         } else {
           items.push(replaced)
@@ -829,6 +837,27 @@ function optimizeExpr(expr: SafeExpr, names: UsedNames, constants: Constants): S
       return items
     }, [])
   )
+
+  function isDelimited(
+    before: readonly CodeItem[],
+    after: readonly CodeItem[],
+    from: number
+  ): boolean {
+    const prev = lastNonWsChar(before)
+    if (prev && !"([,{;".includes(prev)) return false
+    const next = nextNonWsChar(after, from)
+    return !next || ")]},;".includes(next)
+  }
+
+  function nextNonWsChar(items: readonly CodeItem[], from: number): string {
+    for (let i = from; i < items.length; i++) {
+      const c = items[i]
+      const rep = c instanceof Name && names[c.str] === 1 ? constants[c.str] : undefined
+      const s = `${rep !== undefined ? rep : c}`.trim()
+      if (s) return s[0]
+    }
+    return ""
+  }
 
   function replaceName(n: Name): SafeExpr {
     const c = constants[n.str]
@@ -845,6 +874,14 @@ function optimizeExpr(expr: SafeExpr, names: UsedNames, constants: Constants): S
       )
     )
   }
+}
+
+function lastNonWsChar(items: readonly CodeItem[]): string {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const s = `${items[i]}`.trim()
+    if (s) return s[s.length - 1]
+  }
+  return ""
 }
 
 function subtractNames(names: UsedNames, from: UsedNames): void {
